@@ -11,6 +11,11 @@
 // A wavefront is a growing ellipse centred on a source point, clipped to the
 // wall of each region it sweeps. Per frame only a few rx/ry attributes and
 // dash offsets change; no paths are rebuilt.
+//
+// The heart also beats (move): the chambers squeeze and the valves open and
+// shut, following mechanicsAt() in engine.js. That too is done with a
+// transform on each moving group, so the waves and the wiring, which live
+// inside those groups, stay on the walls they belong to.
 
 import { el, h } from './widgets.js';
 
@@ -121,6 +126,21 @@ const SITES = {
     [90, -26],
     [70, -60],
   ],
+};
+
+// Movement. The apex stays put and the valve plane (the fibrous ring) moves
+// down toward it as the ventricles empty; the atria hang from their roof and
+// are stretched by it. Each cavity shrinks toward its own point, so the
+// walls thicken as it empties. See move().
+const APEX_Y = 176;
+const ROOF_Y = -72;
+const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-30, 6], lv: [30, 6] };
+// The inlet valves: hinge points on the ring (one leaflet from each side of
+// the opening) and leaflet length. Angles in degrees, measured from lying
+// across the opening; positive swings a leaflet down into the ventricle.
+const AV_VALVES = {
+  tricuspid: { map: 'rv', hinges: [[-82, 5], [-18, 5]], len: 31, open: 72, shut: -7 },
+  mitral: { map: 'lv', hinges: [[22, 5], [68, 5]], len: 22, open: 74, shut: -7 },
 };
 
 const LABELS = [
@@ -263,7 +283,48 @@ function display(e, on) {
   if (e.style.display !== v) e.style.display = v;
 }
 
-export function heartView(parent, { legend = false } = {}) {
+// 2D affine maps as [a, b, c, d, e, f] (SVG matrix order).
+const about = (sx, sy, x, y) => [sx, 0, 0, sy, x - sx * x, y - sy * y];
+const mul = (P, Q) => [
+  P[0] * Q[0] + P[2] * Q[1],
+  P[1] * Q[0] + P[3] * Q[1],
+  P[0] * Q[2] + P[2] * Q[3],
+  P[1] * Q[2] + P[3] * Q[3],
+  P[0] * Q[4] + P[2] * Q[5] + P[4],
+  P[1] * Q[4] + P[3] * Q[5] + P[5],
+];
+const mix = (P, Q) => P.map((v, i) => (v + Q[i]) / 2);
+const matrix = (M) => `matrix(${M.map((v) => +v.toFixed(4)).join(' ')})`;
+
+// Where everything sits for a given state of the mechanics (null: relaxed).
+function mapsFor(mech) {
+  const k = mech ? mech.contraction : { ra: 0, la: 0, rv: 0, lv: 0 };
+  const e = mech ? mech.emptied : { rv: 0, lv: 0 };
+  const pos = (v) => Math.max(0, v);
+  const kV = (k.lv + k.rv) / 2;
+  const eV = (pos(e.lv) + pos(e.rv)) / 2;
+  // Outside of the ventricles: shorter as they squeeze (the valve plane
+  // comes down), a little narrower as they empty.
+  const V = about(1 - 0.025 * eV, 1 - 0.03 * kV - 0.065 * eV, 0, APEX_Y);
+  const ring = V[3] * 1 + V[5]; // where the valve plane (y = 1) has moved to
+  const A = about(V[0] * (1 - 0.02 * (k.ra + k.la) / 2), (ring - ROOF_Y) / (1 - ROOF_Y), 0, ROOF_Y);
+  const lv = mul(V, about(1 - 0.14 * e.lv, 1 - 0.1 * e.lv, ...CAV_AT.lv));
+  const rv = mul(V, about(1 - 0.11 * e.rv, 1 - 0.08 * e.rv, ...CAV_AT.rv));
+  const ra = mul(A, about(1 - 0.1 * k.ra, 1 - 0.12 * k.ra, ...CAV_AT.ra));
+  const la = mul(A, about(1 - 0.1 * k.la, 1 - 0.12 * k.la, ...CAV_AT.la));
+  return { A, V, ra, la, rv, lv, his: mix(lv, rv), bridge: mix(A, V) };
+}
+
+// Screen height of the top of the heart above a screen x (the outlet valves
+// are drawn just above it, where their vessels come into view).
+const OUTLINE_SCREEN = sample(OUTLINE).map(([x, y]) => S(x, y));
+const topAt = (sx) => Math.min(...OUTLINE_SCREEN.filter(([x]) => Math.abs(x - sx) < 3).map(([, y]) => y));
+
+// heartView(parent, { legend, motion })
+//   legend  a key to the wave colours under the picture
+//   motion  a "Show contraction" checkbox under the picture (on to start with)
+// Returns { svg, light(act), move(mech), set({ block, pathway, site }) }.
+export function heartView(parent, { legend = false, motion = false } = {}) {
   const id = `hv${++uid}`;
   const fig = h('figure', { className: 'ecg-plane ecg-heart' }, parent);
   h('figcaption', { textContent: 'The heart from the front, cut open' }, fig);
@@ -285,6 +346,7 @@ export function heartView(parent, { legend = false } = {}) {
   // Great vessels, upright, behind the heart: superior vena cava into the
   // right atrium, the aorta arching over the pulmonary trunk.
   const vessels = el('g', { class: 'hv-vessels' }, svg);
+  const cusps = {};
   const tube = (d, cls, w) => {
     el('path', { d, class: `hv-tube-edge ${cls}`, 'stroke-width': w + 2.5 }, vessels);
     el('path', { d, class: `hv-tube ${cls}`, 'stroke-width': w }, vessels);
@@ -310,22 +372,54 @@ export function heartView(parent, { legend = false } = {}) {
     ]) {
       el('text', { x: f(x), y: f(y), class: 'hv-vlabel', 'text-anchor': 'middle' }, vessels).textContent = s;
     }
+    // Outlet valves: two cusps each, hinged on the vessel wall. Shut, they
+    // meet in the middle and sag toward the ventricle; open, they fold up
+    // against the wall.
+    for (const [name, x, w, cls] of [
+      ['aortic', ax, 19, 'art'],
+      ['pulmonary', px, 18, 'ven'],
+    ]) {
+      const y = topAt(x) - 7;
+      const hw = w / 2 - 1;
+      const g = el('g', { class: `hv-cusps ${cls}` }, vessels);
+      cusps[name] = [-1, 1].map((side) => {
+        const hx = x + side * hw;
+        const L = hw + 0.6;
+        const d = `M ${f(hx)},${f(y)} q ${f((-side * L) / 2)},2.4 ${f(-side * L)},0`;
+        return { e: el('path', { d }, g), side, hx, hy: y };
+      });
+    }
   }
 
   const g = el('g', { transform: `translate(${CX} ${CY}) rotate(${TILT})` }, svg);
 
+  // Everything that moves is registered with the map it moves by (see
+  // mapsFor): A atria, V outside of the ventricles, ra/la/rv/lv a cavity,
+  // his the septum between the cavities, bridge across the ring.
+  const moving = [];
+  const mv = (e, map) => {
+    moving.push({ e, map });
+    return e;
+  };
+
   // Muscle: a rest fill per region, then the wave layers, clipped to the
-  // region and to the outline of the heart.
+  // region and to the outline of the heart. The atria and the ventricles
+  // are drawn separately so that each can move with its own map.
   const regions = {};
-  const body = el('g', { 'clip-path': clip('outline', OUTLINE) }, g);
-  el('path', { d: OUTLINE, class: 'hv-rest' }, body); // fills hairline seams between regions
+  const outlineClip = clip('outline', OUTLINE);
+  const upper = clip('upper', 'M -300,-300 H 300 V 1 H -300 Z');
+  const halves = {
+    A: el('g', { 'clip-path': upper }, mv(el('g', { 'clip-path': outlineClip }, g), 'A')),
+    V: el('g', { 'clip-path': clip('lower', 'M -300,-4 H 300 V 300 H -300 Z') }, mv(el('g', { 'clip-path': outlineClip }, g), 'V')),
+  };
+  for (const half of Object.values(halves)) el('path', { d: OUTLINE, class: 'hv-rest' }, half); // fills hairline seams
   for (const rid of REGION_IDS) {
-    const rg = el('g', { 'clip-path': clip(rid, PART[rid]), class: `hv-region hv-${rid}` }, body);
+    const rg = el('g', { 'clip-path': clip(rid, PART[rid]), class: `hv-region hv-${rid}` }, rid === 'ra' || rid === 'la' ? halves.A : halves.V);
     el('rect', { x: -130, y: -110, width: 260, height: 300, class: 'hv-rest' }, rg);
     regions[rid] = { dep: el('g', {}, rg), rep: el('g', {}, rg) };
   }
   // The fibrous ring between atria and ventricles: it does not conduct.
-  el('rect', { x: -130, y: -4, width: 260, height: 10, class: 'hv-ring' }, body);
+  el('rect', { x: -130, y: -4, width: 260, height: 10, class: 'hv-ring' }, halves.V);
 
   // Wave slots, one per source and region, created hidden.
   const slots = {};
@@ -359,24 +453,45 @@ export function heartView(parent, { legend = false } = {}) {
   }
 
   // Cavities (the valves join each atrium to its ventricle), then the outline.
-  for (const d of Object.values(CAV)) el('path', { d, class: 'hv-cav' }, g);
-  el('rect', { x: -82, y: -5, width: 64, height: 12, class: 'hv-opening' }, g);
-  el('rect', { x: 22, y: -5, width: 46, height: 12, class: 'hv-opening' }, g);
-  el('path', { d: 'M -82,5 C -79,13 -76,20 -70,25 M -18,5 C -21,13 -24,20 -30,25', class: 'hv-leaflet' }, g);
-  el('path', { d: 'M 22,5 C 25,13 28,19 33,23 M 68,5 C 65,13 62,19 57,23', class: 'hv-leaflet' }, g);
-  el('path', { d: OUTLINE, class: 'hv-edge' }, g);
+  for (const [r, d] of Object.entries(CAV)) mv(el('path', { d, class: 'hv-cav' }, g), r);
+  // The openings reach up into the atria so that they still cover the
+  // atrial floor when the valve plane has moved down.
+  mv(el('rect', { x: -82, y: -11, width: 64, height: 18, class: 'hv-opening' }, g), 'rv');
+  mv(el('rect', { x: 22, y: -11, width: 46, height: 18, class: 'hv-opening' }, g), 'lv');
+  // Inlet valve leaflets, drawn lying across the opening and turned about
+  // their hinges (open to start with).
+  const leaflets = {};
+  for (const [name, v] of Object.entries(AV_VALVES)) {
+    const vg = mv(el('g', { class: 'hv-leaflets' }, g), v.map);
+    leaflets[name] = v.hinges.map(([x, y], i) => {
+      const dir = i ? -1 : 1; // the first leaflet points to +x
+      const L = v.len * dir;
+      const e = el('path', { d: `M ${x},${y} c ${L * 0.35},2.5 ${L * 0.7},2.5 ${L},0`, class: 'hv-leaflet' }, vg);
+      return { e, dir, x, y };
+    });
+  }
+  // The outline, in two halves that move with the atria and the ventricles.
+  for (const [map, d] of [
+    ['A', 'M -300,-300 H 300 V 1 H -300 Z'],
+    ['V', 'M -300,1 H 300 V 300 H -300 Z'],
+  ]) {
+    const eg = mv(el('g', {}, g), map);
+    el('path', { d: OUTLINE, class: 'hv-edge' }, el('g', { 'clip-path': clip(`edge${map}`, d) }, eg));
+  }
 
   // Accessory pathways (shown only with pre-excitation).
   const acc = {};
   for (const side of ['left', 'right']) {
-    acc[side] = el('g', { class: 'acc' }, g);
+    acc[side] = mv(el('g', { class: 'acc' }, g), 'bridge');
     display(acc[side], false);
   }
 
   // Wires: a rest line per piece plus two overlays (depolarised tint, front).
+  // Each moves with the wall it runs along.
+  const wireHost = { avn: mv(el('g', {}, g), 'A'), his: mv(el('g', {}, g), 'his'), rbb: mv(el('g', {}, g), 'rv'), lbb: mv(el('g', {}, g), 'lv') };
   const wires = {};
   for (const [wid, geo] of Object.entries(WIRE_GEO)) {
-    const host = wid === 'pathL' ? acc.left : wid === 'pathR' ? acc.right : g;
+    const host = wid === 'pathL' ? acc.left : wid === 'pathR' ? acc.right : wireHost[wid];
     wires[wid] = geo.pieces.map((p) => {
       el('path', { d: p.d, class: `hv-w ${p.kind}` }, host);
       const tint = el('path', { d: p.d, class: `hv-w ${p.kind} tint` }, host);
@@ -386,17 +501,19 @@ export function heartView(parent, { legend = false } = {}) {
       return { p, tint, front };
     });
   }
-  const sa = el('ellipse', { cx: SA_NODE[0], cy: SA_NODE[1], rx: 5.5, ry: 4, class: 'hv-node' }, g);
+  const sa = el('ellipse', { cx: SA_NODE[0], cy: SA_NODE[1], rx: 5.5, ry: 4, class: 'hv-node' }, mv(el('g', {}, g), 'A'));
 
   // A cross on each bundle branch, shown when it is blocked.
-  const cross = ([x, y]) => {
-    const c = el('g', { class: 'block' }, g);
+  const cross = ([x, y], map) => {
+    const c = mv(el('g', { class: 'block' }, g), map);
     el('path', { d: `M ${x - 5},${y - 5} L ${x + 5},${y + 5} M ${x - 5},${y + 5} L ${x + 5},${y - 5}` }, c);
     display(c, false);
     return c;
   };
-  const blocks = { right: cross(BLOCK_AT.right), left: cross(BLOCK_AT.left) };
-  const foci = el('g', {}, g);
+  const blocks = { right: cross(BLOCK_AT.right, 'rv'), left: cross(BLOCK_AT.left, 'lv') };
+  const foci = mv(el('g', {}, g), 'A');
+  const fociEntry = moving[moving.length - 1];
+  const FOCUS_MAP = { junction: 'his', ventricle: 'V' };
 
   for (const [s, x, y] of LABELS) {
     const [sx, sy] = S(x, y);
@@ -415,6 +532,38 @@ export function heartView(parent, { legend = false } = {}) {
       h('span', { textContent: text }, item);
     }
   }
+
+  // Contraction. The picture follows the beat's mechanics (move) unless the
+  // reader turns it off, when it stays relaxed.
+  let lastMech = null;
+  let moveOn = true;
+  if (motion) {
+    const lab = h('label', { className: 'heart-motion' }, fig);
+    const box = h('input', { type: 'checkbox', checked: true }, lab);
+    h('span', { textContent: 'Show contraction' }, lab);
+    box.onchange = () => {
+      moveOn = box.checked;
+      applyMech(lastMech);
+    };
+  }
+
+  function applyMech(mech) {
+    const m = moveOn ? mech : null;
+    const M = mapsFor(m);
+    const str = {};
+    for (const k in M) str[k] = matrix(M[k]);
+    for (const { e, map } of moving) put(e, 'transform', str[map]);
+    const open = m ? m.opening : { tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 };
+    for (const [name, v] of Object.entries(AV_VALVES)) {
+      const a = v.shut + (v.open - v.shut) * open[name];
+      for (const l of leaflets[name]) put(l.e, 'transform', `rotate(${(a * l.dir).toFixed(1)} ${l.x} ${l.y})`);
+    }
+    for (const [name, list] of Object.entries(cusps)) {
+      const a = 25 - 105 * open[name]; // shut: sagging 25 degrees; open: folded up against the wall
+      for (const c of list) put(c.e, 'transform', `rotate(${(-c.side * a).toFixed(1)} ${c.hx.toFixed(1)} ${c.hy.toFixed(1)})`);
+    }
+  }
+  applyMech(null);
 
   let block = null;
   let shown = new Set();
@@ -508,6 +657,11 @@ export function heartView(parent, { legend = false } = {}) {
       sa.classList.toggle('on', !!(live && n.front));
       sa.classList.toggle('done', !!(live && !n.front));
     },
+    // mech: the result of mechanicsAt(beat, t), or null for the relaxed heart.
+    move(mech = null) {
+      lastMech = mech;
+      applyMech(mech);
+    },
     set({ block: b = null, pathway = null, site = null } = {}) {
       block = b;
       display(blocks.right, b === 'right');
@@ -515,6 +669,8 @@ export function heartView(parent, { legend = false } = {}) {
       display(acc.left, pathway === 'left');
       display(acc.right, pathway === 'right');
       foci.replaceChildren();
+      fociEntry.map = FOCUS_MAP[site] || 'A';
+      applyMech(lastMech);
       const small = site === 'af';
       for (const [x, y] of SITES[site] || []) {
         const f = el('g', { class: 'focus' }, foci);

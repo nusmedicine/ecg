@@ -185,7 +185,10 @@
 .hv-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.4; stroke-linejoin: round; }
 .hv-ring { fill: #e2d6cf; }
 .hv-opening { fill: var(--h-cav); }
-.hv-leaflet { fill: none; stroke: #c5a19c; stroke-width: 2; stroke-linecap: round; }
+.hv-leaflet { fill: none; stroke: #b48580; stroke-width: 2.2; stroke-linecap: round; }
+.hv-cusps path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.hv-cusps.art path { stroke: #a8716b; }
+.hv-cusps.ven path { stroke: #6f7d98; }
 .hv-tube { fill: none; stroke-linecap: butt; }
 .hv-tube-edge { fill: none; stroke-linecap: butt; }
 .hv-tube.art { stroke: #f2d8d4; }
@@ -215,6 +218,8 @@
 .heart-key-item.dep i { background: var(--h-front); }
 .heart-key-item.done i { background: var(--h-tint); }
 .heart-key-item.rep i { background: var(--h-rfront); }
+.heart-motion { display: flex; justify-content: center; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0; font-size: 0.75rem; color: #475569; }
+.ecg-readout .ecg-pump { display: block; color: #475569; }
 .block path { fill: none; stroke: #7f1d1d; stroke-width: 3.5; stroke-linecap: round; }
 .focus .focus-dot { fill: #be123c; stroke: #fff; stroke-width: 1.5; }
 .focus .focus-ring {

@@ -307,6 +307,143 @@ export function activationAt(beat, t) {
   return { waves, state, progress, on: pick('depolarising'), repol: pick('repolarising') };
 }
 
+// ---------------------------------------------------------------------------
+// Mechanics: the squeeze and the valves, worked out from the activation
+// waves so that an abnormal beat moves abnormally by itself. Each chamber
+// starts to shorten a short delay after the depolarisation wave reaches it
+// and lets go after the repolarisation wave has been through it. The valves
+// follow from the ventricles: the inlet (tricuspid, mitral) shuts as soon as
+// its ventricle starts to squeeze, the outlet (pulmonary, aortic) opens a
+// little later once the pressure has built up, and shuts again when the
+// muscle lets go; the inlet reopens a little after that.
+// ---------------------------------------------------------------------------
+const EMD_ATRIUM = 0.04; // electromechanical delay: wave arrives -> muscle shortens
+const EMD_VENT = 0.045;
+const IVR = 0.06; // isovolumic relaxation, s
+const TOPUP = 0.2; // extra filling from the atrial kick, as a fraction of the stroke
+const SIDES = {
+  right: { vent: 'rv', atrium: 'ra', inlet: 'tricuspid', outlet: 'pulmonary' },
+  left: { vent: 'lv', atrium: 'la', inlet: 'mitral', outlet: 'aortic' },
+};
+export const MECH_PHASES = ['Filling', 'Atrial contraction', 'Isovolumic contraction', 'Ejection', 'Isovolumic relaxation'];
+
+const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+const ramp = (t, a, b) => smooth((t - a) / (b - a));
+
+// When waves of one kind have first covered fraction x of a region (null if
+// none do). A wave stopped early by `until` only counts up to that point.
+function reach(waves, kind, r, x) {
+  let best = null;
+  for (const w of waves) {
+    if (w.kind !== kind || !w.regions.includes(r)) continue;
+    const at = w.t0 + x * (w.t1 - w.t0);
+    if (w.until != null && at > w.until) continue;
+    if (best === null || at < best) best = at;
+  }
+  return best;
+}
+
+// The timetable of one beat's mechanics (worked out once per beat).
+const MECH = new WeakMap();
+function mechTimes(beat) {
+  let m = MECH.get(beat);
+  if (m) return m;
+  const W = beat.activation;
+  const dur = beat.duration;
+  m = { atria: {}, sides: {} };
+  for (const r of ['ra', 'la']) {
+    const d0 = reach(W, 'dep', r, 0.02);
+    if (d0 === null) {
+      m.atria[r] = null;
+      continue;
+    }
+    const d1 = reach(W, 'dep', r, 0.98) ?? d0 + 0.08;
+    const up0 = d0 + EMD_ATRIUM;
+    const up1 = d1 + EMD_ATRIUM + 0.03;
+    const r0 = reach(W, 'rep', r, 0.02) ?? up1;
+    const down0 = Math.max(up1, r0 + 0.02);
+    m.atria[r] = { up0, up1, down0, down1: down0 + 0.09 };
+  }
+  for (const [side, S] of Object.entries(SIDES)) {
+    const r = S.vent;
+    const d0 = reach(W, 'dep', r, 0.02);
+    const d1 = reach(W, 'dep', r, 0.98) ?? Math.max(...W.filter((w) => w.kind === 'dep' && w.regions.includes(r)).map((w) => w.until ?? w.t1));
+    const r0 = reach(W, 'rep', r, 0.02);
+    const r1 = Math.max(reach(W, 'rep', r, 0.98), reach(W, 'rep', 'septum', 0.98) ?? 0);
+    const inletShut = d0 + EMD_VENT; // the squeeze starts
+    const outletOpen = inletShut + 0.03 + 0.3 * (d1 - d0); // pressure built up (longer if activation is slow)
+    const outletShut = Math.max(r1 + 0.015, outletOpen + 0.12); // the muscle lets go: end of the T wave
+    const inletOpen = outletShut + IVR;
+    m.sides[side] = {
+      ...S,
+      inletShut,
+      outletOpen,
+      outletShut,
+      inletOpen,
+      fillEnd: Math.min(inletOpen + 0.12, Math.max(inletOpen + 0.03, dur - 0.005)),
+      up1: Math.max(d1 + EMD_VENT + 0.04, outletOpen + 0.02),
+      down0: Math.max(d1 + EMD_VENT + 0.04, r0 + 0.04),
+    };
+  }
+  MECH.set(beat, m);
+  return m;
+}
+
+const atrialSqueeze = (a, t) => (a ? ramp(t, a.up0, a.up1) * (1 - ramp(t, a.down0, a.down1)) : 0);
+
+// The heart's mechanics at time t:
+//   contraction  ra, la, rv, lv: how hard each chamber is squeezing, 0 (relaxed) to 1
+//   emptied      rv, lv: how much of the stroke has been pumped out, 0 (relaxed and
+//                full) to 1 (end of ejection); slightly negative after the atrial kick
+//   valves       tricuspid, mitral, pulmonary, aortic: 'open' or 'closed'
+//   opening      the same valves, 0 (shut) to 1 (open), with quick snaps between
+//   sides        right, left: the phase each ventricle is in
+//   phase        one name for the whole heart (the busier side wins), from
+//                MECH_PHASES
+export function mechanicsAt(beat, t) {
+  const m = mechTimes(beat);
+  const contraction = {};
+  const emptied = {};
+  const valves = {};
+  const opening = {};
+  const sides = {};
+  for (const r of ['ra', 'la']) contraction[r] = atrialSqueeze(m.atria[r], t);
+  for (const [side, s] of Object.entries(m.sides)) {
+    const a = m.atria[s.atrium];
+    contraction[s.vent] = ramp(t, s.inletShut, s.up1) * (1 - ramp(t, s.down0, s.inletOpen));
+    // Volume: topped up by the atrial kick while the inlet is open, then
+    // pumped out quickly at first and more slowly later, held while all the
+    // valves are shut, then refilled quickly once the inlet reopens.
+    let e;
+    if (t < s.outletShut) {
+      const top = a ? TOPUP * ramp(Math.min(t, s.inletShut), a.up0, a.up1) : 0;
+      const u = Math.max(0, (t - s.outletOpen) / (s.outletShut - s.outletOpen));
+      const ej = u > 0 ? (1 - (1 - u) ** 4) * smooth(Math.min(1, u / 0.08)) : 0;
+      e = -top + (1 + top) * ej;
+    } else if (t < s.inletOpen) e = 1;
+    else e = 1 - (1 - (1 - Math.min(1, (t - s.inletOpen) / (s.fillEnd - s.inletOpen))) ** 2.5);
+    emptied[s.vent] = e;
+    const inShut = t >= s.inletShut && t < s.inletOpen;
+    const outOpen = t >= s.outletOpen && t < s.outletShut;
+    valves[s.inlet] = inShut ? 'closed' : 'open';
+    valves[s.outlet] = outOpen ? 'open' : 'closed';
+    opening[s.inlet] = t < s.inletOpen ? 1 - ramp(t, s.inletShut - 0.004, s.inletShut + 0.008) : ramp(t, s.inletOpen, s.inletOpen + 0.03);
+    opening[s.outlet] = t < s.outletShut ? ramp(t, s.outletOpen, s.outletOpen + 0.015) : 1 - ramp(t, s.outletShut - 0.008, s.outletShut + 0.004);
+    sides[side] = outOpen
+      ? 'Ejection'
+      : inShut
+        ? t < s.outletOpen
+          ? 'Isovolumic contraction'
+          : 'Isovolumic relaxation'
+        : t < s.inletShut && contraction[s.atrium] > 0.05
+          ? 'Atrial contraction'
+          : 'Filling';
+  }
+  const busy = ['Ejection', 'Isovolumic contraction', 'Isovolumic relaxation', 'Atrial contraction', 'Filling'];
+  const phase = busy.find((p) => p === sides.left || p === sides.right);
+  return { contraction, emptied, valves, opening, sides, phase };
+}
+
 // Sample one beat. Returns { t: number[], v: [x,y,z][], marks }. The marks
 // travel with the samples so a figure that is handed only samples can still
 // find the P wave, QRS and T wave (the enlarged lead uses them to zoom).
