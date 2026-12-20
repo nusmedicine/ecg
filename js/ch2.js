@@ -20,8 +20,9 @@ const STEPS = [
     text:
       'The signal has reached the <strong>AV node</strong> and is held there for about 0.1 s before it runs on ' +
       'down the bundle of His. The atria have finished and the node and bundle are too small to make an arrow, ' +
-      'so there is no arrow and every lead shows a flat PR segment. The delay gives the ventricles time to fill ' +
-      'before they contract.',
+      'so there is no arrow and every lead shows a flat PR segment. Meanwhile the atria, activated a moment ago, ' +
+      'are contracting: in the picture they squeeze and push a last top-up of blood through the open tricuspid and ' +
+      'mitral valves. The pause lets the ventricles take it in before they contract.',
   },
   {
     label: 'Septum',
@@ -45,15 +46,19 @@ const STEPS = [
     text:
       'The last muscle to depolarise is near the <strong>base</strong> of the ventricles, at the top of the heart. ' +
       "The small arrow points up and backward (and a little to the patient's right). It adds a small s at the end " +
-      'of the QRS in I, II, V5 and V6.',
+      'of the QRS in I, II, V5 and V6. Muscle starts to shorten a few hundredths of a second after the wave ' +
+      'reaches it, so the ventricles are only now beginning to squeeze: the tricuspid and mitral valves have just ' +
+      'snapped shut, and for a moment all four valves are closed.',
   },
   {
     label: 'ST segment',
     at: (m) => m.qNode + 0.15,
     text:
-      'All the ventricular muscle is now depolarised and sits at the same voltage. With no difference between one ' +
-      'region and another there is no arrow, and nothing is lit in the picture because no wave is moving. Every ' +
-      'lead is flat and level with the baseline: this is the <strong>ST segment</strong>.',
+      'All the ventricular muscle is now depolarised and sits at the same voltage. In the picture both ventricles ' +
+      'are in the pale "depolarised" colour, but no wavefront is moving through them. With no difference between ' +
+      'one region and another there is no arrow. Every lead is flat and level with the baseline: this is the ' +
+      '<strong>ST segment</strong>. Mechanically this is the busy part of the beat: the ventricles are contracted, ' +
+      'the pulmonary and aortic valves are open, and blood is being ejected.',
   },
   {
     label: 'T wave',
@@ -62,7 +67,9 @@ const STEPS = [
       'The ventricles <strong>repolarise</strong>, in roughly the reverse order to the one they depolarised in. ' +
       'Repolarisation is the electrical opposite of depolarisation, so the two reversals cancel and the arrow points ' +
       'about the same way as the main QRS arrow. The T wave is upright wherever the QRS is upright (I, II, V5, V6) ' +
-      'and inverted in aVR.',
+      'and inverted in aVR. The muscle relaxes as the blue front passes through it. By the end of the T wave the ' +
+      'pulmonary and aortic valves have shut; shortly after, the tricuspid and mitral valves open and the ' +
+      'ventricles refill.',
   },
 ];
 
