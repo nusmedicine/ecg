@@ -593,25 +593,28 @@ export function territoriesDiagram(root) {
       `C${T(70, -24)} ${T(66, -40)} ${T(52, -40)} ` + // left atrial appendage
       `C${T(44, -40)} ${T(38, -48)} ${T(30, -54)} C${T(14, -62)} ${T(-14, -62)} ${T(-34, -58)} Z`;
     // Diaphragm under it, running out past the rim on the patient's right,
-    // where it is named.
+    // where it is named, and stopping at the rim on the left.
     const dia =
       `M${T(-160, 52)} C${T(-110, 48)} ${T(-70, 50)} ${T(-40, 54)} C${T(-8, 62)} ${T(34, 70)} ${T(68, 76)} ` +
-      `C${T(90, 81)} ${T(104, 81)} ${T(114, 78)}`;
+      `C${T(78, 78)} ${T(86, 80)} ${T(92, 80)}`;
     el('path', { d: dia, class: 'dga-diaphragm' }, svg);
     text(svg, 4, cy + 71, 'diaphragm', 'dga-small-label', 'start');
-    // Great vessels, drawn first so the heart covers their roots. Short stubs,
+    // Great vessels, drawn first so the heart covers their roots: open tubes
+    // (side walls, no line across the cut end). The superior vena cava runs up
+    // beside the ascending aorta almost to the rim; the aortic arch is kept low
     // so that the heart itself can be large.
     const tube = (d, kind, w) => {
       el('path', { d, class: `dga-tube-edge ${kind}`, 'stroke-width': f1(k * w + 2.5) }, svg);
       el('path', { d, class: `dga-tube ${kind}`, 'stroke-width': f1(k * w) }, svg);
     };
-    tube(`M${T(-47, -84)} L${T(-47, -50)}`, 'ven', 16); // superior vena cava
+    tube(`M${T(-47, -106)} L${T(-47, -50)}`, 'ven', 16); // superior vena cava
     tube(`M${T(-8, -50)} C${T(-12, -78)} ${T(-2, -92)} ${T(19, -92)} C${T(36, -92)} ${T(46, -82)} ${T(46, -66)} L${T(46, -52)}`, 'art', 17.5); // aorta
     tube(`M${T(14, -52)} C${T(16, -62)} ${T(22, -70)} ${T(34, -72)}`, 'ven', 15); // pulmonary trunk
-    // Vessel names: the vena cava is named outside the circle (there is no
-    // room beside it inside), the aorta beside its descending limb.
-    text(svg, cx - 82, cy - 104, 'vena cava', 'dga-vessel', 'end');
-    line(svg, [cx - 79, cy - 104], [X(-47 - 9), Y(-76)], 'dga-leader');
+    // Vessel names: the vena cava just outside the rim at the top of its stub
+    // (inside, the aVR axis leaves no room beside it), the aorta beside its
+    // descending limb.
+    text(svg, cx - 68, cy - 106, 'vena cava', 'dga-vessel', 'end');
+    line(svg, [cx - 66, cy - 105], [X(-47) - 8.5, Y(-102)], 'dga-leader');
     text(svg, X(46) + 14, cy - 56, 'aorta', 'dga-vessel', 'start');
     const defs = el('defs', {}, svg);
     el('path', { d: outline }, el('clipPath', { id }, defs));
@@ -620,8 +623,9 @@ export function territoriesDiagram(root) {
     // Walls, clipped to the outline so only their inner half shows. Inferior:
     // the under-surface that rests on the diaphragm. Lateral: the left
     // ventricle's free wall on the left border, from below the left atrial
-    // appendage down toward the apex (the apex itself is left out).
-    tag(el('path', { d: `M${T(-34, 50)} C${T(-8, 57)} ${T(34, 64)} ${T(68, 70)} C${T(76, 72)} ${T(84, 71)} ${T(88, 66)}`, class: 'dga-band inferior' }, clip), 'inferior');
+    // appendage down toward the apex. The apex itself is left out of both,
+    // which leaves a gap for the left ventricle's leader.
+    tag(el('path', { d: `M${T(-34, 50)} C${T(-8, 57)} ${T(34, 64)} ${T(68, 70)}`, class: 'dga-band inferior' }, clip), 'inferior');
     tag(el('path', { d: `M${T(90, 40)} C${T(87, 24)} ${T(77, 4)} ${T(63, -15)}`, class: 'dga-band lateral' }, clip), 'lateral');
     // Grooves on the front surface: right atrium | right ventricle, and right | left ventricle.
     el('path', { d: `M${T(-30, -58)} C${T(-46, -30)} ${T(-48, 14)} ${T(-40, 49)}`, class: 'dga-groove' }, clip);
@@ -629,7 +633,8 @@ export function territoriesDiagram(root) {
     el('path', { d: outline, class: 'dga-edge' }, svg);
     // Chamber names. Only the right ventricle has room for its name; the
     // right atrium is named beside it, and the left ventricle (a strip on the
-    // left border, mostly under the lateral band) outside the circle.
+    // left border, mostly under the lateral band) outside the circle, pointing
+    // at the apex, which neither band covers.
     text(svg, X(-4), Y(4), ['right', 'ventricle'], 'dga-chamber', 'middle', true);
     const pointer = (from, to) => {
       line(svg, from, to, 'dga-leader');
@@ -637,8 +642,8 @@ export function territoriesDiagram(root) {
     };
     text(svg, cx - 98, cy + 2, ['right', 'atrium'], 'dga-small-label', 'middle', true);
     pointer([cx - 78, cy + 2], [X(-58), Y(-4)]);
-    text(svg, W - 4, cy + 70, ['left', 'ventricle'], 'dga-chamber', 'end', true);
-    pointer([W - 60, cy + 70], [X(66), Y(42)]);
+    text(svg, cx + 91, cy + 97, ['left', 'ventricle'], 'dga-chamber', 'start', true);
+    pointer([cx + 90, cy + 88], [X(84), Y(57)]);
 
     // Electrodes, each name pushed out along its lead's direction just far
     // enough to clear the dot (names are wider than they are tall).
@@ -657,18 +662,19 @@ export function territoriesDiagram(root) {
       text(g, x, y, lines, 'dga-wall-name', anchor);
       line(g, to[0], to[1], 'dga-leader');
     };
-    // Wall names outside the circle: the inferior wall below lead III, the
-    // lateral wall below lead I.
-    lab('inferior', ['Inferior wall:', 'the under-surface,', 'on the diaphragm'], [4, cy + 138], 'start', [
-      [120, cy + 147],
-      [X(-14), Y(52)],
+    // Wall names, each a short leader from its band: the inferior wall just
+    // under the diaphragm (between the III and II axes), the lateral wall
+    // outside the rim between I and II, next to the band's lower end.
+    lab('inferior', ['Inferior wall'], [cx, cy + 91], 'middle', [
+      [cx - 14, cy + 81],
+      [cx - 14, cy + 58],
     ]);
-    lab('lateral', ['Lateral', 'wall'], [W - 4, cy + 34], 'end', [
-      [W - 47, cy + 37],
-      [X(84), Y(22)],
+    lab('lateral', ['Lateral', 'wall'], [cx + 109, cy + 65], 'start', [
+      [cx + 107, cy + 59],
+      [X(86), Y(38)],
     ]);
     frontalOrientation(svg, W, H, { head: [cx, cy - R - 8] });
-    note(box, 'II, III and aVF look up at the inferior wall from below; I and aVL look at the lateral wall from the left.');
+    note(box, 'II, III and aVF look up from below at the inferior wall, the under-surface that rests on the diaphragm; I and aVL look at the lateral wall from the left.');
   }
 
   finish();
