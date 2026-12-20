@@ -57,8 +57,64 @@
 .ecg-trace .live { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
 .ecg-trace .cursor { stroke: var(--lead); stroke-width: 1; opacity: 0.5; }
 .ecg-trace .pen { fill: var(--lead); }
-.ecg-trace .ref { fill: none; stroke: #64748b; stroke-width: 1.3; stroke-dasharray: 1.5 3; stroke-linecap: round; opacity: 0.8; }
 .ecg-svg text.trace-label { font-weight: 600; fill: #475569; }
+
+/* The normal beat behind a trace: a thin solid neutral line (lighter than
+   the trace), with the difference shaded teal (above normal) or red (below). */
+.ecg-trace .ref, .ecg-zoom-svg .zoom-ref, .ecg-key .zoom-ref {
+  fill: none; stroke: #64748b; stroke-width: 1.1; stroke-linejoin: round; opacity: 0.9;
+}
+.ecg-svg .shade, .ecg-key .shade { stroke: none; }
+.ecg-svg .shade.above, .ecg-key .shade.above { fill: var(--pos); fill-opacity: 0.28; }
+.ecg-svg .shade.below, .ecg-key .shade.below { fill: var(--neg); fill-opacity: 0.24; }
+/* With a normal beat shown, the not-yet-drawn part of the trace is dashed
+   so it cannot be mistaken for the solid grey normal line. */
+.ecg-trace.has-ref .ghost { stroke-dasharray: 3 2.5; }
+
+/* Key to the comparison */
+.ecg-key { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: 0.82rem; color: #475569; }
+.ecg-key[hidden] { display: none; }
+.ecg-key-item { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.ecg-key-sw { width: 22px; height: 12px; flex: none; overflow: visible; }
+.ecg-key .shade.above { stroke: var(--pos); stroke-opacity: 0.5; }
+.ecg-key .shade.below { stroke: var(--neg); stroke-opacity: 0.5; }
+
+/* Enlarged lead, under the twelve-lead grid. The blue edge matches the
+   outline of the highlighted strip it shows. */
+.ecg-zoom {
+  margin-top: 0.6rem; padding: 0.5rem 0.6rem 0.35rem;
+  background: #fff; border: 1px solid #d9dee3; border-left: 4px solid var(--lead); border-radius: 0 6px 6px 0;
+}
+.ecg-zoom-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; margin-bottom: 0.35rem; font-size: 0.88rem; }
+.ecg-zoom-pick { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 600; color: var(--lead); }
+.ecg-zoom-pick select { display: inline-block; width: auto; min-width: 5em; font-weight: 600; }
+.ecg-zoom-head .ecg-key { margin-left: auto; }
+.ecg-zoom-svg .zoom-plot { overflow: hidden; } /* clips the curves to the time window */
+.ecg-zoom-svg .zoom-paper { fill: #fffafa; stroke: #f1d5d5; }
+.ecg-zoom-svg .zgrid { stroke: #f9e3e3; stroke-width: 0.7; }
+.ecg-zoom-svg .zgrid.major { stroke: #f0bcbc; stroke-width: 1; }
+.ecg-zoom-svg .zgrid.base { stroke: #d98c8c; stroke-width: 1.2; }
+.ecg-zoom-svg .zoom-ghost { fill: none; stroke: #94a3b8; stroke-width: 1.3; opacity: 0.55; }
+.ecg-zoom-svg.has-ref .zoom-ghost { stroke-dasharray: 5 4; }
+.ecg-zoom-svg .zoom-live { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.ecg-zoom-svg .zoom-ref { stroke-width: 1.6; }
+.ecg-zoom-svg .zoom-cursor { stroke: var(--lead); stroke-width: 1.2; opacity: 0.5; }
+.ecg-zoom-svg .zoom-pen { fill: var(--lead); }
+.ecg-zoom-svg text { font-size: 12px; fill: #64748b; font-variant-numeric: tabular-nums; }
+.ecg-zoom-svg text.zoom-unit { font-style: italic; }
+.ecg-zoom-svg text.zoom-title {
+  font-size: 15px; font-weight: 700; fill: var(--lead);
+  paint-order: stroke; stroke: #fffafa; stroke-width: 4px; stroke-linejoin: round;
+}
+@media (max-width: 560px) {
+  /* The view is scaled down to the screen, so its text is set larger and
+     every other time label is dropped to keep the rest readable. */
+  .ecg-zoom { padding: 0.4rem; }
+  .ecg-zoom-svg text { font-size: 20px; }
+  .ecg-zoom-svg text.zoom-title { font-size: 24px; }
+  .ecg-zoom-svg text.zoom-tick.odd { display: none; }
+  .ecg-zoom-head .ecg-key { margin-left: 0; }
+}
 
 /* Ladder diagram: same width and border as a trace so the time scales line up. */
 .ecg-ladder { background: #fff; border: 1px solid #e2e8f0; border-radius: 4px; }

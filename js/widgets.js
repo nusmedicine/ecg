@@ -132,10 +132,133 @@ export function camera(parent) {
 }
 
 // ---------------------------------------------------------------------------
+// Comparing a trace with the normal beat. The area between the two curves is
+// shaded: one colour where the trace is above normal, another where it is
+// below. All geometry is in data units (s, mV) so the small strips and the
+// enlarged lead share it and only map it to their own pixels.
+// ---------------------------------------------------------------------------
+
+// Differences smaller than this (mV) are not worth drawing the eye to.
+export const MIN_DIFF = 0.02;
+
+const setPath = (p, d) => (d ? p.setAttribute('d', d) : p.removeAttribute('d'));
+
+// Number of entries of the sorted array ts that are <= t.
+function countUpTo(ts, t) {
+  let lo = 0;
+  let hi = ts.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (ts[mid] <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// The reference resampled at the trace's sample times. Usually both come
+// from sampleBeat with the same step, and the reference is used as it is.
+export function alignRef(t, refT, refV) {
+  const n = refT.length;
+  if (n === t.length && refT[0] === t[0] && refT[n - 1] === t[t.length - 1]) return refV;
+  return t.map((s) => {
+    const j = Math.min(n - 1, Math.max(1, countUpTo(refT, s)));
+    const f = Math.min(1, Math.max(0, (s - refT[j - 1]) / (refT[j] - refT[j - 1] || 1)));
+    return refV[j - 1] + f * (refV[j] - refV[j - 1]);
+  });
+}
+
+// Closed polygons, in (s, mV), covering the area between trace v and
+// reference ref: `above` where v > ref, `below` where v < ref. Each polygon
+// runs along the trace left to right and back along the reference, and
+// starts and ends where the two curves cross (found by linear interpolation
+// between samples), so its area is exactly the integral of the (piecewise
+// linear) difference over that stretch. A stretch whose largest difference is under minDiff is
+// dropped as a whole: cutting a polygon at the threshold would leave a
+// visible vertical edge, and these slivers are invisible anyway.
+export function differenceRegions(t, v, ref, minDiff = MIN_DIFF) {
+  const out = { above: [], below: [] };
+  const n = Math.min(t.length, v.length, ref.length);
+  let sign = 0; // sign of the stretch being built; 0 = none open
+  let top = []; // along the trace
+  let bot = []; // along the reference
+  let peak = 0;
+  const close = () => {
+    if (sign && peak >= minDiff && top.length > 1) out[sign > 0 ? 'above' : 'below'].push([...top, ...bot.reverse()]);
+    sign = 0;
+    top = [];
+    bot = [];
+    peak = 0;
+  };
+  const open = (s, start) => {
+    sign = s;
+    top = start ? [start] : [];
+    bot = start ? [start] : [];
+  };
+  for (let i = 0; i < n; i++) {
+    const d = v[i] - ref[i];
+    const s = d > 0 ? 1 : d < 0 ? -1 : 0;
+    if (!s && !sign) continue; // the curves coincide and nothing is open
+    if (s !== sign) {
+      if (s === 0) {
+        // The curves touch exactly at this sample: it ends the stretch.
+        top.push([t[i], v[i]]);
+        bot.push([t[i], ref[i]]);
+        close();
+        continue;
+      }
+      if (sign) {
+        // Opposite signs: the curves cross between samples i - 1 and i.
+        const d0 = v[i - 1] - ref[i - 1];
+        const f = d0 / (d0 - d);
+        const cross = [t[i - 1] + f * (t[i] - t[i - 1]), v[i - 1] + f * (v[i] - v[i - 1])];
+        top.push(cross);
+        bot.push(cross);
+        close();
+        open(s, cross);
+      } else {
+        // Leaving a touching point (or the very first sample).
+        open(s, i > 0 ? [t[i - 1], v[i - 1]] : null);
+      }
+    }
+    top.push([t[i], v[i]]);
+    bot.push([t[i], ref[i]]);
+    peak = Math.max(peak, Math.abs(d));
+  }
+  close();
+  return out;
+}
+
+// SVG path data for a list of polygons, mapped through X and Y.
+export function regionsPath(polys, X, Y) {
+  let d = '';
+  for (const poly of polys) {
+    d += 'M' + poly.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join('L') + 'Z';
+  }
+  return d;
+}
+
+// Fill the two shading paths for a trace against its reference (or clear
+// them). Called only when the data change, never per animation frame.
+function drawShading(above, below, t, v, ref, X, Y) {
+  const r = ref ? differenceRegions(t, v, ref) : { above: [], below: [] };
+  setPath(above, regionsPath(r.above, X, Y));
+  setPath(below, regionsPath(r.below, X, Y));
+}
+
+// Pre-formatted "x,y" points, so that revealing the trace up to the cursor
+// on every animation frame is a join rather than a recomputation.
+const points = (t, v, X, Y, from = 0, to = t.length) => {
+  const out = [];
+  for (let i = from; i < to; i++) out.push(`${X(t[i]).toFixed(1)},${Y(v[i]).toFixed(1)}`);
+  return out;
+};
+const joinPoints = (pts, n = pts.length) => (n > 0 ? 'M' + pts.slice(0, n).join('L') : '');
+
+// ---------------------------------------------------------------------------
 // One ECG strip. setData() supplies the whole beat; setTime() reveals it up
 // to the cursor (the rest stays as a faint ghost). With `fixed` the whole
-// trace is always shown, as on a printed ECG. setRef() adds a dotted
-// "normal" trace behind it for comparison.
+// trace is always shown, as on a printed ECG. setRef() adds the "normal"
+// trace behind it as a thin grey line, and shades the difference.
 // ---------------------------------------------------------------------------
 export function makeTrace(parent, { w = 520, h: ht = 150, tmax = 0.8, mv = 1.4, label = '', fixed = false } = {}) {
   const X = (t) => (t / tmax) * w;
@@ -145,6 +268,9 @@ export function makeTrace(parent, { w = 520, h: ht = 150, tmax = 0.8, mv = 1.4, 
   for (let m = -Math.floor(mv / 0.5) * 0.5; m <= mv; m += 0.5) {
     el('line', { x1: 0, x2: w, y1: Y(m), y2: Y(m), class: m === 0 ? 'grid base' : 'grid' }, svg);
   }
+  // Shading under the lines, so both curves stay crisp on top of it.
+  const above = el('path', { class: 'shade above' }, svg);
+  const below = el('path', { class: 'shade below' }, svg);
   const ref = el('path', { class: 'ref' }, svg);
   const ghost = el('path', { class: 'ghost' }, svg);
   const live = el('path', { class: 'live' }, svg);
@@ -159,23 +285,10 @@ export function makeTrace(parent, { w = 520, h: ht = 150, tmax = 0.8, mv = 1.4, 
 
   let ts = [];
   let vals = [];
-  const path = (t, v, n) => {
-    let d = '';
-    for (let i = 0; i < n; i++) d += `${i ? 'L' : 'M'}${X(t[i]).toFixed(1)},${Y(v[i]).toFixed(1)}`;
-    return d;
-  };
-  const setPath = (p, d) => (d ? p.setAttribute('d', d) : p.removeAttribute('d'));
-  // Number of samples at or before time t (binary search: strips can be long).
-  const count = (t) => {
-    let lo = 0;
-    let hi = ts.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (ts[mid] <= t) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
+  let pts = [];
+  let refT = null;
+  let refV = null;
+  const shade = () => drawShading(above, below, ts, vals, ts.length && refV ? alignRef(ts, refT, refV) : null, X, Y);
   return {
     svg,
     setLabel(s) {
@@ -184,16 +297,21 @@ export function makeTrace(parent, { w = 520, h: ht = 150, tmax = 0.8, mv = 1.4, 
     setData(t, v) {
       ts = t;
       vals = v;
-      const d = path(ts, vals, ts.length);
-      setPath(fixed ? live : ghost, d);
+      pts = points(ts, vals, X, Y);
+      setPath(fixed ? live : ghost, joinPoints(pts));
+      shade();
     },
     setRef(t, v) {
-      setPath(ref, t ? path(t, v, t.length) : '');
+      refT = t || null;
+      refV = t ? v : null;
+      setPath(ref, t ? joinPoints(points(t, v, X, Y)) : '');
+      svg.classList.toggle('has-ref', !!t);
+      shade();
     },
     setTime(t) {
       if (fixed) return;
-      const n = count(t);
-      setPath(live, path(ts, vals, n));
+      const n = countUpTo(ts, t);
+      setPath(live, joinPoints(pts, n));
       const i = Math.max(0, n - 1);
       cursor.setAttribute('x1', X(t));
       cursor.setAttribute('x2', X(t));
@@ -334,43 +452,269 @@ export function planeView(parent, { title, leads, labels, pick }) {
 export { heartView } from './heart.js';
 
 // ---------------------------------------------------------------------------
+// Key to the comparison with the normal beat. Each swatch is drawn with the
+// same classes as the figure, so it cannot drift out of step with the CSS.
+// ---------------------------------------------------------------------------
+export function refKey(parent) {
+  const key = h('div', { className: 'ecg-key' }, parent);
+  const item = (text, draw) => {
+    const span = h('span', { className: 'ecg-key-item' }, key);
+    const svg = el('svg', { viewBox: '0 0 22 12', class: 'ecg-key-sw', 'aria-hidden': 'true' }, span);
+    draw(svg);
+    h('span', { textContent: text }, span);
+  };
+  const swatch = (cls) => (svg) => el('rect', { x: 0.5, y: 0.5, width: 21, height: 11, class: cls }, svg);
+  item('above normal', swatch('shade above'));
+  item('below normal', swatch('shade below'));
+  item('normal beat', (svg) => el('line', { x1: 0, y1: 6, x2: 22, y2: 6, class: 'zoom-ref' }, svg));
+  return key;
+}
+
+// ---------------------------------------------------------------------------
+// The enlarged lead: one lead of a leadGrid drawn several times larger, with
+// a time axis in ms and an amplitude grid in mV, zoomed in time to the part
+// of the beat that matters. Built by leadGrid({ zoom: true }).
+// ---------------------------------------------------------------------------
+export const ZOOM_WINDOWS = [
+  ['beat', 'Whole beat'],
+  ['qrs', 'QRS and ST'],
+];
+
+// Time window [from, to] (s) for a zoom mode, from the marks of the beat and
+// of its reference (either may be missing): the window must hold both, or
+// the comparison is cut off. Without marks (rhythm strips) it is everything.
+export function zoomWindow(mode, marksList, duration) {
+  const ms = marksList.filter(Boolean);
+  if (!ms.length) return [0, duration];
+  const earliest = (k) => Math.min(...ms.map((m) => m[k] ?? m.qOn)); // no P wave: start from the QRS
+  const latest = (k) => Math.max(...ms.map((m) => m[k]));
+  const [a, b] =
+    mode === 'qrs' ? [earliest('qOn') - 0.04, latest('qOff') + 0.2] : [earliest('pOn') - 0.04, latest('tOff') + 0.04];
+  return [Math.max(0, a), Math.min(duration, b)];
+}
+
+// Layout of the enlarged lead in its own viewBox units. The margins hold the
+// tick labels; the plot itself is a nested <svg>, which clips the curves to
+// the window without needing a clipPath id.
+const ZOOM = { w: 640, h: 292, left: 56, right: 14, top: 8, bottom: 32 };
+const PLOT_W = ZOOM.w - ZOOM.left - ZOOM.right;
+const PLOT_H = ZOOM.h - ZOOM.top - ZOOM.bottom;
+// Squares as on ECG paper: small 40 ms by 0.1 mV, large 200 ms by 0.5 mV.
+const SMALL_T = 0.04;
+const fmtMv = (k) => (k === 0 ? '0' : (k / 10).toFixed(1).replace('-', '−'));
+
+function leadZoom(parent, { leads, mv, fixed, lead: first, frame, onSelect }) {
+  let data = null;
+  let ref = null;
+  let lead = first;
+  let mode = 'beat';
+  let win = [0, 1];
+  let now = 0;
+  let ts = []; // sample times of the shown beat
+  let vals = []; // the shown lead
+  let pts = []; // formatted points inside the window, from sample index `from`
+  let from = 0;
+
+  const xl = (t) => ((t - win[0]) / (win[1] - win[0])) * PLOT_W;
+  const yl = (v) => PLOT_H / 2 - (v / mv) * (PLOT_H / 2);
+
+  const box = h('div', { className: 'ecg-zoom' }, parent);
+  const head = h('div', { className: 'ecg-zoom-head' }, box);
+  const pickWrap = h('label', { className: 'ecg-zoom-pick' }, head);
+  h('span', { textContent: 'Enlarged lead' }, pickWrap);
+  const select = h('select', { className: 'form-select form-select-sm' }, pickWrap);
+  for (const n of leads) h('option', { value: n, textContent: n }, select);
+  select.onchange = () => onSelect(select.value);
+  const modeCtl = choice(head, 'Show', ZOOM_WINDOWS, mode, (m) => {
+    mode = m;
+    redraw();
+  });
+  const key = refKey(head);
+
+  const svg = el('svg', { viewBox: `0 0 ${ZOOM.w} ${ZOOM.h}`, class: 'ecg-svg ecg-zoom-svg' }, box);
+  svg.setAttribute('role', 'img');
+  el('rect', { x: ZOOM.left, y: ZOOM.top, width: PLOT_W, height: PLOT_H, class: 'zoom-paper' }, svg);
+  const plot = el('svg', { x: ZOOM.left, y: ZOOM.top, width: PLOT_W, height: PLOT_H, class: 'zoom-plot' }, svg);
+  const tGrid = el('g', {}, plot);
+  const steps = Math.floor(mv * 10 + 1e-9);
+  for (let k = -steps; k <= steps; k++) {
+    const y = yl(k / 10);
+    el('line', { x1: 0, x2: PLOT_W, y1: y, y2: y, class: `zgrid${k === 0 ? ' base' : k % 5 ? '' : ' major'}` }, plot);
+    if (k % 5) continue;
+    const t = el('text', { x: ZOOM.left - 7, y: ZOOM.top + y + 4, 'text-anchor': 'end', class: 'zoom-tick' }, svg);
+    t.textContent = fmtMv(k);
+  }
+  const above = el('path', { class: 'shade above' }, plot);
+  const below = el('path', { class: 'shade below' }, plot);
+  const refLine = el('path', { class: 'zoom-ref' }, plot);
+  const ghost = el('path', { class: 'zoom-ghost' }, plot);
+  const live = el('path', { class: 'zoom-live' }, plot);
+  const cursor = el('line', { class: 'zoom-cursor', y1: 0, y2: PLOT_H }, plot);
+  const pen = el('circle', { class: 'zoom-pen', r: 4.5 }, plot);
+  show(cursor, false);
+  show(pen, false);
+  const tLabels = el('g', {}, svg);
+  const unit = (text, y) => {
+    el('text', { x: ZOOM.left - 7, y, 'text-anchor': 'end', class: 'zoom-unit' }, svg).textContent = text;
+  };
+  unit('mV', ZOOM.top + 12);
+  unit('ms', ZOOM.top + PLOT_H + 20);
+  const title = el('text', { x: ZOOM.left + 8, y: ZOOM.top + 20, class: 'zoom-title' }, svg);
+
+  // Grid lines every 40 ms and a label under each. Labels at odd multiples
+  // of 40 ms carry `odd`, so a narrow screen can drop every other one.
+  function drawTimeAxis() {
+    tGrid.replaceChildren();
+    tLabels.replaceChildren();
+    for (let k = Math.ceil(win[0] / SMALL_T - 1e-6); k * SMALL_T <= win[1] + 1e-6; k++) {
+      const x = xl(k * SMALL_T);
+      el('line', { x1: x, x2: x, y1: 0, y2: PLOT_H, class: k % 5 ? 'zgrid' : 'zgrid major' }, tGrid);
+      const cls = k % 2 ? 'zoom-tick odd' : 'zoom-tick';
+      const t = el('text', { x: ZOOM.left + x, y: ZOOM.top + PLOT_H + 20, 'text-anchor': 'middle', class: cls }, tLabels);
+      t.textContent = String(k * 40);
+    }
+  }
+
+  function describe() {
+    const span = `${Math.round(win[0] * 1000)} to ${Math.round(win[1] * 1000)} ms`;
+    const cmp = ref ? ', drawn over the normal beat, with the differences shaded' : '';
+    svg.setAttribute('aria-label', `Lead ${lead} enlarged, ${span}${cmp}`);
+  }
+
+  // Everything that depends on the data, the lead or the window. Not called
+  // per animation frame: setTime only reveals the pre-formatted points.
+  function redraw() {
+    select.value = lead;
+    title.textContent = `Lead ${lead}`;
+    key.hidden = !ref;
+    svg.classList.toggle('has-ref', !!ref);
+    if (!data) return describe();
+    const dir = leadDir(lead);
+    ts = data.t;
+    vals = traceFor(data, dir);
+    const refVals = ref ? alignRef(ts, ref.t, traceFor(ref, dir)) : null;
+    win = zoomWindow(mode, frame || [data.marks, ref && ref.marks], ts[ts.length - 1]);
+    drawTimeAxis();
+    // Only the samples in the window, plus one either side so the lines run to the edges.
+    from = Math.max(0, countUpTo(ts, win[0]) - 1);
+    const to = Math.min(ts.length, countUpTo(ts, win[1]) + 1);
+    pts = points(ts, vals, xl, yl, from, to);
+    setPath(fixed ? live : ghost, joinPoints(pts));
+    setPath(refLine, refVals ? joinPoints(points(ts, refVals, xl, yl, from, to)) : '');
+    drawShading(above, below, ts, vals, refVals, xl, yl);
+    describe();
+    setTime(now);
+  }
+
+  function setTime(t) {
+    now = t;
+    if (fixed || !data) return;
+    const n = countUpTo(ts, t);
+    setPath(live, joinPoints(pts, n - from));
+    const x = xl(t);
+    const inside = x >= 0 && x <= PLOT_W;
+    show(cursor, inside);
+    show(pen, inside);
+    if (!inside) return;
+    setLine(cursor, x, 0, x, PLOT_H);
+    pen.setAttribute('cx', x);
+    pen.setAttribute('cy', yl(vals[Math.max(0, n - 1)] ?? 0));
+  }
+
+  redraw();
+  return {
+    el: box,
+    svg,
+    show(name) {
+      if (name === lead && data) return;
+      lead = name;
+      redraw();
+    },
+    setData(samples) {
+      data = samples;
+      redraw();
+    },
+    setRef(samples) {
+      ref = samples || null;
+      redraw();
+    },
+    setMode(m) {
+      mode = m;
+      modeCtl.set(m);
+      redraw();
+    },
+    setTime,
+    // What is on show, for chapters (and tests) that need to know.
+    state: () => ({ lead, mode, window: [...win] }),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // A grid of strips, one per lead, each the projection of the same arrow.
+// With `zoom` an enlarged view of the highlighted lead sits under the grid,
+// with a key whenever a reference beat is set. `zoom` is true or an object:
+//   lead : the lead shown first (default II)
+//   frame: a list of beat marks that fixes the time windows, whatever the
+//          data. Quizzes need it: windows fitted to each case would give
+//          away its intervals in the axis labels.
+// Picking a strip, or a lead in the enlarged view's menu, calls
+// onPick(name) (which should end in highlight(name)) or, if there is no
+// onPick, highlights the lead directly.
 // ---------------------------------------------------------------------------
 export function leadGrid(
   parent,
-  { leads = LEADS_12, cols = 4, w = 200, h: ht = 110, tmax = 0.8, mv = 1.4, fixed = false, onPick } = {},
+  { leads = LEADS_12, cols = 4, w = 200, h: ht = 110, tmax = 0.8, mv = 1.4, fixed = false, onPick, zoom = false } = {},
 ) {
   const grid = h('div', { className: 'ecg-grid12' }, parent);
   grid.style.setProperty('--cols', cols);
   // On a phone, grids wider than two columns fold to two.
   if (cols <= 2) grid.classList.add('keep-cols');
+  const pickLead = (name) => (onPick ? onPick(name) : highlight(name));
   const traces = {};
   for (const name of leads) {
     const t = makeTrace(grid, { w, h: ht, tmax, mv, label: name, fixed });
     if (onPick) {
       t.svg.classList.add('pickable');
       clickable(t.svg, `Highlight lead ${name}`, () => onPick(name));
+    } else if (zoom) {
+      // Pointer only: without onPick the strips are plain pictures to
+      // assistive technology, and the enlarged view's menu is the keyboard route.
+      t.svg.classList.add('pickable');
+      t.svg.addEventListener('click', () => pickLead(name));
     }
     traces[name] = t;
   }
+  const firstLead = zoom?.lead || (leads.includes('II') ? 'II' : leads[0]);
+  const big = zoom
+    ? leadZoom(parent, { leads, mv, fixed, lead: firstLead, frame: zoom.frame || null, onSelect: pickLead })
+    : null;
+
+  function highlight(name) {
+    for (const [n, t] of Object.entries(traces)) t.svg.classList.toggle('hl', n === name);
+    if (big && leads.includes(name)) big.show(name);
+  }
+  if (big) highlight(firstLead);
+
   return {
     el: grid,
     traces,
+    zoom: big,
     set(samples) {
       for (const name of leads) traces[name].setData(samples.t, traceFor(samples, leadDir(name)));
+      if (big) big.setData(samples);
     },
     setRef(samples) {
       for (const name of leads) {
         if (samples) traces[name].setRef(samples.t, traceFor(samples, leadDir(name)));
         else traces[name].setRef(null);
       }
+      if (big) big.setRef(samples);
     },
     setTime(t) {
       for (const name of leads) traces[name].setTime(t);
+      if (big) big.setTime(t);
     },
-    highlight(name) {
-      for (const [n, t] of Object.entries(traces)) t.svg.classList.toggle('hl', n === name);
-    },
+    highlight,
   };
 }
 

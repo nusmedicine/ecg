@@ -21,7 +21,9 @@ const NORMAL_MAX = Math.max(...sampleBeat(NORMAL_BEAT).v.map(mag));
 
 // Beats passed to setBeat should share the first beat's duration: the
 // player and the traces keep the time scale they were built with.
-export function beatExplorer(root, { beat, heart = false, steps = null } = {}) {
+// `zoom` adds the enlarged view of the highlighted lead under the grid (on
+// by default; pass false for a compact figure).
+export function beatExplorer(root, { beat, heart = false, steps = null, zoom = true } = {}) {
   root.classList.add('ecg-island');
   const controls = h('div', { className: 'ecg-controls' }, root);
 
@@ -40,7 +42,7 @@ export function beatExplorer(root, { beat, heart = false, steps = null } = {}) {
   const stepText = h('p', { className: 'ecg-readout' }, stepBox);
   stepText.setAttribute('aria-live', 'polite');
 
-  const grid = leadGrid(root, { tmax: beat.duration, onPick: pick });
+  const grid = leadGrid(root, { tmax: beat.duration, onPick: pick, zoom });
   const phase = h('p', { className: 'ecg-readout' }, root);
 
   let cur = beat;

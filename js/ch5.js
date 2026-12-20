@@ -50,7 +50,7 @@ const BBB_STEPS = {
       text:
         'The left bundle still works, so the septum and the left ventricle fire normally. ' +
         "The arrow points left and down, just as in the normal beat. " +
-        'The first part of the QRS matches the dotted normal trace in every lead.',
+        'The first part of the QRS matches the grey normal trace in every lead, so it is not shaded.',
     },
     {
       label: 'Late right ventricle',
@@ -233,7 +233,12 @@ export function conductionQuizIsland(root) {
   const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'New ECG' }, bar);
   const score = h('span', { className: 'ch56-score' }, bar);
   score.setAttribute('aria-live', 'polite');
-  const grid = leadGrid(root, { fixed: true });
+  // No normal beat behind these traces: a normal case would then be the one
+  // with no shading, which would give the answer away. For the same reason
+  // the enlarged lead's time windows are fitted to all the cases at once,
+  // not to the one on show.
+  const frame = CASES.map((c) => buildBeat(c.opts).marks);
+  const grid = leadGrid(root, { fixed: true, zoom: { frame } });
   for (const name of LEADS_12) {
     grid.traces[name].svg.setAttribute('role', 'img');
     grid.traces[name].svg.setAttribute('aria-label', `Lead ${name}`);

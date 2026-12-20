@@ -7,3 +7,6 @@
 /site_libs/
 /*.html
 /*_files/
+
+# Agent worktrees
+/.claude/worktrees/
