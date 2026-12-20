@@ -158,6 +158,33 @@ The gradual change from V1 to V6 in step 2 is called **R wave progression**.
 It is a direct consequence of the cameras walking round the chest while the
 arrow stays put.
 
+<!-- BEGIN experimental 3D torso figure (js/torso3d.js) -->
+## The same thing in three dimensions
+
+The two circles above are two flat views of one three-dimensional arrow. The
+figure below puts the arrow, the heart and all twelve cameras in one torso that
+you can turn.
+
+```{=html}
+<div id="island-torso-beat"></div>
+<script type="module">
+  import { torsoBeatIsland } from './js/torso3d.js';
+  torsoBeatIsland(document.getElementById('island-torso-beat'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Drag to rotate.
+
+1. Press **Front**. This is the frontal circle: the six limb leads sit on the
+   ring.
+2. Press **Above**. This is the horizontal circle: V1 to V6 wrap round the
+   front and left of the chest.
+3. Select V1, then V6, and scrub through the QRS. Watch the coloured shadow on
+   each lead's axis change sign.
+:::
+<!-- END experimental 3D torso figure -->
+
 ## What to take away
 
 - At each instant the heart's electrical activity is one arrow.

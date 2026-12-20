@@ -1,0 +1,49 @@
+/* Experimental 3D torso figures (js/torso3d.js). */
+
+.t3d-stage {
+  position: relative;
+  height: 420px;
+  margin-top: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 45%, #ffffff 0%, #f1f5f9 100%);
+  overflow: hidden;
+}
+.t3d-canvas { display: block; touch-action: pan-y; cursor: grab; }
+.t3d-canvas:active { cursor: grabbing; }
+
+.t3d-labels { position: absolute; inset: 0; pointer-events: none; }
+.t3d-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.t3d-leaders line { stroke: #64748b; stroke-width: 1; }
+.t3d-label {
+  position: absolute; left: 0; top: 0;
+  font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap;
+  color: var(--lead);
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff;
+  padding: 2px 3px; border-radius: 4px;
+}
+.t3d-label.pos { color: var(--pos); }
+.t3d-label.neg { color: var(--neg); }
+.t3d-label.flat { color: #64748b; }
+.t3d-label.sel {
+  background: #fff; border: 1.5px solid var(--lead); color: var(--lead);
+  text-shadow: none; padding: 2px 4px;
+}
+
+.t3d-gizmo { position: absolute; left: 6px; bottom: 6px; width: 104px; height: 90px; pointer-events: none; }
+.t3d-gizmo line { stroke: #94a3b8; stroke-width: 1.5; }
+.t3d-gizmo circle { fill: #64748b; }
+.t3d-gizmo text { font-size: 11px; fill: #64748b; }
+
+.t3d-msg {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  margin: 0; color: #64748b; font-size: 0.9rem;
+}
+.t3d-msg.t3d-failed { position: static; display: block; }
+
+.t3d-bar { align-items: center; }
+.ecg-island > .t3d-bar:first-child { margin-top: 0; }
+.t3d-hint { font-size: 0.82rem; color: #64748b; }
+.t3d-leads { margin-top: 0.6rem; }
+.t3d-leads .btn { min-width: 2.4rem; padding-left: 0.3rem; padding-right: 0.3rem; }
+.t3d-readout { min-height: 1.5em; }

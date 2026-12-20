@@ -56,6 +56,33 @@ lead enlarged under the grid.
    is the only sign of this infarct on a standard ECG?
 :::
 
+<!-- BEGIN experimental 3D torso figure (js/torso3d.js) -->
+## The injury arrow in three dimensions
+
+Front and back are hard to see in two flat circles. In the torso below, each
+camera is coloured by what it records: teal for ST elevation, red for ST
+depression.
+
+```{=html}
+<div id="island-torso-injury"></div>
+<script type="module">
+  import { torsoInjuryIsland } from './js/torso3d.js';
+  torsoInjuryIsland(document.getElementById('island-torso-injury'));
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Choose **Inferior** and look from the front.
+2. Choose **Anterior**, then press **Left side**. The arrow points out of the
+   front of the chest, at V1 to V4.
+3. Choose **Posterior** and stay in the side view. The arrow now points out of
+   the back, where there are no cameras. Every chest lead on the front sees it
+   leaving.
+:::
+<!-- END experimental 3D torso figure -->
+
 ## Territories
 
 Each coronary artery supplies a region of the left ventricle, and each region
