@@ -36,6 +36,15 @@ arrow that results, and the twelve traces show what each camera records.
 The atria repolarise too. Their blue wave passes during the QRS, which hides it
 on the trace.
 
+The picture also shows the heart pumping. Each part of the muscle starts to
+shorten a few hundredths of a second after the wave reaches it, and relaxes
+after the blue wave has passed. Four valves open and close as it does so: the
+tricuspid and mitral valves between the atria and the ventricles, and the
+pulmonary and aortic valves where the great vessels leave. The line under the
+traces that starts "Pump:" names what the heart is doing mechanically. Untick
+**Show contraction** to hold the picture still and watch the electrical wave
+alone.
+
 ```{=html}
 <div id="island-normal"></div>
 <script type="module">
@@ -47,10 +56,38 @@ on the trace.
 ::: {.try-this}
 **Try this.** Click each step button in turn and read the text under it. For
 each step, look at three things in this order: where the wave is in the heart,
-which way the arrow points, and which leads go up or down as a result.
+which way the arrow points, and which leads go up or down as a result. Then
+look at which valves are open.
 
 Then press Play and watch the whole beat without stopping.
 :::
+
+## Electrical first, then mechanical
+
+The ECG records electricity. It does not record contraction. The two are
+linked, with the electrical event always coming first.
+
+| On the ECG | What the heart does mechanically |
+|---|---|
+| **P wave** | The atria contract as the P wave ends |
+| **PR segment** | Atrial contraction tops up the ventricles through the open tricuspid and mitral valves |
+| **QRS** | The ventricles start to contract as the QRS ends. The tricuspid and mitral valves shut |
+| **ST segment** | The aortic and pulmonary valves open and blood is ejected |
+| **T wave** | The ventricles relax. The aortic and pulmonary valves shut at about the end of the T wave |
+| **After the T wave** | The tricuspid and mitral valves reopen and the ventricles refill |
+
+Scrub slowly through the end of the QRS in the figure above. There is a short
+period when the ventricles are squeezing but all four valves are shut, because
+the pressure has not yet risen enough to open the aortic and pulmonary valves.
+The same thing happens in reverse at the end of the T wave.
+
+Two consequences are worth remembering:
+
+- A normal-looking ECG shows that the electrical sequence is normal. It does
+  not show that the heart is pumping well.
+- When the electrical sequence is abnormal, the contraction is too. In a bundle
+  branch block (chapter 5) the blocked ventricle is activated late, so it also
+  contracts late.
 
 ## What each wave is
 
