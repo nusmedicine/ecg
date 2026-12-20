@@ -12,24 +12,25 @@ import { INJURY_PRESETS, injuryFindings, injuryVector } from './ch6.js';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
 const ORBIT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
+const CUBES_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/MarchingCubes.js/+esm';
 
 // Colours from styles.css (.ecg-island custom properties).
 const COL = { vec: '#b45309', inj: '#a21caf', lead: '#1d4ed8', pos: '#0f766e', neg: '#b91c1c', flat: '#94a3b8' };
 
 // Scene sizes, in scene units (the heart is at the origin).
 const RING = 2.1; // limb-lead cameras sit on a ring of this radius in the frontal plane
-const CHEST_A = 1.5; // half-width of the chest at heart level
-const CHEST_C = 0.99; // half-depth of the chest at heart level
 const ARROW_MAX = 1.7; // longest heart arrow (after compression)
 const INJ_SCALE = (0.85 * RING) / 0.3; // 0.30 mV of injury arrow reaches 85% of the ring, as in chapter 6
 const TH = 0.05; // mV: smallest ST shift counted as elevation or depression (as in chapter 6)
 const LEAD_ORDER = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
+const CHEST_NAMES = Object.keys(CHEST_LEADS);
 
-// Where each camera dot sits, in engine coordinates.
-function leadPos(name) {
+// Where each camera dot sits, in engine coordinates: limb leads on the ring,
+// chest leads on the skin at heart level (fitted to the body below).
+export function leadPos(name) {
   if (name in CHEST_LEADS) {
     const [x, , z] = horizontalDir(CHEST_LEADS[name]);
-    const t = 1.03 / Math.hypot(x / CHEST_A, z / CHEST_C); // just outside the chest wall
+    const t = skinAt(x, z) + 0.025;
     return [x * t, 0, z * t];
   }
   return leadDir(name).map((c) => c * RING);
@@ -58,7 +59,11 @@ const VIEW_OPTIONS = [
 // ---------------------------------------------------------------------------
 let lib = null;
 function loadThree() {
-  lib ||= Promise.all([import(THREE_URL), import(ORBIT_URL)]).then(([THREE, o]) => ({ THREE, OrbitControls: o.OrbitControls }));
+  lib ||= Promise.all([import(THREE_URL), import(ORBIT_URL), import(CUBES_URL)]).then(([THREE, o, m]) => ({
+    THREE,
+    OrbitControls: o.OrbitControls,
+    MarchingCubes: m.MarchingCubes,
+  }));
   return lib;
 }
 
@@ -112,58 +117,160 @@ function mountScene(root, stage, views, opts, onReady) {
   return { ready, setView };
 }
 
-// The torso: at each height an ellipse with half-width w and half-depth d.
-// At heart level (y = 0) it matches CHEST_A x CHEST_C, where V1 to V6 sit.
-const TORSO_Y0 = -2.7;
-const TORSO_Y1 = 2.2;
-const TORSO_W = [[-2.7, 1.25], [-1.8, 1.33], [-0.9, 1.42], [0, 1.5], [0.6, 1.6], [1.0, 1.74], [1.22, 1.66], [1.42, 1.08], [1.58, 0.52], [1.75, 0.36], [2.2, 0.34]];
-const TORSO_D = [[-2.7, 0.8], [-1.5, 0.88], [0, 0.99], [0.7, 0.98], [1.15, 0.9], [1.36, 0.8], [1.5, 0.52], [1.62, 0.36], [1.8, 0.33], [2.2, 0.33]];
-
-function torsoGeometry(THREE) {
-  // Smooth each profile with a spline, then read it at any height.
-  const profile = (knots) => {
-    const pts = new THREE.SplineCurve(knots.map(([y, v]) => new THREE.Vector2(y, v))).getPoints(400);
-    return (y) => {
-      let i = 1;
-      while (i < pts.length - 1 && pts[i].x < y) i++;
-      const a = pts[i - 1];
-      const b = pts[i];
-      return a.y + ((b.y - a.y) * (y - a.x)) / (b.x - a.x || 1);
-    };
+// ---------------------------------------------------------------------------
+// The body: an upper body from the hips to a neck stub, with arm stubs cut
+// off above the elbow. It is defined as a signed distance (negative inside)
+// in scene coordinates (X = patient's left, Y = head, Z = front), built from a
+// trunk whose cross-section varies with height plus rounded cones for the
+// shoulders, neck and arms. Plain JS, so the chest electrodes can be fitted to
+// the skin without three.js; MarchingCubes turns it into a mesh on load.
+// ---------------------------------------------------------------------------
+const clamp01 = (u) => Math.min(1, Math.max(0, u));
+const sstep = (a, b, x) => {
+  const u = clamp01((x - a) / (b - a));
+  return u * u * (3 - 2 * u);
+};
+// Smooth union: joins two shapes with a fillet of size k.
+const smin = (a, b, k) => {
+  const q = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - q * q * k * 0.25;
+};
+// A smooth curve through [[y, value], ...] (cubic Hermite, Catmull-Rom slopes).
+function curve(knots) {
+  const n = knots.length;
+  const slope = (j) => {
+    const a = knots[Math.max(0, j - 1)];
+    const b = knots[Math.min(n - 1, j + 1)];
+    return (b[1] - a[1]) / (b[0] - a[0]);
   };
-  const w = profile(TORSO_W);
-  const d = profile(TORSO_D);
-  const rows = 90;
-  const cols = 72;
-  const pos = [];
-  const idx = [];
-  for (let i = 0; i <= rows; i++) {
-    const y = TORSO_Y0 + ((TORSO_Y1 - TORSO_Y0) * i) / rows;
-    const wy = w(y);
-    const dy = d(y);
-    for (let j = 0; j <= cols; j++) {
-      const a = (j / cols) * Math.PI * 2;
-      pos.push(wy * Math.cos(a), y, dy * Math.sin(a));
+  return (y) => {
+    if (y <= knots[0][0]) return knots[0][1];
+    if (y >= knots[n - 1][0]) return knots[n - 1][1];
+    let i = 0;
+    while (knots[i + 1][0] < y) i++;
+    const [y0, v0] = knots[i];
+    const [y1, v1] = knots[i + 1];
+    const s = y1 - y0;
+    const t = (y - y0) / s;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * s * slope(i) + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * s * slope(i + 1);
+  };
+}
+// Trunk half-width, and half-depth in front and behind, by height. Widest
+// across the upper chest, narrowing to the waist; the chest is fuller than
+// the back, about 2:3 depth to width.
+const TRUNK_W = curve([[-3, 1.3], [-2.2, 1.22], [-1.2, 1.32], [0, 1.48], [0.75, 1.52], [1.25, 1.4]]);
+const TRUNK_F = curve([[-3, 0.84], [-2.2, 0.78], [-1.2, 0.85], [0, 1.0], [0.75, 0.98], [1.25, 0.76]]);
+const TRUNK_B = curve([[-3, 0.8], [-2.2, 0.74], [-1.2, 0.78], [0, 0.86], [0.75, 0.88], [1.25, 0.74]]);
+const CUT = { waist: -2.65, neck: 2.2, arm: -1.45 }; // clean cuts: hips, neck, just above the elbows
+const NECK = [[0, 1.4, -0.1], [0, 3, -0.05], 0.4, 0.37];
+const GIRDLE = [[0, 1.52, -0.12], [1.66, 1.17, -0.04], 0.4, 0.42]; // neck to shoulder: the trapezius slope
+const ARM = [[1.86, 1.1, -0.02], [2.08, -1.95, 0.04], 0.37, 0.29]; // upper arm, hanging slightly out from the side
+
+function roundCone(px, py, pz, [a, b, ra, rb]) {
+  const bx = b[0] - a[0];
+  const by = b[1] - a[1];
+  const bz = b[2] - a[2];
+  const qx = px - a[0];
+  const qy = py - a[1];
+  const qz = pz - a[2];
+  const t = clamp01((qx * bx + qy * by + qz * bz) / (bx * bx + by * by + bz * bz));
+  return Math.hypot(qx - t * bx, qy - t * by, qz - t * bz) - (ra + (rb - ra) * t);
+}
+
+// Distances to the body without arms, and to the nearer arm. `row` caches
+// the trunk profile at height y.
+function bodyParts(x, y, z, row = null) {
+  const w = row ? row[0] : TRUNK_W(y);
+  const d = z > 0 ? (row ? row[1] : TRUNK_F(y)) : row ? row[2] : TRUNK_B(y);
+  const trunk = Math.max((Math.hypot(x / w, z / d) - 1) * Math.min(w, d), y - 1.2);
+  const ax = Math.abs(x); // left and right are mirror images
+  let body = smin(trunk, roundCone(ax, y, z, GIRDLE), 0.35);
+  body = smin(body, roundCone(x, y, z, NECK), 0.3);
+  body = Math.max(body, CUT.waist - y, y - CUT.neck);
+  const arm = Math.max(roundCone(ax, y, z, ARM), CUT.arm - y);
+  return [body, arm];
+}
+// The whole body. The arm joins the shoulder in a wide fillet but stays
+// separate from the chest wall lower down, leaving the armpit.
+export function bodySD(x, y, z, row = null) {
+  const [body, arm] = bodyParts(x, y, z, row);
+  return smin(body, arm, 0.03 + 0.3 * sstep(0.45, 1.1, y));
+}
+
+// Distance from the heart to the skin at heart level, along a horizontal
+// direction (engine x, z); `arms` = false ignores the arms.
+function skinAt(dx, dz, arms = true) {
+  const f = (r) => (arms ? bodySD(dx * r, 0, dz * r) : bodyParts(dx * r, 0, dz * r)[0]);
+  let r = 0.3;
+  while (f(r) < 0 && r < 3) r += 0.02;
+  let lo = r - 0.02;
+  let hi = r;
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2;
+    if (f(m) < 0) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+// The mesh: sample the distance on a grid and run three.js's MarchingCubes.
+// Each vertex also gets `arm`: how much it belongs to an arm (0 to 1), signed
+// by side (+ patient's left), so the shader can make the arms fainter.
+function bodyGeometry(THREE, MarchingCubes) {
+  const res = 84;
+  const C = [0, -0.2, 0]; // centre and half-size of the sampled box
+  const H = [2.75, 2.75, 1.4];
+  const half = res / 2;
+  const at = (i, k) => C[k] + ((i - half) / half) * H[k];
+  const mc = new MarchingCubes(res, new THREE.MeshBasicMaterial(), false, false, 80000);
+  mc.isolation = 0;
+  const rows = Array.from({ length: res }, (_, j) => {
+    const y = at(j, 1);
+    return [TRUNK_W(y), TRUNK_F(y), TRUNK_B(y)];
+  });
+  for (let k = 0; k < res; k++) {
+    const z = at(k, 2);
+    for (let j = 0; j < res; j++) {
+      const y = at(j, 1);
+      const off = k * res * res + j * res;
+      for (let i = 0; i < res; i++) mc.field[off + i] = -bodySD(at(i, 0), y, z, rows[j]);
     }
   }
-  for (let i = 0; i < rows; i++) {
-    for (let j = 0; j < cols; j++) {
-      const p = i * (cols + 1) + j;
-      const q = p + cols + 1;
-      idx.push(p, q, p + 1, p + 1, q, q + 1); // counter-clockwise from outside
+  mc.update();
+  const n = mc.count;
+  const pos = new Float32Array(n * 3);
+  const nor = new Float32Array(n * 3);
+  const arm = new Float32Array(n);
+  for (let v = 0; v < n; v++) {
+    // MarchingCubes winds its triangles clockwise seen from outside (with the
+    // inside of our field positive), so swap two corners of each triangle
+    // to make the outside the front face.
+    const src = v % 3 === 1 ? v + 1 : v % 3 === 2 ? v - 1 : v;
+    const p = [0, 1, 2].map((k) => C[k] + mc.positionArray[3 * src + k] * H[k]);
+    const m = [0, 1, 2].map((k) => mc.normalArray[3 * src + k] / H[k]);
+    const len = Math.hypot(...m) || 1;
+    for (let k = 0; k < 3; k++) {
+      pos[3 * v + k] = p[k];
+      nor[3 * v + k] = m[k] / len;
     }
+    const [b, a] = bodyParts(...p);
+    arm[v] = clamp01((b - a) / 0.12 + 0.5) * Math.sign(p[0]);
   }
+  mc.geometry.dispose();
+  mc.material.dispose();
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('arm', new THREE.BufferAttribute(arm, 1));
   return g;
 }
 
 // ---------------------------------------------------------------------------
 // The scene
 // ---------------------------------------------------------------------------
-function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onPick, onUserTurn } = {}) {
+function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor = COL.vec, onPick, onUserTurn } = {}) {
   const V = (a) => new THREE.Vector3(a[0], -a[1], a[2]);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -174,7 +281,7 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
   canvas.setAttribute('role', 'img');
   canvas.setAttribute(
     'aria-label',
-    'A see-through torso with the heart at the centre, the heart arrow, the six limb-lead cameras on a ring in the frontal plane and V1 to V6 on the chest. Drag to turn it.',
+    'A see-through upper body with the heart at the centre, the heart arrow, the six limb-lead cameras on a ring in the frontal plane and V1 to V6 on the chest. Drag to turn it.',
   );
   stage.appendChild(canvas);
   const labelLayer = h('div', { className: 't3d-labels' }, stage);
@@ -192,45 +299,59 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
   const keep = (x) => (disposables.push(x), x);
   const solid = (color, extra = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }));
 
-  // --- torso: see-through, with a stronger edge; warm in front, cool at the back.
-  // Open at both ends, and the ends fade out. Seen from above, everything above
-  // heart level fades away too (`cut`), leaving the slice of the book's
-  // horizontal circle.
+  // --- body: see-through skin with a stronger edge, slightly cooler at the
+  // back. The arms are fainter than the trunk, and the arm nearest the camera
+  // fades further in a side view so it does not hide V5 and V6. The cut ends
+  // soften. Seen from above, everything above heart level fades away
+  // (`cut`), leaving the slice of the book's horizontal circle.
+  const f2 = (x) => x.toFixed(2);
   const torsoMat = keep(
     new THREE.ShaderMaterial({
       uniforms: {
-        front: { value: new THREE.Color('#e8b896') },
-        back: { value: new THREE.Color('#7f95ad') },
+        front: { value: new THREE.Color('#e9b796') },
+        back: { value: new THREE.Color('#c09a86') },
         cut: { value: 0 },
+        camDir: { value: new THREE.Vector3(0, 0, 1) },
       },
       vertexShader: `
-        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY;
+        attribute float arm;
+        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vN = normalize(normalMatrix * normal);
           vV = normalize(-mv.xyz);
           vFront = normal.z;
           vY = position.y;
+          vArm = arm;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        uniform vec3 front; uniform vec3 back; uniform float cut;
-        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY;
+        uniform vec3 front; uniform vec3 back; uniform float cut; uniform vec3 camDir;
+        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm;
         void main() {
           float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-          float ends = smoothstep(${TORSO_Y0.toFixed(2)}, ${(TORSO_Y0 + 0.9).toFixed(2)}, vY)
-            * (1.0 - smoothstep(${(TORSO_Y1 - 0.45).toFixed(2)}, ${TORSO_Y1.toFixed(2)}, vY))
-            * (1.0 - cut * smoothstep(0.05, 0.5, vY));
-          float a = (0.05 + 0.55 * pow(f, 2.2)) * ends;
-          vec3 c = mix(back, front, smoothstep(-0.35, 0.35, vFront));
-          gl_FragColor = vec4(c * (1.0 - 0.3 * f), a);
+          float armW = abs(vArm);
+          // From the side both arms fade (the near one hides V5 and V6, the far
+          // one muddles the outline); from above they fade with the upper body.
+          // Only below the armpit: at the shoulder the arm is the body's surface.
+          float sideOn = smoothstep(0.45, 0.85, abs(camDir.x)) * (1.0 - smoothstep(0.25, 0.75, vY));
+          float near = max(sideOn * (0.85 + 0.15 * sign(vArm) * sign(camDir.x)), cut);
+          float ends = smoothstep(${f2(CUT.waist)}, ${f2(CUT.waist + 0.35)}, vY)
+            * (1.0 - smoothstep(${f2(CUT.neck - 0.25)}, ${f2(CUT.neck)}, vY))
+            * (1.0 - armW * (1.0 - smoothstep(${f2(CUT.arm)}, ${f2(CUT.arm + 0.3)}, vY)))
+            * (1.0 - armW * (0.18 + 0.72 * near))
+            * (1.0 - cut * smoothstep(0.05, 0.5, vY))
+            * (1.0 - cut * (0.85 * (1.0 - smoothstep(-0.25, 0.05, vY)) + armW));
+          float a = clamp((0.085 + 0.45 * f * f) * ends, 0.0, 1.0);
+          vec3 c = mix(back, front, smoothstep(-0.4, 0.4, vFront));
+          gl_FragColor = vec4(c * (1.0 - 0.38 * f), a);
           #include <colorspace_fragment>
         }`,
       transparent: true,
       depthWrite: false,
     }),
   );
-  const torso = new THREE.Mesh(keep(torsoGeometry(THREE)), torsoMat);
+  const torso = new THREE.Mesh(keep(bodyGeometry(THREE, MarchingCubes)), torsoMat);
   torso.renderOrder = 3;
   scene.add(torso);
 
@@ -250,12 +371,17 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
   frontalDisc.add(new THREE.LineLoop(circle(RING, RING), rimMat));
   frontalDisc.renderOrder = 1;
   scene.add(frontalDisc);
-  const HA = CHEST_A * 1.03;
-  const HC = CHEST_C * 1.03;
-  const horizDisc = new THREE.Mesh(keep(new THREE.CircleGeometry(1, 96)), discMat(0x0d9488));
-  horizDisc.scale.set(HA, HC, 1);
+  // The horizontal plane is the chest's own cross-section at heart level, just
+  // outside the skin, so V1 to V6 sit on its rim.
+  const section = [];
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    const r = skinAt(Math.cos(a), Math.sin(a), false) + 0.025;
+    section.push(new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)));
+  }
+  const horizDisc = new THREE.Mesh(keep(new THREE.ShapeGeometry(new THREE.Shape(section), 1)), discMat(0x0d9488));
   horizDisc.rotation.x = Math.PI / 2; // lies flat; its local y becomes +z (front)
-  horizDisc.add(new THREE.LineLoop(circle(1, 1), rimMat));
+  horizDisc.add(new THREE.LineLoop(keep(new THREE.BufferGeometry().setFromPoints(section.map((p) => new THREE.Vector3(p.x, p.y, 0)))), rimMat));
   horizDisc.renderOrder = 1;
   scene.add(horizDisc);
 
@@ -335,6 +461,10 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
   let loop = null;
 
   // --- camera dots and labels
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const leaders = document.createElementNS(SVGNS, 'svg');
+  leaders.setAttribute('class', 't3d-leaders');
+  labelLayer.appendChild(leaders);
   const dotGeo = keep(new THREE.SphereGeometry(1, 24, 16));
   const dots = {};
   for (const name of LEAD_ORDER) {
@@ -344,11 +474,16 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
     mesh.scale.setScalar(0.07);
     scene.add(mesh);
     const label = h('span', { className: 't3d-label', textContent: name }, labelLayer);
-    dots[name] = { mesh, mat, label, chest: name in CHEST_LEADS, cls: null, sx: 0, sy: 0, lx: 0, ly: 0 };
+    const chest = name in CHEST_LEADS;
+    let leader = null;
+    if (chest) {
+      leader = document.createElementNS(SVGNS, 'line');
+      leaders.appendChild(leader);
+    }
+    dots[name] = { mesh, mat, label, leader, chest, sx: 0, sy: 0, lx: 0, ly: 0 };
   }
 
   // --- orientation compass (an SVG in the corner)
-  const SVGNS = 'http://www.w3.org/2000/svg';
   const gizmo = document.createElementNS(SVGNS, 'svg');
   gizmo.setAttribute('class', 't3d-gizmo');
   gizmo.setAttribute('viewBox', '-60 -52 120 104');
@@ -384,8 +519,11 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
 
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
+  controls.enableZoom = false; // the wheel scrolls the page, as everywhere else in the book
   controls.enableDamping = false;
   controls.rotateSpeed = 0.8;
+  // On touch, a vertical swipe scrolls the page; a sideways drag turns the body.
+  canvas.style.touchAction = 'pan-y';
 
   function fitDistance([hw, hh]) {
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -405,10 +543,32 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
   function render() {
     const view = camera.position.clone().normalize();
     torsoMat.uniforms.cut.value = smooth(0.6, 0.92, view.y);
+    torsoMat.uniforms.camDir.value.copy(view);
     renderer.render(scene, camera);
     const [cx, cy] = toScreen(new THREE.Vector3());
     // A plane seen edge-on squashes its cameras into a line: fade their names.
     const facing = { frontal: smooth(0.22, 0.42, Math.abs(view.z)), chest: smooth(0.22, 0.42, Math.abs(view.y)) };
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const pxRadius = (d) => (d.mesh.scale.x * H) / (2 * tanHalf * camera.position.distanceTo(d.mesh.position));
+    // From the side, V1 to V6 bunch together: their names move to a row
+    // below them, spread out, each joined to its dot by a leader line.
+    const sideways = (1 - facing.chest) * smooth(0.55, 0.85, Math.abs(view.x));
+    let row = null;
+    if (sideways > 0.01) {
+      const pts = CHEST_NAMES.map((n) => {
+        const [sx, sy] = toScreen(dots[n].mesh.position);
+        return { n, sx, sy, r: pxRadius(dots[n]) };
+      }).sort((a, b) => a.sx - b.sx);
+      const xs = [];
+      pts.forEach((p, i) => xs.push(i ? Math.max(p.sx, xs[i - 1] + 30) : p.sx));
+      let shift = pts.reduce((s, p, i) => s + p.sx - xs[i], 0) / pts.length;
+      const yRow = Math.max(...pts.map((p) => p.sy + p.r)) + 34;
+      // On a narrow stage the row can reach the compass: keep it to its right.
+      const g = gizmo.getBoundingClientRect?.();
+      const s = stage.getBoundingClientRect?.();
+      if (g && s && g.width && yRow + 10 > g.top - s.top) shift = Math.max(shift, g.right - s.left + 16 - xs[0]);
+      row = Object.fromEntries(pts.map((p, i) => [p.n, [xs[i] + shift, yRow]]));
+    }
     // Each name sits just outside its dot, away from the centre of the screen;
     // if it would overlap a name already placed, it moves further out.
     const placed = [];
@@ -421,13 +581,15 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
       const n = Math.hypot(ox, oy);
       if (n < 8) [ox, oy] = [0, -1];
       else [ox, oy] = [ox / n, oy / n];
-      const a = name === selected ? 1 : facing[d.chest ? 'chest' : 'frontal'];
+      const inRow = row && d.chest ? sideways : 0;
+      let a = name === selected ? 1 : facing[d.chest ? 'chest' : 'frontal'];
+      a = Math.max(a, inRow);
       d.w ||= d.label.offsetWidth || 20;
       const hw = d.w / 2 + 1;
       const hh = 8;
-      const pxPerUnit = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(d.mesh.position));
-      let off = d.mesh.scale.x * pxPerUnit + 10; // clear of the dot, whatever its size
-      for (let k = 0; k < 5 && a > 0.2; k++) {
+      const r = pxRadius(d);
+      let off = r + 10; // clear of the dot, whatever its size
+      for (let k = 0; k < 5 && a > 0.2 && inRow < 0.5; k++) {
         const x = sx + ox * off;
         const y = sy + oy * off;
         if (!placed.some((p) => Math.abs(p[0] - x) < p[2] + hw && Math.abs(p[1] - y) < hh * 2)) break;
@@ -437,9 +599,26 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
       d.sy = sy;
       d.lx = sx + ox * off;
       d.ly = sy + oy * off;
+      if (inRow) {
+        d.lx += (row[name][0] - d.lx) * inRow;
+        d.ly += (row[name][1] - d.ly) * inRow;
+      }
       if (a > 0.2) placed.push([d.lx, d.ly, hw]);
       d.label.style.transform = `translate(${d.lx.toFixed(1)}px, ${d.ly.toFixed(1)}px) translate(-50%, -50%)`;
       d.label.style.opacity = a.toFixed(2);
+      if (d.leader) {
+        const show = inRow > 0.01;
+        d.leader.style.opacity = show ? (inRow * 0.8).toFixed(2) : '0';
+        if (show) {
+          const dx = d.lx - sx;
+          const dy = d.ly - 8 - sy;
+          const L = Math.hypot(dx, dy) || 1;
+          d.leader.setAttribute('x1', (sx + (dx / L) * (r + 2)).toFixed(1));
+          d.leader.setAttribute('y1', (sy + (dy / L) * (r + 2)).toFixed(1));
+          d.leader.setAttribute('x2', d.lx.toFixed(1));
+          d.leader.setAttribute('y2', (d.ly - 8).toFixed(1));
+        }
+      }
     }
     // Compass: each axis as it currently points on screen.
     const inv = camera.matrixWorldInverse;
@@ -583,9 +762,6 @@ function torsoScene({ THREE, OrbitControls }, stage, { arrowColor = COL.vec, onP
     renderer.setSize(w, ht);
     camera.aspect = w / ht;
     camera.updateProjectionMatrix();
-    const base = fitDistance(VIEWS.front.fit);
-    controls.minDistance = Math.min(base, fitDistance(VIEWS.above.fit)) * 0.8;
-    controls.maxDistance = base * 1.3;
     if (current) setView(current, false);
     else render();
   }
