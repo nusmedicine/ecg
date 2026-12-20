@@ -179,7 +179,7 @@ export function injuryIsland(root) {
   const planes = injuryPlanes(root, pick);
   const readout = h('p', { className: 'ecg-readout ch56-findings' }, root);
   readout.setAttribute('aria-live', 'polite');
-  const grid = leadGrid(root, { fixed: true, onPick: pick });
+  const grid = leadGrid(root, { fixed: true, onPick: pick, zoom: true });
   grid.setRef(NORMAL_S);
 
   function setStageEnabled(on) {
@@ -236,6 +236,7 @@ export function injuryIsland(root) {
   }
 
   usePreset('anterior');
+  pick('V2'); // the first preset is anterior: start on a lead that faces it
   return { controls, planes, grid };
 }
 
@@ -272,7 +273,10 @@ export function territoryQuizIsland(root) {
   const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'New ECG' }, bar);
   const score = h('span', { className: 'ch56-score' }, bar);
   score.setAttribute('aria-live', 'polite');
-  const grid = leadGrid(root, { fixed: true });
+  // Every case is abnormal, so the shading and the enlarged lead show only
+  // what the grid already shows; they do not give the answer away. The time
+  // windows are pinned to the normal beat so they never vary with the case.
+  const grid = leadGrid(root, { fixed: true, zoom: { frame: [NORMAL_BEAT.marks] } });
   labelTraces(grid);
   grid.setRef(NORMAL_S);
   const host = h('div', { className: 'ch56-quiz-host' }, root);

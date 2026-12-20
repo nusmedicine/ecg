@@ -32,8 +32,10 @@ Two things follow:
 
 ::: {.try-this}
 **Try this.** Switch between normal, right bundle branch block and left bundle
-branch block. The dotted trace in each lead is the normal beat, for comparison.
-Use the step buttons, then scrub through the QRS slowly.
+branch block. The thin grey line in each lead is the normal beat. Shading
+shows where the beat is above normal (teal) or below it (red). Click a trace to
+see that lead enlarged under the grid. Use the step buttons, then scrub through
+the QRS slowly.
 
 1. In **right bundle branch block**, compare the first half of the QRS with the
    normal beat. What has changed? Then look at the second half. Which way does
@@ -118,8 +120,9 @@ the ventricles quickly.
 
 ::: {.try-this}
 **Try this.** Start with the slider at zero, which is a normal beat. Move it up
-slowly and watch the start of the QRS in each lead against the dotted normal
-trace.
+slowly and watch the start of the QRS in each lead against the grey normal
+trace. The shading that grows at the start of the QRS is the delta wave. Choose
+**QRS and ST** in the enlarged view to see it close up.
 
 1. Watch the PR interval and QRS duration readouts. As one falls the other
    rises. Does the *end* of the QRS move?
