@@ -391,12 +391,28 @@ function mechTimes(beat) {
 
 const atrialSqueeze = (a, t) => (a ? ramp(t, a.up0, a.up1) * (1 - ramp(t, a.down0, a.down1)) : 0);
 
+// How much of the stroke one ventricle has pumped out at time t: topped up
+// by the atrial kick while the inlet is open, then pumped out quickly at
+// first and more slowly later, held while all the valves are shut, then
+// refilled quickly once the inlet reopens (and level until the next kick).
+function emptiedAt(s, a, t) {
+  if (t < s.outletShut) {
+    const top = a ? TOPUP * ramp(Math.min(t, s.inletShut), a.up0, a.up1) : 0;
+    const u = Math.max(0, (t - s.outletOpen) / (s.outletShut - s.outletOpen));
+    const ej = u > 0 ? (1 - (1 - u) ** 4) * smooth(Math.min(1, u / 0.08)) : 0;
+    return -top + (1 + top) * ej;
+  }
+  if (t < s.inletOpen) return 1;
+  return 1 - (1 - (1 - Math.min(1, (t - s.inletOpen) / (s.fillEnd - s.inletOpen))) ** 2.5);
+}
+
 // The heart's mechanics at time t:
 //   contraction  ra, la, rv, lv: how hard each chamber is squeezing, 0 (relaxed) to 1
 //   emptied      rv, lv: how much of the stroke has been pumped out, 0 (relaxed and
 //                full) to 1 (end of ejection); slightly negative after the atrial kick
 //   valves       tricuspid, mitral, pulmonary, aortic: 'open' or 'closed'
 //   opening      the same valves, 0 (shut) to 1 (open), with quick snaps between
+//   flow         the same valves, 0 to 1: how fast blood is going through
 //   sides        right, left: the phase each ventricle is in
 //   phase        one name for the whole heart (the busier side wins), from
 //                MECH_PHASES
@@ -406,29 +422,24 @@ export function mechanicsAt(beat, t) {
   const emptied = {};
   const valves = {};
   const opening = {};
+  const flow = {};
   const sides = {};
   for (const r of ['ra', 'la']) contraction[r] = atrialSqueeze(m.atria[r], t);
   for (const [side, s] of Object.entries(m.sides)) {
     const a = m.atria[s.atrium];
     contraction[s.vent] = ramp(t, s.inletShut, s.up1) * (1 - ramp(t, s.down0, s.inletOpen));
-    // Volume: topped up by the atrial kick while the inlet is open, then
-    // pumped out quickly at first and more slowly later, held while all the
-    // valves are shut, then refilled quickly once the inlet reopens.
-    let e;
-    if (t < s.outletShut) {
-      const top = a ? TOPUP * ramp(Math.min(t, s.inletShut), a.up0, a.up1) : 0;
-      const u = Math.max(0, (t - s.outletOpen) / (s.outletShut - s.outletOpen));
-      const ej = u > 0 ? (1 - (1 - u) ** 4) * smooth(Math.min(1, u / 0.08)) : 0;
-      e = -top + (1 + top) * ej;
-    } else if (t < s.inletOpen) e = 1;
-    else e = 1 - (1 - (1 - Math.min(1, (t - s.inletOpen) / (s.fillEnd - s.inletOpen))) ** 2.5);
+    const e = emptiedAt(s, a, t);
     emptied[s.vent] = e;
+    // Flow through each valve, 0 to 1, from how fast the volume is changing.
+    const rate = (e - emptiedAt(s, a, Math.max(0, t - 0.005))) / 0.005;
     const inShut = t >= s.inletShut && t < s.inletOpen;
     const outOpen = t >= s.outletOpen && t < s.outletShut;
     valves[s.inlet] = inShut ? 'closed' : 'open';
     valves[s.outlet] = outOpen ? 'open' : 'closed';
     opening[s.inlet] = t < s.inletOpen ? 1 - ramp(t, s.inletShut - 0.004, s.inletShut + 0.008) : ramp(t, s.inletOpen, s.inletOpen + 0.03);
     opening[s.outlet] = t < s.outletShut ? ramp(t, s.outletOpen, s.outletOpen + 0.015) : 1 - ramp(t, s.outletShut - 0.008, s.outletShut + 0.004);
+    flow[s.inlet] = opening[s.inlet] * Math.min(1, Math.max(0, -rate / 4));
+    flow[s.outlet] = opening[s.outlet] * Math.min(1, Math.max(0, rate / 6));
     sides[side] = outOpen
       ? 'Ejection'
       : inShut
@@ -441,7 +452,7 @@ export function mechanicsAt(beat, t) {
   }
   const busy = ['Ejection', 'Isovolumic contraction', 'Isovolumic relaxation', 'Atrial contraction', 'Filling'];
   const phase = busy.find((p) => p === sides.left || p === sides.right);
-  return { contraction, emptied, valves, opening, sides, phase };
+  return { contraction, emptied, valves, opening, flow, sides, phase };
 }
 
 // Sample one beat. Returns { t: number[], v: [x,y,z][], marks }. The marks

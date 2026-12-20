@@ -189,6 +189,7 @@
 .hv-cusps path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
 .hv-cusps.art path { stroke: #a8716b; }
 .hv-cusps.ven path { stroke: #6f7d98; }
+.hv-flow { fill: none; stroke: #b5524a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hv-tube { fill: none; stroke-linecap: butt; }
 .hv-tube-edge { fill: none; stroke-linecap: butt; }
 .hv-tube.art { stroke: #f2d8d4; }

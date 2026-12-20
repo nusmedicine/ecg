@@ -128,13 +128,25 @@ const SITES = {
   ],
 };
 
-// Movement. The apex stays put and the valve plane (the fibrous ring) moves
-// down toward it as the ventricles empty; the atria hang from their roof and
-// are stretched by it. Each cavity shrinks toward its own point, so the
-// walls thicken as it empties. See move().
+// Movement (see mapsFor and move). The apex stays put and the valve plane
+// (the fibrous ring) moves down toward it as the ventricles empty; the
+// atria hang from their roof, so they are stretched and balloon as it
+// descends. Each cavity shrinks toward its own point, mostly by narrowing,
+// so the walls and septum thicken as it empties. The two ventricles move
+// separately, so a late one lags visibly.
 const APEX_Y = 176;
 const ROOF_Y = -72;
-const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-30, 6], lv: [30, 6] };
+const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-48, 6], lv: [24, 6] };
+const MOVE = {
+  descent: 0.1, // valve plane: fraction of the base-apex length it moves at end-systole
+  slim: 0.07, // outside of each ventricle: narrower by this at end-systole
+  round: 0.12, // isovolumic contraction: shorter and wider by this per unit of tension
+  lv: [0.33, 0.12], // cavity, on top of the outside: narrower, shorter at end-systole
+  rv: [0.26, 0.2],
+  kick: 0.18, // atrial cavity: narrower and shorter at the peak of the kick
+  kickSlim: 0.04, // outside of the atria at the kick
+  reservoir: [0.06, 0.05], // atria during ventricular systole: outside and cavity wider
+};
 // The inlet valves: hinge points on the ring (one leaflet from each side of
 // the opening) and leaflet length. Angles in degrees, measured from lying
 // across the opening; positive swings a leaflet down into the ventricle.
@@ -147,7 +159,7 @@ const LABELS = [
   ['RA', -48, -30],
   ['LA', 46, -28],
   ['RV', -54, 60],
-  ['LV', 44, 74],
+  ['LV', 40, 74],
 ];
 
 // ---------------------------------------------------------------------------
@@ -295,24 +307,97 @@ const mul = (P, Q) => [
 ];
 const mix = (P, Q) => P.map((v, i) => (v + Q[i]) / 2);
 const matrix = (M) => `matrix(${M.map((v) => +v.toFixed(4)).join(' ')})`;
+const apply = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
+const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
 // Where everything sits for a given state of the mechanics (null: relaxed).
+// A atria; VR, VL the outside of each ventricle (Vm between them);
+// ra, la, rv, lv each cavity; his the septum between the cavities;
+// bridgeL/R across the ring. P maps any point of the outline or a region
+// boundary, blending A into the ventricles across the ring and VR into VL
+// across the septum, so the outline bends rather than tears.
 function mapsFor(mech) {
   const k = mech ? mech.contraction : { ra: 0, la: 0, rv: 0, lv: 0 };
   const e = mech ? mech.emptied : { rv: 0, lv: 0 };
-  const pos = (v) => Math.max(0, v);
-  const kV = (k.lv + k.rv) / 2;
-  const eV = (pos(e.lv) + pos(e.rv)) / 2;
-  // Outside of the ventricles: shorter as they squeeze (the valve plane
-  // comes down), a little narrower as they empty.
-  const V = about(1 - 0.025 * eV, 1 - 0.03 * kV - 0.065 * eV, 0, APEX_Y);
-  const ring = V[3] * 1 + V[5]; // where the valve plane (y = 1) has moved to
-  const A = about(V[0] * (1 - 0.02 * (k.ra + k.la) / 2), (ring - ROOF_Y) / (1 - ROOF_Y), 0, ROOF_Y);
-  const lv = mul(V, about(1 - 0.14 * e.lv, 1 - 0.1 * e.lv, ...CAV_AT.lv));
-  const rv = mul(V, about(1 - 0.11 * e.rv, 1 - 0.08 * e.rv, ...CAV_AT.rv));
-  const ra = mul(A, about(1 - 0.1 * k.ra, 1 - 0.12 * k.ra, ...CAV_AT.ra));
-  const la = mul(A, about(1 - 0.1 * k.la, 1 - 0.12 * k.la, ...CAV_AT.la));
-  return { A, V, ra, la, rv, lv, his: mix(lv, rv), bridge: mix(A, V) };
+  const side = (v) => {
+    const ep = Math.max(0, e[v]);
+    // Isovolumic rounding: shorter and wider at constant area while the
+    // muscle tenses, gone by the end of ejection.
+    const r = MOVE.round * k[v] * (1 - ep);
+    const outer = about((1 - MOVE.slim * ep) * (1 + r), (1 - MOVE.descent * ep) * (1 - r), 0, APEX_Y);
+    const [nx, ny] = MOVE[v];
+    return { outer, cav: mul(outer, about(1 - nx * e[v], 1 - ny * e[v], ...CAV_AT[v])), ep };
+  };
+  const R = side('rv');
+  const L = side('lv');
+  const ringY = (M) => M[3] + M[5]; // where the valve plane (y = 1) has gone
+  const ring = (ringY(R.outer) + ringY(L.outer)) / 2;
+  const ep = (R.ep + L.ep) / 2;
+  const kA = (k.ra + k.la) / 2;
+  const A = about((1 + MOVE.reservoir[0] * ep) * (1 - MOVE.kickSlim * kA), (ring - ROOF_Y) / (1 - ROOF_Y), 0, ROOF_Y);
+  const atrium = (v) => mul(A, about((1 - MOVE.kick * k[v]) * (1 + MOVE.reservoir[1] * ep), 1 - MOVE.kick * k[v], ...CAV_AT[v]));
+  const M = {
+    A,
+    VR: R.outer,
+    VL: L.outer,
+    Vm: mix(R.outer, L.outer),
+    ra: atrium('ra'),
+    la: atrium('la'),
+    rv: R.cav,
+    lv: L.cav,
+    his: mix(R.cav, L.cav),
+    bridgeL: mix(A, L.outer),
+    bridgeR: mix(A, R.outer),
+  };
+  M.P = (x, y) => {
+    const wV = smooth((y + 4) / 10);
+    const wL = smooth((x + 20) / 45);
+    const [ax, ay] = apply(A, x, y);
+    const [rx, ry] = apply(R.outer, x, y);
+    const [lx, ly] = apply(L.outer, x, y);
+    const vx = rx + (lx - rx) * wL;
+    const vy = ry + (ly - ry) * wL;
+    return [ax + (vx - ax) * wV, ay + (vy - ay) * wV];
+  };
+  return M;
+}
+
+// Paths that bend with the heart: commands with a map name for their points.
+// 'P' is the blended map above; anything else is a map from mapsFor.
+const parse = (d, map = 'P') => {
+  const tok = d.match(/[MLCZ]|-?\d*\.?\d+/g);
+  const out = [];
+  let i = 0;
+  while (i < tok.length) {
+    const c = tok[i++];
+    const n = { M: 2, L: 2, C: 6, Z: 0 }[c];
+    out.push([c, map, ...tok.slice(i, i + n).map(Number)]);
+    i += n;
+  }
+  return out;
+};
+const BEND = {
+  outline: parse(OUTLINE),
+  septum: [['M', 'P', -8, 1], ['L', 'rv', -8, 6], ['C', 'rv', -14, 50, -12, 100, -5, 136], ['L', 'lv', 26, 140], ['C', 'lv', 12, 110, 8, 56, 14, 6], ['L', 'P', 14, 1], ['Z']],
+  lv: [['M', 'P', 14, 1], ['L', 'lv', 14, 6], ['C', 'lv', 8, 56, 12, 110, 26, 140], ['L', 'rv', -5, 136], ['L', 'Vm', 8, 230], ['L', 'VL', 220, 230], ['L', 'VL', 220, 1], ['Z']],
+  rv: [['M', 'P', -8, 1], ['L', 'rv', -8, 6], ['C', 'rv', -14, 50, -12, 100, -5, 136], ['L', 'Vm', 8, 230], ['L', 'VR', -220, 230], ['L', 'VR', -220, 1], ['Z']],
+  // The fibrous ring, as a band with enough points to follow the bend.
+  ring: (() => {
+    const xs = [];
+    for (let x = -130; x <= 130; x += 13) xs.push(x);
+    return [['M', 'P', xs[0], -4], ...xs.slice(1).map((x) => ['L', 'P', x, -4]), ...xs.reverse().map((x) => ['L', 'P', x, 6]), ['Z']];
+  })(),
+};
+function bent(segs, M) {
+  let s = '';
+  for (const [c, map, ...n] of segs) {
+    s += c;
+    for (let i = 0; i < n.length; i += 2) {
+      const [x, y] = map === 'P' ? M.P(n[i], n[i + 1]) : apply(M[map], n[i], n[i + 1]);
+      s += `${i ? ' ' : ''}${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+  }
+  return s;
 }
 
 // Screen height of the top of the heart above a screen x (the outlet valves
@@ -337,9 +422,10 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   );
 
   const defs = el('defs', {}, svg);
+  const clipPaths = {};
   const clip = (name, d) => {
     const cp = el('clipPath', { id: `${id}-${name}` }, defs);
-    el('path', { d }, cp);
+    clipPaths[name] = el('path', { d }, cp);
     return `url(#${id}-${name})`;
   };
 
@@ -347,7 +433,8 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   // right atrium, the aorta arching over the pulmonary trunk.
   const vessels = el('g', { class: 'hv-vessels' }, svg);
   const cusps = {};
-  const tube = (d, cls, w) => {
+  const flows = {}; // a faint flow arrow for each of the four valves
+  const tube =(d, cls, w) => {
     el('path', { d, class: `hv-tube-edge ${cls}`, 'stroke-width': w + 2.5 }, vessels);
     el('path', { d, class: `hv-tube ${cls}`, 'stroke-width': w }, vessels);
   };
@@ -388,6 +475,9 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
         const d = `M ${f(hx)},${f(y)} q ${f((-side * L) / 2)},2.4 ${f(-side * L)},0`;
         return { e: el('path', { d }, g), side, hx, hy: y };
       });
+      // Blood leaving through the open valve.
+      flows[name] = el('path', { d: `M ${f(x)},${f(y + 3)} L ${f(x)},${f(y - 15)} M ${f(x - 4)},${f(y - 10)} L ${f(x)},${f(y - 15)} L ${f(x + 4)},${f(y - 10)}`, class: 'hv-flow' }, vessels);
+      display(flows[name], false);
     }
   }
 
@@ -402,24 +492,39 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
     return e;
   };
 
+  // Paths rebuilt as the heart bends (see BEND): the outline (its clip and
+  // its edge), the ventricular region boundaries and the ring.
+  const bending = [];
+  const bend = (e, name) => {
+    bending.push({ e, name });
+    return e;
+  };
+
   // Muscle: a rest fill per region, then the wave layers, clipped to the
-  // region and to the outline of the heart. The atria and the ventricles
-  // are drawn separately so that each can move with its own map.
+  // region and to the outline of the heart. The waves in a region move with
+  // that region's map; the ventricular boundaries are rebuilt each frame so
+  // they stay on the cavity walls.
   const regions = {};
   const outlineClip = clip('outline', OUTLINE);
-  const upper = clip('upper', 'M -300,-300 H 300 V 1 H -300 Z');
-  const halves = {
-    A: el('g', { 'clip-path': upper }, mv(el('g', { 'clip-path': outlineClip }, g), 'A')),
-    V: el('g', { 'clip-path': clip('lower', 'M -300,-4 H 300 V 300 H -300 Z') }, mv(el('g', { 'clip-path': outlineClip }, g), 'V')),
-  };
-  for (const half of Object.values(halves)) el('path', { d: OUTLINE, class: 'hv-rest' }, half); // fills hairline seams
+  bend(clipPaths.outline, 'outline');
+  const body = el('g', { 'clip-path': outlineClip }, g);
+  el('rect', { x: -300, y: -300, width: 600, height: 600, class: 'hv-rest' }, body); // fills hairline seams
+  const REGION_MAP = { ra: 'A', la: 'A', septum: 'Vm', lv: 'VL', rv: 'VR' };
   for (const rid of REGION_IDS) {
-    const rg = el('g', { 'clip-path': clip(rid, PART[rid]), class: `hv-region hv-${rid}` }, rid === 'ra' || rid === 'la' ? halves.A : halves.V);
+    let rg;
+    if (rid === 'ra' || rid === 'la') {
+      // Atria: one map for all of it, so the boundary can move with the content.
+      rg = el('g', { 'clip-path': clip(rid, PART[rid]), class: `hv-region hv-${rid}` }, mv(el('g', {}, body), 'A'));
+    } else {
+      const ref = clip(rid, PART[rid]);
+      bend(clipPaths[rid], rid);
+      rg = mv(el('g', {}, el('g', { 'clip-path': ref, class: `hv-region hv-${rid}` }, body)), REGION_MAP[rid]);
+    }
     el('rect', { x: -130, y: -110, width: 260, height: 300, class: 'hv-rest' }, rg);
     regions[rid] = { dep: el('g', {}, rg), rep: el('g', {}, rg) };
   }
   // The fibrous ring between atria and ventricles: it does not conduct.
-  el('rect', { x: -130, y: -4, width: 260, height: 10, class: 'hv-ring' }, halves.V);
+  bend(el('path', { d: bent(BEND.ring, mapsFor(null)), class: 'hv-ring' }, body), 'ring');
 
   // Wave slots, one per source and region, created hidden.
   const slots = {};
@@ -469,20 +574,18 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
       const e = el('path', { d: `M ${x},${y} c ${L * 0.35},2.5 ${L * 0.7},2.5 ${L},0`, class: 'hv-leaflet' }, vg);
       return { e, dir, x, y };
     });
+    // Blood flowing in through the open valve: a faint arrow, shown only while it flows.
+    const mid = (v.hinges[0][0] + v.hinges[1][0]) / 2;
+    flows[name] = el('path', { d: `M ${mid},-8 L ${mid},22 M ${mid - 4.5},16 L ${mid},22 L ${mid + 4.5},16`, class: 'hv-flow' }, vg);
+    display(flows[name], false);
   }
   // The outline, in two halves that move with the atria and the ventricles.
-  for (const [map, d] of [
-    ['A', 'M -300,-300 H 300 V 1 H -300 Z'],
-    ['V', 'M -300,1 H 300 V 300 H -300 Z'],
-  ]) {
-    const eg = mv(el('g', {}, g), map);
-    el('path', { d: OUTLINE, class: 'hv-edge' }, el('g', { 'clip-path': clip(`edge${map}`, d) }, eg));
-  }
+  bend(el('path', { d: OUTLINE, class: 'hv-edge' }, g), 'outline');
 
   // Accessory pathways (shown only with pre-excitation).
   const acc = {};
   for (const side of ['left', 'right']) {
-    acc[side] = mv(el('g', { class: 'acc' }, g), 'bridge');
+    acc[side] = mv(el('g', { class: 'acc' }, g), side === 'left' ? 'bridgeL' : 'bridgeR');
     display(acc[side], false);
   }
 
@@ -513,12 +616,14 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   const blocks = { right: cross(BLOCK_AT.right, 'rv'), left: cross(BLOCK_AT.left, 'lv') };
   const foci = mv(el('g', {}, g), 'A');
   const fociEntry = moving[moving.length - 1];
-  const FOCUS_MAP = { junction: 'his', ventricle: 'V' };
+  const FOCUS_MAP = { junction: 'his', ventricle: 'Vm' };
 
-  for (const [s, x, y] of LABELS) {
-    const [sx, sy] = S(x, y);
-    el('text', { x: sx, y: sy + 4, class: 'heart-label', 'text-anchor': 'middle' }, svg).textContent = s;
-  }
+  // Labels are upright (outside the tilted group) but follow their cavity.
+  const labels = LABELS.map(([s, x, y]) => {
+    const t = el('text', { class: 'heart-label', 'text-anchor': 'middle' }, svg);
+    t.textContent = s;
+    return { t, x, y, map: s.toLowerCase() };
+  });
 
   if (legend) {
     const key = h('div', { className: 'heart-key' }, fig);
@@ -551,16 +656,27 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
     const m = moveOn ? mech : null;
     const M = mapsFor(m);
     const str = {};
-    for (const k in M) str[k] = matrix(M[k]);
+    for (const k in M) if (k !== 'P') str[k] = matrix(M[k]);
     for (const { e, map } of moving) put(e, 'transform', str[map]);
+    for (const { e, name } of bending) put(e, 'd', bent(BEND[name], M));
+    for (const { t, x, y, map } of labels) {
+      const [sx, sy] = S(...apply(M[map], x, y));
+      put(t, 'x', sx.toFixed(1));
+      put(t, 'y', (sy + 4).toFixed(1));
+    }
     const open = m ? m.opening : { tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 };
     for (const [name, v] of Object.entries(AV_VALVES)) {
       const a = v.shut + (v.open - v.shut) * open[name];
       for (const l of leaflets[name]) put(l.e, 'transform', `rotate(${(a * l.dir).toFixed(1)} ${l.x} ${l.y})`);
     }
     for (const [name, list] of Object.entries(cusps)) {
-      const a = 25 - 105 * open[name]; // shut: sagging 25 degrees; open: folded up against the wall
+      const a = 25 - 115 * open[name]; // shut: sagging 25 degrees; open: flat against the wall
       for (const c of list) put(c.e, 'transform', `rotate(${(-c.side * a).toFixed(1)} ${c.hx.toFixed(1)} ${c.hy.toFixed(1)})`);
+    }
+    for (const [name, e] of Object.entries(flows)) {
+      const f = m ? m.flow[name] : 0;
+      display(e, f > 0.05);
+      if (f > 0.05) put(e, 'opacity', (0.15 + 0.45 * f).toFixed(2));
     }
   }
   applyMech(null);
