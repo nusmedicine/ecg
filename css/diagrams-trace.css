@@ -1,0 +1,102 @@
+/* Static teaching diagrams (js/diagrams-trace.js). One viewBox unit is one
+   CSS pixel, so sizes here are what the reader sees. */
+
+.dtr { --seg: #b45309; --muted: #64748b; }
+.dtr-host { width: 100%; }
+.dtr-svg { overflow: visible; }
+.dtr-caption { margin: 0.5rem 0 0; font-size: 0.88rem; color: #475569; }
+.dtr .dtr-refkey { margin-top: 0.4rem; }
+
+/* ECG paper, as in the enlarged lead */
+.dtr-paper .dtr-sheet { fill: #fffafa; stroke: #f1d5d5; }
+.dtr-paper line { stroke-width: 0.7; }
+.dtr-paper line.minor { stroke: #f9e3e3; }
+.dtr-paper line.major { stroke: #f0bcbc; stroke-width: 1; }
+.dtr-paper line.base { stroke: #d98c8c; stroke-width: 1.1; }
+
+/* Traces */
+.dtr-svg .dtr-trace { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.dtr-svg .dtr-ref { fill: none; stroke: #64748b; stroke-width: 1.2; stroke-linejoin: round; opacity: 0.9; }
+.dtr-seg-hl path { fill: none; stroke: var(--seg); stroke-width: 7; stroke-linecap: round; opacity: 0.28; }
+
+/* Text */
+.dtr-svg text { fill: #334155; }
+.dtr-svg text.dtr-bold { font-weight: 700; }
+.dtr-svg text.dtr-head { fill: var(--ink); }
+.dtr-svg text.dtr-sub, .dtr-svg text.dtr-muted { fill: var(--muted); }
+.dtr-svg text.dtr-lead { fill: #475569; }
+.dtr-svg text.dtr-wave { fill: var(--ink); }
+.dtr-svg .dtr-note text, .dtr-svg text.dtr-lead {
+  paint-order: stroke; stroke: #fffafa; stroke-width: 3px; stroke-linejoin: round;
+}
+.dtr-svg text.interval { fill: var(--lead); }
+.dtr-svg text.segment { fill: var(--seg); }
+.dtr-svg text.sq { fill: var(--lead); }
+.dtr-knock { fill: #fffafa; }
+.dtr-leader { stroke: #64748b; stroke-width: 1; }
+.dtr-dot { fill: var(--ink); }
+.dtr-note:hover text { fill: var(--lead); }
+.dtr-note:hover .dtr-leader { stroke: var(--lead); stroke-width: 1.5; }
+
+/* Brackets and guides */
+.dtr-bracket path { fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.dtr-bracket.interval path { stroke: var(--lead); }
+.dtr-bracket.segment path { stroke: var(--seg); }
+.dtr-bracket:hover path { stroke-width: 2.6; }
+.dtr-guide { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 2 3; }
+.dtr-guide.interval { stroke: #93a7d8; }
+.dtr-guide.segment { stroke: #d6a777; }
+
+/* Squares and key (chapter 2) */
+.dtr-sq-large { fill: rgba(29, 78, 216, 0.05); stroke: var(--lead); stroke-width: 1.6; }
+.dtr-sq-small { fill: rgba(29, 78, 216, 0.28); stroke: var(--lead); stroke-width: 1; }
+.dtr-bracket-sw { fill: none; stroke-width: 1.8; }
+.dtr-bracket-sw.interval { stroke: var(--lead); }
+.dtr-bracket-sw.segment { stroke: var(--seg); }
+.dtr-svg text.dtr-key-text { fill: #475569; }
+
+/* Infarct stages (chapter 6) */
+.dtr-svg text.dtr-feature { fill: var(--ink); }
+
+/* Rate ruler (chapter 7) */
+.dtr-heavy { stroke: #e39a9a; stroke-width: 1.4; }
+.dtr-heavy.start { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; }
+.dtr-heavy.hit { stroke: var(--lead); stroke-width: 1.8; }
+.dtr-svg text.dtr-rate-num { fill: #64748b; }
+.dtr-rate-label.hit text.dtr-rate-num { fill: #fff; }
+.dtr-hit-box { fill: var(--lead); }
+.dtr-count-box { fill: rgba(29, 78, 216, 0.08); stroke: rgba(29, 78, 216, 0.35); }
+.dtr-svg text.dtr-count-num { fill: var(--lead); }
+.dtr-svg text.dtr-sum { fill: var(--ink); }
+
+/* Early beats (chapter 4) */
+.dtr-bracket.span path { stroke: var(--ink); }
+.dtr-bracket.ghost path { stroke: #94a3b8; stroke-dasharray: 5 3; }
+.dtr-bracket.calliper path { stroke: #475569; stroke-width: 2; }
+.dtr-bracket.calliper.emph path { stroke: var(--lead); stroke-width: 2.6; }
+.dtr-bracket.calliper.short path { stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 3 3; }
+.dtr-svg text.dtr-span-text { fill: var(--ink); font-weight: 600; }
+.dtr-svg text.dtr-early-label { fill: var(--ink); font-weight: 600; }
+.dtr-guides line { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 2 3; }
+.dtr-lad-bg { fill: #fff; stroke: #e2e8f0; }
+.dtr-lad-av { fill: #f8fafc; }
+.dtr-lad-tier { stroke: #cbd5e1; stroke-width: 1; }
+.dtr-svg text.dtr-lad-label { fill: #94a3b8; }
+.dtr-lad-ev line { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.dtr-lad-ev line.stop { stroke-width: 2.6; }
+.dtr-lad-ev line.ectopic { stroke: var(--lead); }
+.dtr-lad-dot { fill: var(--ink); }
+
+/* V1 (chapter 5) */
+.dtr-last.pos { fill: var(--pos); fill-opacity: 0.3; }
+.dtr-last.neg { fill: var(--neg); fill-opacity: 0.26; }
+.dtr-bracket.last.pos path { stroke: var(--pos); }
+.dtr-bracket.last.neg path { stroke: var(--neg); }
+.dtr-svg text.dtr-last-text.pos { fill: var(--pos); font-weight: 600; }
+.dtr-svg text.dtr-last-text.neg { fill: var(--neg); font-weight: 600; }
+.dtr-svg text.dtr-desc { fill: #334155; }
+.dtr-svg text.dtr-cal-text { fill: #475569; }
+.dtr-svg text.dtr-cal-text.emph { fill: var(--lead); font-weight: 600; }
+/* The intervals figure is about the squares: make the small ones easier to see. */
+.dtr-paper.strong line.minor { stroke: #f4cccc; }
+.dtr-paper.strong line.major { stroke: #e9a9a9; stroke-width: 1.2; }

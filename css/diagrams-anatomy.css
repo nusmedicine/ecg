@@ -1,0 +1,174 @@
+/* Static teaching diagrams (js/diagrams-anatomy.js): axis zones, the quick
+   method, territories, inner-layer injury and the Q wave. Everything is
+   scoped to .dga so nothing leaks into the other islands. */
+
+.dga {
+  --h-rest: #efd0cc; --h-edge: #b8857f; --h-cav: #fdf8f7;
+  /* Territories: one hue each, a pale tint for areas and a dark shade for text. */
+  --t-ant: #2563eb; --t-ant-tint: #c9dafc; --t-ant-ink: #1e40af;
+  --t-lat: #d97706; --t-lat-tint: #fbdcae; --t-lat-ink: #92400e;
+  --t-inf: #059669; --t-inf-tint: #bfe8d7; --t-inf-ink: #065f46;
+  --t-post: #7c3aed; --t-post-tint: #e0d4fc; --t-post-ink: #5b21b6;
+}
+
+/* Layout: each panel is its own SVG, so panels sit side by side on a wide
+   screen and stack on a narrow one without the text shrinking. */
+.dga-figure { margin: 0; }
+.dga-panels { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0.9rem 1.2rem; }
+.dga-panel { flex: 1 1 280px; max-width: 380px; min-width: 0; }
+.dga-zones .dga-panel { flex-basis: 300px; max-width: 420px; }
+.dga-subrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0.8rem; flex: 1 1 100%; }
+.dga-quick .dga-panel.dga-small { flex: 1 1 190px; max-width: 250px; }
+.dga-quick .dga-panel.dga-big { flex: 1 1 100%; max-width: 440px; }
+.dga-panel-title { font-size: 0.88rem; font-weight: 600; text-align: center; margin-bottom: 0.15rem; color: #1f2937; }
+.dga-note { font-size: 0.82rem; color: #475569; margin: 0.25rem 0.25rem 0; line-height: 1.35; }
+.dga-caption { font-size: 0.88rem; color: #475569; margin-top: 0.75rem; line-height: 1.4; }
+
+/* Text */
+.dga .ecg-svg text { font-size: 12px; fill: var(--ink); }
+.dga .ecg-svg text.dga-side { font-size: 11px; fill: #94a3b8; }
+.dga .ecg-svg text.dga-small-label { font-size: 10.5px; fill: #64748b; }
+.dga .ecg-svg text.dga-deg {
+  font-size: 11px; fill: #475569; font-variant-numeric: tabular-nums;
+  paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; stroke-linejoin: round;
+}
+.dga .ecg-svg text.dga-deg.strong { font-weight: 700; fill: #1f2937; }
+.dga .ecg-svg text.dga-lead-name { font-size: 12px; font-weight: 600; fill: #64748b; }
+.dga .ecg-svg .dga-lead.strong text.dga-lead-name { fill: var(--lead); font-size: 13px; }
+.dga .ecg-svg text.dga-zone-label {
+  font-size: 12.5px; font-weight: 600; fill: #334155;
+  paint-order: stroke; stroke: rgba(255, 255, 255, 0.8); stroke-width: 3px; stroke-linejoin: round;
+}
+.dga .ecg-svg text.dga-zone-label.normal { fill: #166534; }
+.dga .ecg-svg text.dga-zone-label.left { fill: #92400e; }
+.dga .ecg-svg text.dga-zone-label.right { fill: #1e40af; }
+.dga .ecg-svg text.dga-zone-label.extreme { fill: #991b1b; }
+.dga .ecg-svg text.dga-pair { font-size: 13px; font-weight: 700; fill: #1f2937; }
+
+/* Circles and zones (same tints as the chapter 3 compass) */
+.dga-rim { fill: #fff; stroke: var(--faint); stroke-width: 1.5; }
+.dga-rim.faint { fill: none; stroke: #e2e8f0; stroke-dasharray: 2 4; }
+.dga-rim-line { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.dga-zone { stroke: none; }
+.dga-zone.normal { fill: #dcfce7; }
+.dga-zone.left { fill: #fef3c7; }
+.dga-zone.right { fill: #dbeafe; }
+.dga-zone.extreme { fill: #fee2e2; }
+.dga-boundary { stroke: #334155; stroke-width: 1.6; }
+.dga-lead line { stroke: #94a3b8; stroke-width: 1.1; }
+.dga-lead line.neg-half { stroke-dasharray: 3 4; opacity: 0.6; }
+.dga-lead.strong line.pos-half { stroke: var(--lead); stroke-width: 2.4; }
+.dga-lead.strong line.neg-half { stroke: var(--lead); opacity: 0.5; }
+.dga-lead.faint line { opacity: 0.6; }
+.dga-poshalf { fill: var(--pos); fill-opacity: 0.16; stroke: none; }
+.dga-divider { stroke: #1f2937; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.dga-divider.ii { stroke-width: 2.2; }
+.dga .ecg-svg text.dga-sign { font-size: 12px; font-weight: 600; }
+.dga .ecg-svg text.dga-sign.pos { fill: var(--pos); }
+.dga .ecg-svg text.dga-sign.neg { fill: #64748b; }
+.dga-leader { stroke: #64748b; stroke-width: 1; fill: none; }
+.dga-leader-dot { fill: #334155; }
+
+/* Anatomy */
+.dga-muscle { fill: var(--h-rest); stroke: none; }
+.dga-cavity { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 1; }
+.dga-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.4; stroke-linejoin: round; }
+.dga-chest { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; }
+.dga-bone { fill: #e7e5e4; stroke: #a8a29e; stroke-width: 1; }
+.dga-diaphragm { fill: none; stroke: #a8a29e; stroke-width: 2.5; stroke-linecap: round; }
+.dga-groove { fill: none; stroke: var(--h-edge); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.8; }
+.dga .ecg-svg text.dga-chamber { font-size: 10.5px; fill: #8f4f4f; font-weight: 600; }
+
+/* Territories: wall, rays, electrodes and labels share a colour. */
+.dga-wall { stroke: none; }
+.dga-wall.anterior { fill: var(--t-ant-tint); }
+.dga-wall.lateral { fill: var(--t-lat-tint); }
+.dga-wall.posterior { fill: var(--t-post-tint); }
+.dga-band { fill: none; stroke-width: 22; stroke-linecap: round; }
+.dga-band.inferior { stroke: var(--t-inf-tint); }
+.dga-band.lateral { stroke: var(--t-lat-tint); }
+.dga-ray line { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+.dga-ray.anterior line { stroke: var(--t-ant); opacity: 0.55; }
+.dga-ray.lateral line { stroke: var(--t-lat); opacity: 0.6; }
+.dga-ray.inferior line { stroke: var(--t-inf); opacity: 0.6; }
+.dga-ray.posterior line, .dga-ray.extra line { stroke: var(--t-post); opacity: 0.35; }
+.dga-ray.none line { opacity: 0.6; }
+.dga-electrode circle { fill: #94a3b8; stroke: #fff; stroke-width: 1.5; }
+.dga-electrode.anterior circle { fill: var(--t-ant); }
+.dga-electrode.lateral circle { fill: var(--t-lat); }
+.dga-electrode.inferior circle { fill: var(--t-inf); }
+.dga-electrode.posterior circle { fill: none; stroke: var(--t-post); stroke-dasharray: 2 2; }
+.dga .ecg-svg text.dga-electrode-name { font-size: 12px; font-weight: 700; fill: #64748b; }
+.dga .ecg-svg .dga-electrode.anterior text { fill: var(--t-ant-ink); }
+.dga .ecg-svg .dga-electrode.lateral text { fill: var(--t-lat-ink); }
+.dga .ecg-svg .dga-electrode.inferior text { fill: var(--t-inf-ink); }
+.dga .ecg-svg .dga-electrode.posterior text { fill: var(--t-post); font-weight: 600; font-size: 10.5px; opacity: 0.8; }
+.dga .ecg-svg text.dga-extra-label { font-size: 10.5px; fill: var(--t-post); opacity: 0.85; font-style: italic; }
+.dga .ecg-svg text.dga-wall-name {
+  font-size: 11.5px; font-weight: 700;
+  paint-order: stroke; stroke: #f8fafc; stroke-width: 3px; stroke-linejoin: round;
+}
+.dga .ecg-svg .dga-wall-label.anterior text { fill: var(--t-ant-ink); }
+.dga .ecg-svg .dga-wall-label.lateral text { fill: var(--t-lat-ink); }
+.dga .ecg-svg .dga-wall-label.inferior text { fill: var(--t-inf-ink); }
+.dga .ecg-svg .dga-wall-label.posterior text { fill: var(--t-post-ink); }
+.dga-terr .dga-wall-label .dga-leader { stroke-dasharray: none; }
+
+/* Legend */
+.dga-legend { width: 100%; max-width: 760px; margin: 0.8rem auto 0; border-collapse: collapse; font-size: 0.84rem; }
+.dga-legend th, .dga-legend td { padding: 0.28rem 0.5rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+.dga-legend thead th { font-weight: 600; color: #475569; border-bottom: 1.5px solid #cbd5e1; }
+.dga-legend tbody th { font-weight: 700; white-space: nowrap; }
+.dga-legend-row.anterior th { color: var(--t-ant-ink); }
+.dga-legend-row.lateral th { color: var(--t-lat-ink); }
+.dga-legend-row.inferior th { color: var(--t-inf-ink); }
+.dga-legend-row.posterior th { color: var(--t-post-ink); }
+.dga-swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.4rem; vertical-align: -0.1rem; }
+.dga-swatch.anterior { background: var(--t-ant-tint); border: 1.5px solid var(--t-ant); }
+.dga-swatch.lateral { background: var(--t-lat-tint); border: 1.5px solid var(--t-lat); }
+.dga-swatch.inferior { background: var(--t-inf-tint); border: 1.5px solid var(--t-inf); }
+.dga-swatch.posterior { background: var(--t-post-tint); border: 1.5px solid var(--t-post); }
+
+/* Hover: one territory forward, the rest faded. Nothing depends on it. */
+.dga-terr [data-terr] { transition: opacity 0.15s; }
+.dga-terr.dga-focus [data-terr]:not(.dga-on) { opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) { .dga-terr [data-terr] { transition: none; } }
+
+/* Injury and depolarisation arrows */
+.dga-injured.full { fill: var(--inj); fill-opacity: 0.32; }
+.dga-injured.inner { fill: var(--inj); fill-opacity: 0.3; }
+.dga-small-arrow line { stroke-width: 2.2; }
+.dga-sum-arrow line { stroke-width: 4.5; }
+.dga .ecg-svg text.dga-inj-label { font-size: 11.5px; font-weight: 700; fill: var(--inj); }
+.dga-dep-arrow line { stroke-width: 2.4; }
+.dga-net-arrow line { stroke-width: 4.5; }
+.dga .ecg-svg text.dga-net-label { font-size: 11px; font-weight: 600; fill: var(--vec); }
+.dga-dead { fill: #b8bec7; }
+.dga .ecg-svg text.dga-dead-label { font-size: 11px; font-weight: 700; fill: #475569; }
+
+/* Cameras with a finding */
+.dga .ecg-svg text.dga-cam-label { font-size: 12px; font-weight: 700; fill: var(--lead); }
+.dga .ecg-svg text.dga-cam-label tspan.dga-finding { font-weight: 600; }
+.dga .ecg-svg .dga-cam.elev tspan.dga-finding { fill: var(--pos); }
+.dga .ecg-svg .dga-cam.dep tspan.dga-finding { fill: var(--neg); }
+
+/* Inset traces */
+.dga-paper { fill: #fffafa; stroke: #f1d5d5; }
+.dga-baseline { stroke: #d98c8c; stroke-width: 0.8; }
+.dga-trace { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.dga-ref { fill: none; stroke: #94a3b8; stroke-width: 1.1; }
+.dga .ecg-svg text.dga-inset-label { font-size: 10px; font-weight: 600; fill: #475569; }
+.dga .ecg-svg text.dga-q { font-size: 11px; font-weight: 700; fill: var(--neg); }
+.dga-cavity.open { stroke: none; } /* the base stays open: no line across the mouth */
+.dga .ecg-svg text.dga-ring-name { font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; }
+.dga .ecg-svg text.dga-ring-name.anterior { fill: var(--t-ant-ink); }
+.dga .ecg-svg text.dga-ring-name.lateral { fill: var(--t-lat-ink); }
+.dga .ecg-svg text.dga-ring-name.posterior { fill: var(--t-post-ink); }
+
+/* Narrow screens: the stacked small circles need less room, and the text of
+   the larger figures is set a little bigger because they are scaled down. */
+@media (max-width: 480px) {
+  .dga-quick .dga-panel.dga-small { max-width: 215px; }
+  .dga-quick .dga-big .ecg-svg text.dga-pair { font-size: 14px; }
+  .dga-zones .ecg-svg text.dga-zone-label { font-size: 13.5px; }
+}

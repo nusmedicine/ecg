@@ -27,5 +27,8 @@ format:
       - css/ch56.css
       - css/ch7.css
       - css/torso3d.css
+      - css/diagrams-trace.css
+      - css/diagrams-anatomy.css
+      - css/diagrams-heart.css
     toc: true
     number-sections: true

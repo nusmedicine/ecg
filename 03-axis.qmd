@@ -25,6 +25,14 @@ Angles are measured on the frontal circle, starting from lead I:
 | +90° to +180° | Right axis deviation |
 | −90° to −180° | Extreme axis deviation |
 
+```{=html}
+<div id="island-axis-zones"></div>
+<script type="module">
+  import { axisZonesDiagram } from './js/diagrams-anatomy.js';
+  axisZonesDiagram(document.getElementById('island-axis-zones'));
+</script>
+```
+
 The normal range is tilted down and to the left because that is where the
 thick left ventricle sits.
 
@@ -76,6 +84,17 @@ The reasoning follows directly from chapter 1:
   quadrant. Part of that quadrant is normal and part is not, and the boundary
   is at −30°. Lead II sits at +60°, exactly at right angles to −30°. So lead II
   is positive on the normal side of the boundary and negative beyond it.
+
+The picture shows the same reasoning. Each lead divides the circle into a half
+where it is positive and a half where it is negative.
+
+```{=html}
+<div id="island-axis-quick"></div>
+<script type="module">
+  import { quickMethodDiagram } from './js/diagrams-anatomy.js';
+  quickMethodDiagram(document.getElementById('island-axis-quick'));
+</script>
+```
 
 ## The precise method
 

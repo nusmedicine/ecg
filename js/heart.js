@@ -405,6 +405,24 @@ function bent(segs, M) {
 const OUTLINE_SCREEN = sample(OUTLINE).map(([x, y]) => S(x, y));
 const topAt = (sx) => Math.min(...OUTLINE_SCREEN.filter(([x]) => Math.abs(x - sx) < 3).map(([, y]) => y));
 
+// Geometry for figures that label the relaxed picture (js/diagrams-heart.js).
+// toScreen maps the local frame to the picture's viewBox; TILT and CX/CY give
+// the transform for drawing in the local frame. Read-only: do not mutate.
+export const HEART_GEO = Object.freeze({
+  VIEW,
+  TILT,
+  CX,
+  CY,
+  toScreen: S,
+  sample,
+  OUTLINE,
+  OUTLINE_SCREEN,
+  CAV,
+  SA_NODE,
+  WIRES,
+  LABELS,
+});
+
 // heartView(parent, { legend, motion })
 //   legend  a key to the wave colours under the picture
 //   motion  a "Show contraction" checkbox under the picture (on to start with)

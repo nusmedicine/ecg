@@ -79,6 +79,14 @@ In a wide QRS that came from above, look at V1.
 | Upright | Forward and right, toward the right ventricle | Right bundle branch block |
 | Downward | Backward and left, toward the left ventricle | Left bundle branch block |
 
+```{=html}
+<div id="island-v1-compare"></div>
+<script type="module">
+  import { v1CompareDiagram } from './js/diagrams-trace.js';
+  v1CompareDiagram(document.getElementById('island-v1-compare'));
+</script>
+```
+
 ### The ST segment and T wave in bundle branch block
 
 When depolarisation follows an abnormal route, repolarisation does too. In
@@ -169,6 +177,14 @@ travel down one and back up the other, and keep circulating. This causes
 sudden episodes of fast, regular tachycardia. During the commonest type the
 impulse goes down the AV node and back up the pathway, so the QRS is narrow
 and the delta wave is absent.
+
+```{=html}
+<div id="island-reentry"></div>
+<script type="module">
+  import { reentryDiagram } from './js/diagrams-heart.js';
+  reentryDiagram(document.getElementById('island-reentry'));
+</script>
+```
 
 ## Practise
 

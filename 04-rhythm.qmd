@@ -95,6 +95,17 @@ An early beat is read the same way as a rhythm, but for that beat alone.
   recovering and is not conducted. The next one is. The result is a long gap
   after the early beat, called a compensatory pause.
 
+The picture shows both, each with its ladder diagram. The brackets along each
+strip are all one sinus cycle long, so you can measure the gaps against them.
+
+```{=html}
+<div id="island-early-beats"></div>
+<script type="module">
+  import { earlyBeatsDiagram } from './js/diagrams-trace.js';
+  earlyBeatsDiagram(document.getElementById('island-early-beats'));
+</script>
+```
+
 ## Escape rhythms
 
 Every part of the conducting system can act as a pacemaker, and each has a

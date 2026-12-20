@@ -110,7 +110,16 @@ faces a group of leads.
 | **Posterior** | Backward | None on a standard ECG | V1 to V3 | Right coronary or circumflex |
 
 You do not have to memorise this table. Know where each camera sits, and the
-table can be worked out.
+table can be worked out. The picture shows each wall with the cameras that
+face it.
+
+```{=html}
+<div id="island-territories"></div>
+<script type="module">
+  import { territoriesDiagram } from './js/diagrams-anatomy.js';
+  territoriesDiagram(document.getElementById('island-territories'));
+</script>
+```
 
 The lists are the core leads for each territory. A real infarct, and the
 figures above, often spill into the neighbouring leads: an anterior infarct
@@ -151,6 +160,14 @@ to the patient's right. The result is:
 - **ST elevation in aVR**, the one camera that looks into the cavity from the
   right shoulder
 
+```{=html}
+<div id="island-inner-layer"></div>
+<script type="module">
+  import { innerLayerDiagram } from './js/diagrams-anatomy.js';
+  innerLayerDiagram(document.getElementById('island-inner-layer'));
+</script>
+```
+
 This pattern does not locate a territory. Choose **inner layer** in either
 figure above to see it.
 
@@ -165,6 +182,14 @@ first figure of this chapter to see each one.
 | **Evolving** | Hours to days | Q wave appears, ST elevation settling, T wave inverts | Muscle is dying, repolarisation is abnormal |
 | **Old** | Weeks onward | Q wave remains, ST level, T wave may recover | Scar |
 
+```{=html}
+<div id="island-stages"></div>
+<script type="module">
+  import { infarctStagesDiagram } from './js/diagrams-trace.js';
+  infarctStagesDiagram(document.getElementById('island-stages'));
+</script>
+```
+
 ### Why dead muscle makes a Q wave
 
 Dead muscle does not depolarise, so it makes no arrow. Early in the QRS, the
@@ -172,6 +197,14 @@ wall opposite the infarct is still depolarising normally, with nothing on the
 infarcted side to balance it. The net arrow therefore points **away** from the
 infarct. A camera facing the infarct sees the QRS begin with a downward
 deflection, a Q wave.
+
+```{=html}
+<div id="island-q-wave"></div>
+<script type="module">
+  import { qWaveDiagram } from './js/diagrams-anatomy.js';
+  qWaveDiagram(document.getElementById('island-q-wave'));
+</script>
+```
 
 A pathological Q wave is at least one small square wide (40 ms) and usually at
 least a quarter of the height of the R wave that follows it. The normal septal

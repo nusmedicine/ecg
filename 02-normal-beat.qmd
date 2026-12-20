@@ -26,6 +26,20 @@ The normal sequence is:
    branches**.
 5. **Ventricular muscle** depolarises, then repolarises.
 
+The picture shows where each of these is. The numbers match the list.
+
+```{=html}
+<div id="island-wiring"></div>
+<script type="module">
+  import { wiringDiagram } from './js/diagrams-heart.js';
+  wiringDiagram(document.getElementById('island-wiring'));
+</script>
+```
+
+The right bundle branch does not stay in the septum. It crosses the cavity of
+the right ventricle inside a strap of muscle, the moderator band, to reach the
+far wall.
+
 ## Step through it
 
 In the figure below the heart picture shows the wave of activation moving
@@ -130,6 +144,18 @@ The times between these events are measured on the trace.
 | **PR interval** | Start of P to start of QRS | 120 to 200 ms | How long the signal took to get from atria to ventricles |
 | **QRS duration** | Start to end of QRS | Under 120 ms | Whether the ventricles were activated through the wiring |
 | **QT interval** | Start of QRS to end of T | Depends on heart rate | How long the ventricles took to depolarise and recover |
+
+The picture shows the same measurements on one beat in lead II. An
+**interval** includes at least one wave. A **segment** is the flat stretch
+between two waves.
+
+```{=html}
+<div id="island-intervals"></div>
+<script type="module">
+  import { intervalsDiagram } from './js/diagrams-trace.js';
+  intervalsDiagram(document.getElementById('island-intervals'));
+</script>
+```
 
 On standard ECG paper one small square is 40 ms and one large square is 200 ms.
 So a normal PR interval is three to five small squares, and a normal QRS is

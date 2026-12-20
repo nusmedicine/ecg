@@ -46,6 +46,17 @@ two neighbouring R waves and divide 300 by that number.
 | 5 | 60 |
 | 6 | 50 |
 
+In practice you count along the heavy lines from one R wave to the next,
+saying "300, 150, 100, 75, 60, 50".
+
+```{=html}
+<div id="island-rate"></div>
+<script type="module">
+  import { rateRulerDiagram } from './js/diagrams-trace.js';
+  rateRulerDiagram(document.getElementById('island-rate'));
+</script>
+```
+
 Between 60 and 100 is normal. If the rhythm is irregular, count the QRS
 complexes in six seconds and multiply by ten.
 
