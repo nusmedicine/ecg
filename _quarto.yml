@@ -26,5 +26,6 @@ format:
       - css/ch4.css
       - css/ch56.css
       - css/ch7.css
+      - css/torso3d.css
     toc: true
     number-sections: true
