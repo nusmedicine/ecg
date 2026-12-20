@@ -31,7 +31,7 @@ export function beatExplorer(root, { beat, heart = false, steps = null } = {}) {
     frontal.highlight(name);
     chest.highlight(name);
   };
-  const heartPic = heart ? heartView(row) : null;
+  const heartPic = heart ? heartView(row, { legend: true }) : null;
   const frontal = planeView(row, { ...FRONTAL_PLANE, pick });
   const chest = planeView(row, { ...CHEST_PLANE, pick });
 

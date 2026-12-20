@@ -113,24 +113,53 @@
   background: var(--lead); border-color: var(--lead); color: #fff;
 }
 
-/* Schematic heart */
-.hp { transition: fill 0.08s, stroke 0.08s; }
-.hp.chamber { fill: #f6e1e1; stroke: #d6a3a3; stroke-width: 1.5; }
-.hp.septum { stroke: #d6a3a3; stroke-width: 5; stroke-linecap: round; }
-.hp.band { fill: none; stroke: #e9c2c2; stroke-width: 9; stroke-linecap: round; opacity: 0.45; }
-.hp.wire { fill: none; stroke: #94a3b8; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.hp.node { fill: #94a3b8; stroke: #fff; stroke-width: 1.5; }
-.hp.acc { fill: none; stroke: var(--acc); stroke-width: 5; stroke-linecap: round; }
-/* Lit: warm amber while depolarising, cool blue while repolarising. */
-.hp.chamber.on { fill: #fcd34d; stroke: #d97706; }
-.hp.chamber.repol { fill: #bfdbfe; stroke: #3b82f6; }
-.hp.septum.on, .hp.band.on, .hp.wire.on, .hp.acc.on { stroke: #f59e0b; }
-.hp.septum.repol, .hp.band.repol { stroke: #60a5fa; }
-.hp.band.on, .hp.band.repol { opacity: 0.9; }
-.hp.wire.on { stroke-width: 3.5; }
-.hp.node.on { fill: #f59e0b; }
-.ecg-svg text.heart-label { fill: #9f5f5f; font-size: 12px; font-weight: 700; }
-.block line { stroke: #7f1d1d; stroke-width: 3.5; stroke-linecap: round; }
+/* Heart picture (js/heart.js). Muscle at rest is rose; a depolarising front
+   is amber and leaves a quieter amber tint behind it; a repolarising front is
+   blue and leaves the muscle at rest again. */
+.ecg-heart {
+  --h-rest: #efd0cc; --h-edge: #b8857f; --h-cav: #fdf8f7;
+  --h-tint: #f8dc9c; --h-front: #f59e0b; --h-rfront: #3b82f6;
+  --h-wire: #7b8698; --h-wtint: #d9962a;
+}
+.hv-rest { fill: var(--h-rest); }
+.hv-tint { fill: var(--h-tint); }
+.hv-front { fill: none; stroke: var(--h-front); stroke-width: 7; stroke-opacity: 0.95; }
+.hv-rfront { fill: none; stroke: var(--h-rfront); stroke-width: 5; stroke-opacity: 0.8; }
+.hv-cav { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 0.9; }
+.hv-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.4; stroke-linejoin: round; }
+.hv-ring { fill: #e2d6cf; }
+.hv-opening { fill: var(--h-cav); }
+.hv-leaflet { fill: none; stroke: #c5a19c; stroke-width: 2; stroke-linecap: round; }
+.hv-tube { fill: none; stroke-linecap: butt; }
+.hv-tube-edge { fill: none; stroke-linecap: butt; }
+.hv-tube.art { stroke: #f2d8d4; }
+.hv-tube-edge.art { stroke: #c4948e; }
+.hv-tube.ven { stroke: #dde2ec; }
+.hv-tube-edge.ven { stroke: #95a1b7; }
+.ecg-svg text.hv-vlabel { fill: #8a94a6; font-size: 10px; font-weight: 600; }
+.hv-w { fill: none; stroke: var(--h-wire); stroke-linecap: round; stroke-linejoin: round; }
+.hv-w.node { stroke-width: 5; }
+.hv-w.bundle { stroke-width: 2.4; }
+.hv-w.purk { stroke-width: 1.5; }
+.hv-w.twig { stroke-width: 1.2; }
+.hv-w.bridge { stroke: var(--acc, #6d28d9); stroke-width: 4.5; }
+.hv-w.tint { stroke: var(--h-wtint); }
+.hv-w.front { stroke: var(--h-front); }
+.hv-w.bundle.front, .hv-w.node.front { stroke-width: 4; }
+.hv-w.purk.front, .hv-w.twig.front { stroke-width: 3; }
+.hv-w.bridge.tint { stroke: var(--h-wtint); }
+.hv-w.bridge.front { stroke-width: 6; }
+.hv-node { fill: var(--h-wire); stroke: #fff; stroke-width: 1.2; }
+.hv-node.on { fill: var(--h-front); }
+.hv-node.done { fill: var(--h-wtint); }
+.ecg-svg text.heart-label { fill: #8f4f4f; font-size: 13px; font-weight: 700; }
+.heart-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1rem 0.7rem; font-size: 0.75rem; color: #475569; }
+.heart-key-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.heart-key-item i { display: inline-block; width: 0.8rem; height: 0.55rem; border-radius: 2px; }
+.heart-key-item.dep i { background: var(--h-front); }
+.heart-key-item.done i { background: var(--h-tint); }
+.heart-key-item.rep i { background: var(--h-rfront); }
+.block path { fill: none; stroke: #7f1d1d; stroke-width: 3.5; stroke-linecap: round; }
 .focus .focus-dot { fill: #be123c; stroke: #fff; stroke-width: 1.5; }
 .focus .focus-ring {
   fill: none; stroke: #be123c; stroke-width: 2;

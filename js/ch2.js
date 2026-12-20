@@ -51,9 +51,10 @@ const STEPS = [
     label: 'ST segment',
     at: (m) => m.qNode + 0.15,
     text:
-      'All the ventricular muscle is now depolarised and sits at the same voltage. With no difference between one ' +
-      'region and another there is no arrow, and nothing is lit in the picture because no wave is moving. Every ' +
-      'lead is flat and level with the baseline: this is the <strong>ST segment</strong>.',
+      'All the ventricular muscle is now depolarised and sits at the same voltage. In the picture both ventricles ' +
+      'are in the pale "depolarised" colour, but no wavefront is moving through them. With no difference between ' +
+      'one region and another there is no arrow. Every lead is flat and level with the baseline: this is the ' +
+      '<strong>ST segment</strong>.',
   },
   {
     label: 'T wave',

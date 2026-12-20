@@ -329,97 +329,9 @@ export function planeView(parent, { title, leads, labels, pick }) {
 }
 
 // ---------------------------------------------------------------------------
-// A schematic heart seen from the front (patient's right on screen left).
-// Regions are lit to show which parts are depolarising or repolarising.
+// The heart picture lives in its own module.
 // ---------------------------------------------------------------------------
-
-// Where each kind of pacemaker sits on the picture.
-const HEART_SITES = {
-  sa: [[86, 74]],
-  atrium: [[212, 76]],
-  lowatrium: [[128, 116]],
-  junction: [[150, 114]],
-  ventricle: [[182, 238]],
-  af: [
-    [78, 96],
-    [112, 70],
-    [124, 104],
-    [172, 66],
-    [214, 88],
-    [198, 106],
-  ],
-};
-
-export function heartView(parent) {
-  const fig = h('figure', { className: 'ecg-plane ecg-heart' }, parent);
-  h('figcaption', { textContent: 'The heart from the front (schematic)' }, fig);
-  const svg = el('svg', { viewBox: '0 0 300 290', class: 'ecg-svg' }, fig);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Schematic heart showing which parts are active');
-
-  const parts = {};
-  const part = (id, tag, attrs, kind) => (parts[id] = el(tag, { ...attrs, class: `hp ${kind}` }, svg));
-  // Back to front: atria, ventricles, then the wiring on top.
-  part('la', 'ellipse', { cx: 190, cy: 84, rx: 44, ry: 32 }, 'chamber');
-  part('ra', 'ellipse', { cx: 105, cy: 92, rx: 44, ry: 36 }, 'chamber');
-  part('rv', 'path', { d: 'M68,128 Q110,112 150,116 L176,256 Q168,264 160,255 Q82,200 68,128 Z' }, 'chamber');
-  part('lv', 'path', { d: 'M150,116 Q195,108 236,120 Q252,190 192,254 Q184,262 176,256 Z' }, 'chamber');
-  part('base', 'path', { d: 'M72,128 Q150,104 234,121' }, 'band');
-  part('septum', 'line', { x1: 150, y1: 118, x2: 175, y2: 250 }, 'septum');
-  part('pathL', 'path', { d: 'M228,100 C244,106 246,120 238,134' }, 'acc');
-  part('pathR', 'path', { d: 'M66,104 C54,112 56,126 70,136' }, 'acc');
-  part('his', 'polyline', { points: '150,120 158,165' }, 'wire');
-  part('rbb', 'polyline', { points: '158,165 140,215 112,190' }, 'wire');
-  part('lbb', 'polyline', { points: '158,165 178,225 212,190' }, 'wire');
-  part('sa', 'circle', { cx: 86, cy: 74, r: 5 }, 'node');
-  part('avn', 'circle', { cx: 150, cy: 114, r: 5 }, 'node');
-  show(parts.pathL, false);
-  show(parts.pathR, false);
-
-  for (const [s, x, y] of [
-    ['RA', 100, 100],
-    ['LA', 192, 90],
-    ['RV', 106, 160],
-    ['LV', 210, 162],
-  ]) {
-    el('text', { x, y, class: 'heart-label', 'text-anchor': 'middle' }, svg).textContent = s;
-  }
-
-  // A cross over the middle of each bundle branch.
-  const cross = (x, y) => {
-    const g = el('g', { class: 'block' }, svg);
-    setLine(el('line', {}, g), x - 7, y - 7, x + 7, y + 7);
-    setLine(el('line', {}, g), x - 7, y + 7, x + 7, y - 7);
-    show(g, false);
-    return g;
-  };
-  const blocks = { right: cross(149, 190), left: cross(168, 195) };
-  const foci = el('g', {}, svg);
-
-  return {
-    svg,
-    light({ on = [], repol = [] } = {}) {
-      for (const [id, p] of Object.entries(parts)) {
-        const isOn = on.includes(id);
-        p.classList.toggle('on', isOn);
-        p.classList.toggle('repol', !isOn && repol.includes(id));
-      }
-    },
-    set({ block = null, pathway = null, site = null } = {}) {
-      show(blocks.right, block === 'right');
-      show(blocks.left, block === 'left');
-      show(parts.pathL, pathway === 'left');
-      show(parts.pathR, pathway === 'right');
-      foci.replaceChildren();
-      const small = site === 'af';
-      for (const [x, y] of HEART_SITES[site] || []) {
-        const g = el('g', { class: 'focus' }, foci);
-        el('circle', { cx: x, cy: y, r: small ? 3.5 : 5.5, class: 'focus-ring' }, g);
-        el('circle', { cx: x, cy: y, r: small ? 3.5 : 5.5, class: 'focus-dot' }, g);
-      }
-    },
-  };
-}
+export { heartView } from './heart.js';
 
 // ---------------------------------------------------------------------------
 // A grid of strips, one per lead, each the projection of the same arrow.

@@ -162,48 +162,91 @@ export function buildBeat({ p = 'sinus', pr = 0.16, pOn = 0.06, duration = 0.8, 
     tOff: qNode + V.tT + 0.11,
   };
 
-  // Which parts of the heart are active when (for the heart picture).
-  const q = qNode;
-  const act = [];
-  if (p === 'sinus') act.push([pOn, pOn + 0.06, ['sa', 'ra']], [pOn + 0.04, pOn + 0.1, ['la']]);
-  else if (p) act.push([pOn, pOn + 0.09, ['ra', 'la']]);
-  if (p) act.push([pOn + 0.09, q, ['avn', 'his']]);
-  if (vopts.wpw?.degree > 0) {
-    const left = vopts.wpw.side === 'left';
-    act.push([marks.qOn - 0.01, q + 0.03, [left ? 'pathL' : 'pathR']], [marks.qOn + 0.02, q + 0.03, [left ? 'lv' : 'rv']]);
-  }
-  act.push(
-    ...{
-      normal: [
-        [q - 0.01, q + 0.03, ['lbb', 'rbb', 'septum']],
-        [q + 0.025, q + 0.065, ['rv', 'lv']],
-        [q + 0.06, q + 0.09, ['base']],
-      ],
-      rbbb: [
-        [q - 0.01, q + 0.03, ['lbb', 'septum']],
-        [q + 0.025, q + 0.07, ['lv']],
-        [q + 0.07, q + 0.14, ['rv']],
-      ],
-      lbbb: [
-        [q - 0.01, q + 0.03, ['rbb', 'septum']],
-        [q + 0.02, q + 0.06, ['rv']],
-        [q + 0.05, q + 0.15, ['lv']],
-      ],
-      vent: [
-        [q, q + 0.09, ['rv']],
-        [q + 0.07, q + 0.16, ['lv']],
-      ],
-    }[qrs],
-  );
-  act.push([marks.tOn, marks.tOff - 0.02, ['rv', 'lv'], 'repol']);
-
   return {
     duration,
     components,
     marks,
-    activation: act,
+    activation: heartWaves(p, qrs, vopts.wpw, marks),
     heart: { block: { rbbb: 'right', lbbb: 'left' }[qrs] || null, pathway: vopts.wpw?.degree > 0 ? vopts.wpw.side : null },
   };
+}
+
+// ---------------------------------------------------------------------------
+// The order of activation, for the heart picture. Each entry is one
+// wavefront:
+//   src      where it starts: a point the picture knows (see js/heart.js)
+//   regions  what it sweeps through. Muscle: ra, la, septum, rv, lv.
+//            Conducting tissue (src is the region itself): sa, avn, his,
+//            rbb, lbb, pathL, pathR (the accessory pathways).
+//   t0, t1   when it sets off and when it has covered all of its regions
+//   kind     'dep' (depolarisation) or 'rep' (repolarisation)
+//   back     rep only: true if it runs back toward the source (outside in)
+//   until    optional: the front meets another wave here and stops
+// ---------------------------------------------------------------------------
+function heartWaves(p, qrs, wpw, m) {
+  const q = m.qNode;
+  const { pOn, tOn, tOff } = m;
+  const out = [];
+  const dep = (src, regions, t0, t1, extra) => out.push({ src, regions, t0, t1, kind: 'dep', ...extra });
+  const rep = (src, regions, t0, t1, back = false) => out.push({ src, regions, t0, t1, kind: 'rep', back });
+  const wires = (ids, t0, t1) => ids.forEach((id) => rep(id, [id], t0, t1));
+
+  // Atria: from the sinus node, from a focus low in the atria, or from a
+  // focus elsewhere in the atria. Atrial repolarisation is hidden in the QRS.
+  const atrial = { sinus: 'sa', low: 'low', ectopic: 'ect' }[p];
+  if (atrial) {
+    if (p === 'sinus') dep('sa', ['sa'], pOn - 0.008, pOn + 0.004);
+    dep(atrial, ['ra', 'la'], pOn, pOn + 0.1);
+    dep('avn', ['avn'], pOn + (p === 'sinus' ? 0.045 : 0.03), q - 0.022);
+    rep(atrial, ['ra', 'la'], q - 0.01, q + 0.09);
+    if (p === 'sinus') rep('sa', ['sa'], q - 0.01, q);
+  }
+  // His bundle and bundle branches. A blocked branch conducts only a short
+  // way (the picture stops it at the block mark).
+  if (qrs !== 'vent') {
+    dep('his', ['his'], q - 0.022, q - 0.006);
+    dep('rbb', ['rbb'], q - 0.007, q + 0.016, qrs === 'rbbb' ? { until: q - 0.002 } : undefined);
+    dep('lbb', ['lbb'], q - 0.007, q + 0.014, qrs === 'lbbb' ? { until: q - 0.002 } : undefined);
+    wires(['avn', 'his', 'rbb', 'lbb'], tOff - 0.06, tOff - 0.03);
+  }
+
+  // Ventricular muscle.
+  if (qrs === 'normal') {
+    dep('lvside', ['septum'], q, q + 0.035); // septum, left side to right
+    dep('endoL', ['lv'], q + 0.014, q + 0.088); // inner wall outward, base last
+    dep('endoR', ['rv'], q + 0.02, q + 0.058);
+    rep('endoL', ['lv'], tOn, tOff - 0.02, true); // outer wall inward
+    rep('endoR', ['rv'], tOn + 0.01, tOff - 0.05, true);
+    rep('lvside', ['septum'], tOn + 0.02, tOff - 0.03, true);
+  } else if (qrs === 'rbbb') {
+    dep('lvside', ['septum'], q, q + 0.035);
+    dep('endoL', ['lv'], q + 0.014, q + 0.08);
+    dep('septR', ['rv'], q + 0.045, q + 0.14); // late, slow, from the septum outward
+    rep('endoL', ['lv'], tOn, tOff - 0.04, true);
+    rep('lvside', ['septum'], tOn + 0.01, tOff - 0.05, true);
+    rep('septR', ['rv'], tOn + 0.04, tOff); // follows the abnormal route
+  } else if (qrs === 'lbbb') {
+    dep('rvside', ['septum'], q, q + 0.045); // septum, right side to left
+    dep('endoR', ['rv'], q + 0.015, q + 0.06);
+    dep('septL', ['lv'], q + 0.035, q + 0.15); // slow, from the septum outward
+    rep('rvside', ['septum'], tOn, tOn + 0.12);
+    rep('endoR', ['rv'], tOn, tOn + 0.13, true);
+    rep('septL', ['lv'], tOn + 0.03, tOff);
+  } else if (qrs === 'vent') {
+    dep('focus', ['lv', 'septum', 'rv'], q, q + 0.16); // spreads out from the focus near the apex
+    rep('focus', ['lv', 'septum', 'rv'], tOn, tOff);
+  }
+
+  // Pre-excitation: the accessory pathway, then slow spread from where it
+  // enters the ventricle until the normal wave arrives through the wiring.
+  if (wpw?.degree > 0) {
+    const left = wpw.side === 'left';
+    const path = left ? 'pathL' : 'pathR';
+    dep(path, [path], m.qOn - 0.012, m.qOn);
+    dep(left ? 'viaL' : 'viaR', [left ? 'lv' : 'rv'], m.qOn, m.qOn + 0.11, { until: q + 0.03 });
+    wires([path], tOff - 0.06, tOff - 0.03);
+  }
+  return out;
 }
 
 export const NORMAL_BEAT = buildBeat();
@@ -228,11 +271,40 @@ export function phaseAt(beat, t) {
   return 'Resting: no arrow';
 }
 
-// Lit regions of the heart picture at time t: { on: [...], repol: [...] }.
+// The heart picture at time t:
+//   waves    every wavefront that has set off and not yet been undone:
+//            { src, regions, kind, back, p (0 to 1, how far it has got), front (still moving) }
+//   state    each region that is not at rest: 'depolarising' | 'depolarised' | 'repolarising'
+//   progress each region's depolarisation, 0 to 1 (the furthest wave in it)
+//   on, repol  the regions with a depolarising or repolarising front in them now
 export function activationAt(beat, t) {
-  const out = { on: [], repol: [] };
-  for (const [a, b, ids, mode] of beat.activation) if (t >= a && t < b) out[mode || 'on'].push(...ids);
-  return out;
+  const live = [];
+  const recovered = new Set();
+  for (const w of beat.activation) {
+    if (t < w.t0) continue;
+    const end = w.until ?? Infinity;
+    const p = Math.min(1, (Math.min(t, end) - w.t0) / (w.t1 - w.t0));
+    if (w.kind === 'rep' && p >= 1) {
+      w.regions.forEach((r) => recovered.add(r));
+      continue;
+    }
+    live.push({ src: w.src, regions: w.regions, kind: w.kind, back: !!w.back, p, front: p < 1 && t < end });
+  }
+  const waves = live.filter((w) => !w.regions.every((r) => recovered.has(r)));
+  const state = {};
+  const progress = {};
+  for (const w of waves) {
+    for (const r of w.regions) {
+      if (recovered.has(r)) continue;
+      if (w.kind === 'rep') state[r] = 'repolarising';
+      else {
+        progress[r] = Math.max(progress[r] || 0, w.p);
+        if (state[r] !== 'repolarising' && (w.front || !state[r])) state[r] = w.front ? 'depolarising' : 'depolarised';
+      }
+    }
+  }
+  const pick = (s) => Object.keys(state).filter((r) => state[r] === s);
+  return { waves, state, progress, on: pick('depolarising'), repol: pick('repolarising') };
 }
 
 // Sample one beat. Returns { t: number[], v: [x,y,z][] }.
