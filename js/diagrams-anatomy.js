@@ -552,12 +552,13 @@ export function territoriesDiagram(root) {
     const W = 340;
     const H = 334;
     const cx = 170;
-    const cy = 168;
+    const cy = 162;
     const R = 120;
     const { box, svg } = panel(panels, {
       title: '(b) Facing the patient',
       w: W,
       ht: H,
+      cls: 'dga-frontal',
       label:
         "Heart seen from the front, with the limb leads around it. The inferior wall rests on the diaphragm and faces II, III and aVF. " +
         "The lateral wall, on the patient's left, faces I and aVL.",
@@ -575,9 +576,14 @@ export function territoriesDiagram(root) {
     // ventricle toward the apex), apex down and to the patient's left, left
     // border formed by the left ventricle with the left atrial appendage above
     // it, and stubs of the great vessels on top. Same tints as js/heart.js.
-    const k = 0.86;
-    const X = (x) => cx + k * x;
-    const Y = (y) => cy + k * y;
+    // Drawn in local units, scaled by k about a point (hx, hy) from the centre
+    // of the lead circle: the heart is about two thirds of the circle's width,
+    // which leaves a ring for the labels that do not fit on the heart itself.
+    const k = 0.98;
+    const hx = -6;
+    const hy = 8;
+    const X = (x) => cx + hx + k * x;
+    const Y = (y) => cy + hy + k * y;
     const T = (x, y) => `${f1(X(x))},${f1(Y(y))}`;
     const outline =
       `M${T(-34, -58)} C${T(-56, -58)} ${T(-70, -34)} ${T(-69, -6)} C${T(-68, 20)} ${T(-58, 40)} ${T(-40, 48)} ` + // right atrium
@@ -586,22 +592,27 @@ export function territoriesDiagram(root) {
       `C${T(87, 26)} ${T(76, 2)} ${T(62, -16)} ` + // left ventricle
       `C${T(70, -24)} ${T(66, -40)} ${T(52, -40)} ` + // left atrial appendage
       `C${T(44, -40)} ${T(38, -48)} ${T(30, -54)} C${T(14, -62)} ${T(-14, -62)} ${T(-34, -58)} Z`;
-    // Diaphragm under it.
+    // Diaphragm under it, running out past the rim on the patient's right,
+    // where it is named.
     const dia =
       `M${T(-160, 52)} C${T(-110, 48)} ${T(-70, 50)} ${T(-40, 54)} C${T(-8, 62)} ${T(34, 70)} ${T(68, 76)} ` +
-      `C${T(92, 81)} ${T(116, 80)} ${T(136, 74)}`;
+      `C${T(90, 81)} ${T(104, 81)} ${T(114, 78)}`;
     el('path', { d: dia, class: 'dga-diaphragm' }, svg);
-    text(svg, cx - 116, cy + 64, 'diaphragm', 'dga-small-label', 'middle');
-    // Great vessels, drawn first so the heart covers their roots.
+    text(svg, 4, cy + 71, 'diaphragm', 'dga-small-label', 'start');
+    // Great vessels, drawn first so the heart covers their roots. Short stubs,
+    // so that the heart itself can be large.
     const tube = (d, kind, w) => {
-      el('path', { d, class: `dga-tube-edge ${kind}`, 'stroke-width': w + 2.5 }, svg);
-      el('path', { d, class: `dga-tube ${kind}`, 'stroke-width': w }, svg);
+      el('path', { d, class: `dga-tube-edge ${kind}`, 'stroke-width': f1(k * w + 2.5) }, svg);
+      el('path', { d, class: `dga-tube ${kind}`, 'stroke-width': f1(k * w) }, svg);
     };
-    tube(`M${T(-47, -100)} L${T(-47, -50)}`, 'ven', 14); // superior vena cava
-    tube(`M${T(-8, -50)} C${T(-12, -84)} ${T(-2, -102)} ${T(20, -102)} C${T(38, -102)} ${T(46, -90)} ${T(46, -72)} L${T(46, -52)}`, 'art', 15); // aorta
-    tube(`M${T(14, -52)} C${T(16, -62)} ${T(22, -70)} ${T(34, -72)}`, 'ven', 13); // pulmonary trunk
-    text(svg, X(-47), Y(-100) - 5, 'vena cava', 'dga-vessel', 'middle');
-    text(svg, X(20), Y(-102) - 9, 'aorta', 'dga-vessel', 'middle');
+    tube(`M${T(-47, -84)} L${T(-47, -50)}`, 'ven', 16); // superior vena cava
+    tube(`M${T(-8, -50)} C${T(-12, -78)} ${T(-2, -92)} ${T(19, -92)} C${T(36, -92)} ${T(46, -82)} ${T(46, -66)} L${T(46, -52)}`, 'art', 17.5); // aorta
+    tube(`M${T(14, -52)} C${T(16, -62)} ${T(22, -70)} ${T(34, -72)}`, 'ven', 15); // pulmonary trunk
+    // Vessel names: the vena cava is named outside the circle (there is no
+    // room beside it inside), the aorta beside its descending limb.
+    text(svg, cx - 82, cy - 104, 'vena cava', 'dga-vessel', 'end');
+    line(svg, [cx - 79, cy - 104], [X(-47 - 9), Y(-76)], 'dga-leader');
+    text(svg, X(46) + 14, cy - 56, 'aorta', 'dga-vessel', 'start');
     const defs = el('defs', {}, svg);
     el('path', { d: outline }, el('clipPath', { id }, defs));
     el('path', { d: outline, class: 'dga-muscle' }, svg);
@@ -616,18 +627,29 @@ export function territoriesDiagram(root) {
     el('path', { d: `M${T(-30, -58)} C${T(-46, -30)} ${T(-48, 14)} ${T(-40, 49)}`, class: 'dga-groove' }, clip);
     el('path', { d: `M${T(24, -56)} C${T(30, -16)} ${T(46, 34)} ${T(62, 69)}`, class: 'dga-groove' }, clip);
     el('path', { d: outline, class: 'dga-edge' }, svg);
-    text(svg, X(-6), Y(6), ['right', 'ventricle'], 'dga-chamber', 'middle', true);
-    text(svg, X(62), Y(34), ['left', 'ventricle'], 'dga-chamber', 'middle', true);
-    line(svg, [cx - 76, cy + 6], [X(-58), Y(8)], 'dga-leader');
-    text(svg, cx - 92, cy + 2, ['right', 'atrium'], 'dga-small-label', 'middle', true);
+    // Chamber names. Only the right ventricle has room for its name; the
+    // right atrium is named beside it, and the left ventricle (a strip on the
+    // left border, mostly under the lateral band) outside the circle.
+    text(svg, X(-4), Y(4), ['right', 'ventricle'], 'dga-chamber', 'middle', true);
+    const pointer = (from, to) => {
+      line(svg, from, to, 'dga-leader');
+      el('circle', { cx: f1(to[0]), cy: f1(to[1]), r: 2.2, class: 'dga-leader-dot' }, svg);
+    };
+    text(svg, cx - 98, cy + 2, ['right', 'atrium'], 'dga-small-label', 'middle', true);
+    pointer([cx - 78, cy + 2], [X(-58), Y(-4)]);
+    text(svg, W - 4, cy + 70, ['left', 'ventricle'], 'dga-chamber', 'end', true);
+    pointer([W - 60, cy + 70], [X(66), Y(42)]);
 
+    // Electrodes, each name pushed out along its lead's direction just far
+    // enough to clear the dot (names are wider than they are tall).
     for (const [name, a] of Object.entries(FRONTAL_LEADS)) {
       const key = territoryOf(name);
       const g = el('g', { class: `dga-electrode ${key || 'none'}`, 'data-lead': name, 'data-angle': a }, svg);
       if (key) tag(g, key);
       const p = pol(cx, cy, R, a);
       el('circle', { cx: f1(p[0]), cy: f1(p[1]), r: 5.5 }, g);
-      const [tx, ty] = pol(cx, cy, R + 15, a);
+      const half = Math.abs(Math.cos(rad(a))) * 3.3 * name.length + Math.abs(Math.sin(rad(a))) * 6;
+      const [tx, ty] = pol(cx, cy, R + 9.5 + half, a);
       text(g, tx, ty, name, 'dga-electrode-name', 'middle', true);
     }
     const lab = (key, lines, [x, y], anchor, to) => {
@@ -635,13 +657,15 @@ export function territoriesDiagram(root) {
       text(g, x, y, lines, 'dga-wall-name', anchor);
       line(g, to[0], to[1], 'dga-leader');
     };
-    lab('inferior', ['Inferior wall: the', 'under-surface, on', 'the diaphragm'], [6, cy + 84], 'start', [
-      [92, cy + 78],
-      [X(10), Y(58)],
+    // Wall names outside the circle: the inferior wall below lead III, the
+    // lateral wall below lead I.
+    lab('inferior', ['Inferior wall:', 'the under-surface,', 'on the diaphragm'], [4, cy + 138], 'start', [
+      [120, cy + 147],
+      [X(-14), Y(52)],
     ]);
-    lab('lateral', ['Lateral wall'], [W - 4, cy + 84], 'end', [
-      [W - 30, cy + 72],
-      [X(84), Y(16)],
+    lab('lateral', ['Lateral', 'wall'], [W - 4, cy + 34], 'end', [
+      [W - 47, cy + 37],
+      [X(84), Y(22)],
     ]);
     frontalOrientation(svg, W, H, { head: [cx, cy - R - 8] });
     note(box, 'II, III and aVF look up at the inferior wall from below; I and aVL look at the lateral wall from the left.');

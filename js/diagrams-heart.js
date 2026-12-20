@@ -6,10 +6,10 @@
 //                         node and back up a left-sided accessory pathway,
 //                         with sinus rhythm with pre-excitation for contrast.
 //
-// Both are relaxed hearts with no controls. Each figure is drawn twice: a wide
-// version with the labels in the picture, and a narrow one with numbers only
-// and the labels as a list underneath. A container query in
-// css/diagrams-heart.css shows the one that fits.
+// Both are relaxed hearts with no controls. The picture carries only small
+// numbered badges, each on or right beside its structure; the names are in a
+// list beside the picture, which wraps underneath it when the figure is
+// narrow (css/diagrams-heart.css).
 
 import { el, h } from './widgets.js';
 import { heartView, HEART_GEO as G } from './heart.js';
@@ -19,15 +19,11 @@ const S = G.toScreen;
 // The heart group's own transform, for drawing in the local (untilted) frame.
 const LOCAL = `translate(${G.CX} ${G.CY}) rotate(${G.TILT})`;
 
-// A point a fraction of the way along a wire piece, in the local frame.
-function onWire(id, piece, frac) {
-  const pts = G.sample(G.WIRES[id][piece].d, 0.5);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const want = frac * cum[cum.length - 1];
-  const i = Math.max(0, cum.findIndex((c) => c >= want));
-  return pts[i];
-}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// The point of a sampled path nearest q.
+const nearest = (pts, q) => pts.reduce((best, p) => (dist(p, q) < dist(best, q) ? p : best));
+// The point of a wire piece nearest q, in the local frame.
+const onWire = (id, piece, q) => nearest(G.sample(G.WIRES[id][piece].d, 0.5), q);
 
 // A relaxed heart picture, taken out of its own figure so it can be framed
 // and labelled here. Its svg keeps the heart's coordinates; viewBox sets the crop.
@@ -50,20 +46,6 @@ function nudgeLabel(svg, name, dx, dy) {
   }
 }
 
-// Greedy word wrap by an estimated character width.
-function wrap(text, maxChars) {
-  const out = [];
-  let line = '';
-  for (const w of text.split(/\s+/)) {
-    if (line && (line + ' ' + w).length > maxChars) {
-      out.push(line);
-      line = w;
-    } else line = line ? line + ' ' + w : w;
-  }
-  if (line) out.push(line);
-  return out;
-}
-
 // Multi-line text: one tspan per line.
 function textBlock(parent, x, y, lines, cls, anchor, lh) {
   const t = el('text', { x: f1(x), y: f1(y), class: cls, 'text-anchor': anchor }, parent);
@@ -74,61 +56,17 @@ function textBlock(parent, x, y, lines, cls, anchor, lh) {
   return t;
 }
 
-// Stack blocks in a column without overlap, each as near its wanted position
-// as it can be. Each item has want (wanted y of its anchor), anchor (offset of
-// the anchor from the block top) and ht; sets item.top.
-function stack(items, top, bottom, gap) {
-  items.sort((a, b) => a.want - b.want);
-  let y = top;
-  for (const it of items) {
-    it.top = Math.max(it.want - it.anchor, y);
-    y = it.top + it.ht + gap;
+// A badge at p (screen) with, if it does not sit on its structure, a short
+// straight stub from its edge to the point `to`, with a dot there.
+function markAt(parent, p, n, minor, r, to = null) {
+  if (to && dist(p, to) - r > 2.5) {
+    const g = el('g', { class: `dh-leader${minor ? ' minor' : ''}` }, parent);
+    const k = r / dist(p, to);
+    const from = [p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k];
+    el('path', { d: `M ${f1(from[0])},${f1(from[1])} L ${f1(to[0])},${f1(to[1])}` }, g);
+    el('circle', { cx: f1(to[0]), cy: f1(to[1]), r: minor ? 1.6 : 1.9, class: 'dh-tip' }, g);
   }
-  for (let i = items.length - 1; i >= 0; i--) {
-    const lim = i === items.length - 1 ? bottom - items[i].ht : items[i + 1].top - gap - items[i].ht;
-    items[i].top = Math.min(items[i].top, lim);
-  }
-  // If pushing up went past the top, the column is simply too full: keep order.
-  for (let i = 1; i < items.length; i++) items[i].top = Math.max(items[i].top, items[i - 1].top + items[i - 1].ht + gap);
-}
-
-// A leader: a line from the label to each target, with a dot on the target.
-// A tip is a point, or { to, via } to bend round anything it must not cross.
-// stem: points the shared part runs through before it forks (several tips).
-const tipTo = (t) => (Array.isArray(t) ? t : t.to);
-const tipVia = (t) => (Array.isArray(t) ? [] : t.via || []);
-const polyline = (pts) => 'M ' + pts.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L ');
-function leader(parent, from, tips, minor, stem = null) {
-  const g = el('g', { class: `dh-leader${minor ? ' minor' : ''}` }, parent);
-  let start = from;
-  if (stem) {
-    el('path', { d: polyline([from, ...stem]) }, g);
-    start = stem[stem.length - 1];
-  } else if (tips.length > 1) {
-    // Stem toward the targets' centre, ending a little before the nearest.
-    const ends = tips.map(tipTo);
-    const cx = ends.reduce((s, p) => s + p[0], 0) / ends.length;
-    const cy = ends.reduce((s, p) => s + p[1], 0) / ends.length;
-    const near = Math.min(...ends.map((p) => Math.abs(p[0] - from[0])));
-    const k = Math.max(0.2, Math.min(0.75, (near - 16) / Math.max(1, Math.abs(cx - from[0]))));
-    const fork = [from[0] + (cx - from[0]) * k, from[1] + (cy - from[1]) * k];
-    el('path', { d: polyline([from, fork]) }, g);
-    start = fork;
-  }
-  for (const t of tips) {
-    const p = tipTo(t);
-    el('path', { d: polyline([start, ...tipVia(t), p]) }, g);
-    el('circle', { cx: f1(p[0]), cy: f1(p[1]), r: minor ? 1.6 : 1.9, class: 'dh-tip' }, g);
-  }
-  return g;
-}
-// Where a label would like to sit: level with the first bend of its leader,
-// or with its target(s).
-function wantY(it) {
-  if (it.stem) return it.stem[0][1];
-  const t = it.tips[0];
-  if (tipVia(t).length) return tipVia(t)[0][1];
-  return it.tips.reduce((s, q) => s + tipTo(q)[1], 0) / it.tips.length;
+  return badge(parent, p[0], p[1], n, minor, r);
 }
 
 function badge(parent, x, y, n, minor, r) {
@@ -167,64 +105,47 @@ function key(parent, items) {
 // 1. The wiring
 // ---------------------------------------------------------------------------
 
-// Leaders must not cross conducting tissue they do not point at, so some
-// bend: into the right ventricle through the tricuspid opening (entering
-// above the right ventricular Purkinje fibres), and into the left ventricle
-// through the left atrium and the mitral opening.
-const WIRING = () => [
-  { n: '1', title: 'SA node', text: 'high in the right atrium; fires first', side: 'L', tips: [S(...G.SA_NODE)] },
-  { n: '2', title: 'Atrial muscle', text: 'the wave spreads through it, cell to cell', side: 'R', tips: [S(40, -64)] }, // the atrial roof
-  {
-    n: '3',
-    title: 'AV node',
-    text: 'the only electrical connection between atria and ventricles; holds the signal briefly',
-    side: 'L',
-    tips: [S(-10, -8.5)],
-  },
-  {
-    // Step 4 has two labels in the wide figure (one each side) and one list entry.
-    n: '4',
-    title: 'Bundle of His and the left bundle branch',
-    listTitle: 'Bundle of His and the left and right bundle branches',
-    text: 'carry it fast down the septum',
-    side: 'R',
-    stem: [S(110, -13), S(44, -13)],
-    tips: [S(...onWire('his', 0, 0.55)), { to: S(...onWire('lbb', 1, 0.22)), via: [S(40, 30)] }],
-  },
-  {
-    n: '4',
-    title: 'Right bundle branch',
-    text: 'down the right side of the septum',
-    side: 'L',
-    unlisted: true,
-    tips: [{ to: S(...onWire('rbb', 0, 0.62)), via: [S(-114, -7), S(-60, -2)] }],
-  },
-  { n: '5', title: 'Ventricular muscle', text: 'depolarises, then repolarises', side: 'R', tips: [S(90, 92)] },
-  {
-    n: 'a',
-    minor: true,
-    title: 'Purkinje fibres',
-    text: 'the fine endings of the bundle branches',
-    side: 'R',
-    tips: [S(...onWire('lbb', 2, 0.55))],
-  },
+// The numbered list, in the order a normal beat uses the wiring, then the
+// minor structures.
+const WIRING_LIST = [
+  { n: '1', title: 'SA node', text: 'high in the right atrium; fires first' },
+  { n: '2', title: 'Atrial muscle', text: 'the wave spreads through it, cell to cell' },
+  { n: '3', title: 'AV node', text: 'the only electrical connection between atria and ventricles; holds the signal briefly' },
+  { n: '4', title: 'Bundle of His and the left and right bundle branches', text: 'carry it fast down the septum' },
+  { n: '5', title: 'Ventricular muscle', text: 'depolarises, then repolarises' },
+  { n: 'a', minor: true, title: 'Purkinje fibres', text: 'the fine endings of the bundle branches' },
   {
     n: 'b',
     minor: true,
     title: 'Moderator band',
     text: 'a strap of muscle that carries the right bundle branch across the right ventricle',
-    side: 'L',
-    tips: [{ to: S(...onWire('rbb', 1, 0.45)), via: [S(-114, 5), S(-62, 3)] }],
   },
-  {
-    n: 'c',
-    minor: true,
-    title: 'Fibrous ring',
-    text: 'insulates the atria from the ventricles',
-    side: 'R',
-    tips: [S(80, 1)],
-  },
+  { n: 'c', minor: true, title: 'Fibrous ring', text: 'insulates the atria from the ventricles' },
 ];
+
+// Where each number sits on the picture, in the local frame. at: the badge
+// centre; to: the point on its structure that a short straight stub runs to
+// (none where the badge sits on the structure itself). Step 4 has a badge on
+// each bundle branch, either side of the septum, level with each other.
+const WIRING_MARKS = () => {
+  // Middle of the left atrial free wall, beside a point outside it.
+  const wall = (q) => {
+    const o = nearest(G.sample(G.OUTLINE, 0.5), q);
+    const c = nearest(G.sample(G.CAV.la, 0.5), q);
+    return [(o[0] + c[0]) / 2, (o[1] + c[1]) / 2];
+  };
+  return [
+    { n: '1', at: [-57, -49], to: G.SA_NODE }, // in the right atrium, under the node
+    { n: '2', at: [102, -47], to: wall([102, -47]) }, // outside the left atrium's shoulder
+    { n: '3', at: [-29, -18], to: onWire('avn', 0, [-29, -18]) },
+    { n: '4', at: [24, 50], to: onWire('lbb', 1, [24, 50]) }, // left bundle branch, in the LV
+    { n: '4', at: [-25, 50], to: onWire('rbb', 0, [-25, 50]) }, // right bundle branch, in the RV
+    { n: '5', at: [8, 155] }, // on the thick muscle at the apex
+    { n: 'a', minor: true, at: [58, 100], to: onWire('lbb', 2, [58, 100]) },
+    { n: 'b', minor: true, at: [-37, 88], to: onWire('rbb', 1, [-37, 88]) },
+    { n: 'c', minor: true, at: [106, 1], to: [88, 1] }, // outside, level with the ring
+  ];
+};
 
 const WIRING_LABEL =
   "The heart's conduction system, seen from the front with the heart cut open. " +
@@ -250,79 +171,19 @@ export function wiringDiagram(root) {
   root.classList.add('ecg-island', 'dh-island', 'dh-wiring');
   const fig = h('figure', { className: 'dh-figure ecg-heart' }, root);
 
-  // Wide: labels in two columns either side of the heart.
-  {
-    const VB = [-134, 16, 568, 304];
-    const hv = bareHeart(VB, WIRING_LABEL, 'dh-wide');
-    fig.appendChild(hv.svg);
-    emphasiseWiring(hv.svg);
-    nudgeLabel(hv.svg, 'RV', -11, 0); // clear of the moderator band's leader
-    const g = el('g', { class: 'dh-labels' }, hv.svg);
-    const FS = { title: 11, text: 10, lh: 12.2 };
-    const cols = { L: [], R: [] };
-    for (const it of WIRING()) {
-      const width = it.minor ? 136 : 128;
-      const cw = it.minor ? 0.49 * 9.8 : 0.51 * FS.title;
-      const title = wrap(it.title, Math.floor(width / cw));
-      const text = wrap(it.text, Math.floor(width / (0.47 * (it.minor ? 9.4 : FS.text))));
-      const lh = it.minor ? 11.2 : FS.lh;
-      it.lines = { title, text, lh };
-      it.ht = (title.length + text.length) * lh;
-      it.anchor = lh * 0.62;
-      it.want = wantY(it);
-      cols[it.side].push(it);
-    }
-    for (const side of ['L', 'R']) {
-      stack(cols[side], VB[1] + 8, VB[1] + VB[3] - 4, 9);
-      for (const it of cols[side]) {
-        const left = side === 'L';
-        const bx = left ? 14 : 288; // badge centre
-        const r = 7.2;
-        const edge = it.minor ? (left ? bx + r : bx - r) : left ? bx - r - 4 : bx + r + 4;
-        const anchor = left ? 'end' : 'start';
-        const y0 = it.top + it.lines.lh * 0.8;
-        const { title, text, lh } = it.lines;
-        textBlock(g, edge, y0, title, `dh-title${it.minor ? ' minor' : ''}`, anchor, lh);
-        textBlock(g, edge, y0 + title.length * lh, text, `dh-text${it.minor ? ' minor' : ''}`, anchor, lh);
-        const ay = it.top + it.anchor;
-        const from = it.minor ? [left ? edge + 3 : edge - 3, ay] : [left ? bx + r : bx - r, ay];
-        leader(g, from, it.tips, it.minor, it.stem);
-        if (!it.minor) badge(g, bx, ay, it.n, false, r);
-      }
-    }
+  // The picture, with numbered badges; the list beside it (or underneath).
+  const body = h('div', { className: 'dh-panel dh-wiring-body' }, fig);
+  const pic = h('div', { className: 'dh-pic' }, body);
+  const hv = bareHeart([28, 18, 244, 300], WIRING_LABEL);
+  pic.appendChild(hv.svg);
+  emphasiseWiring(hv.svg);
+  const g = el('g', { class: 'dh-labels' }, hv.svg);
+  for (const m of WIRING_MARKS()) {
+    markAt(g, S(...m.at), m.n, m.minor, m.minor ? 6.4 : 7.6, m.to ? S(...m.to) : null);
   }
-
-  // Narrow: numbers beside the heart, labels listed underneath.
-  {
-    const VB = [10, 16, 280, 304];
-    const hv = bareHeart(VB, WIRING_LABEL, 'dh-narrow');
-    fig.appendChild(hv.svg);
-    emphasiseWiring(hv.svg);
-    nudgeLabel(hv.svg, 'RV', -11, 0);
-    const g = el('g', { class: 'dh-labels' }, hv.svg);
-    const cols = { L: [], R: [] };
-    const items = WIRING();
-    for (const it of items) {
-      it.ht = 19;
-      it.anchor = 9.5;
-      it.want = wantY(it);
-      cols[it.side].push(it);
-    }
-    for (const side of ['L', 'R']) {
-      stack(cols[side], VB[1] + 4, VB[1] + VB[3] - 4, 4);
-      for (const it of cols[side]) {
-        const left = side === 'L';
-        const bx = left ? 24 : 276;
-        const ay = it.top + it.anchor;
-        const r = it.minor ? 7.6 : 8.6;
-        leader(g, [left ? bx + r : bx - r, ay], it.tips, it.minor, it.stem);
-        badge(g, bx, ay, it.n, it.minor, r);
-      }
-    }
-    const listed = items.filter((i) => !i.minor && !i.unlisted).map((i) => ({ ...i, title: i.listTitle || i.title }));
-    badgeList(fig, listed.sort((a, b) => a.n.localeCompare(b.n)), 'dh-narrow-only');
-    badgeList(fig, items.filter((i) => i.minor), 'dh-narrow-only dh-minor-list');
-  }
+  const side = h('div', { className: 'dh-side' }, body);
+  badgeList(side, WIRING_LIST.filter((i) => !i.minor));
+  badgeList(side, WIRING_LIST.filter((i) => i.minor), 'dh-minor-list');
 
   key(fig, [
     ['muscle', 'Ordinary muscle', 'conducts slowly, has bulk, makes the arrow'],
@@ -414,16 +275,20 @@ const LV_WALL = (() => {
 })();
 const toAVNode = [[-1, -13], [-4, -11]]; // the last few units: onto the node
 
-// The circuit. Each leg is a path; its badge sits at a fraction along it.
+// The circuit. Each leg is a path; its badge sits beside it, a fraction of
+// the way along and off units to one side (see besideAt), clear of the arrow,
+// the outline and the wires.
 const LOOP = [
   // Down the AV node, bundle of His and left bundle branch, beside the wires.
-  { d: 'M 5,-3 C 10,8 16,22 19,48 C 22,80 22,108 36,134', at: 0.42 },
-  // Out through the left ventricular free wall to the pathway.
-  { d: polyD(smooth(LV_WALL)), at: 0.5, wall: true },
-  // Back up the accessory pathway (beside it, outside the heart).
-  { d: 'M 101,34 C 113,18 112,-6 101,-21', at: 0.5 },
+  // Badge in the left ventricular cavity.
+  { d: 'M 5,-3 C 10,8 16,22 19,48 C 22,80 22,108 36,134', at: 0.74, off: -13 },
+  // Out through the left ventricular free wall to the pathway. Badge outside the heart.
+  { d: polyD(smooth(LV_WALL)), at: 0.5, off: 20, wall: true },
+  // Back up the accessory pathway (beside it, outside the heart). Badge further out.
+  { d: 'M 101,34 C 113,18 112,-6 101,-21', at: 0.5, off: 13 },
   // Through the left atrial wall and down the atrial septum to the AV node.
-  { d: polyD(smooth([...LA_WALL.filter((p) => p[1] < -14), ...toAVNode])), at: 0.33, wall: true },
+  // Badge inside the left atrium, under the roof.
+  { d: polyD(smooth([...LA_WALL.filter((p) => p[1] < -14), ...toAVNode])), at: 0.4, off: -17, wall: true },
 ];
 
 // Sinus rhythm with pre-excitation: from the SA node through the atrial walls,
@@ -477,12 +342,19 @@ function arrow(parent, d, cls, { head = 7, half = 4.4 } = {}) {
   return pts;
 }
 
-const pointAt = (pts, frac) => {
+// The point off units to one side of a sampled path, a fraction of the way
+// along it. Positive off is the direction of travel turned a quarter turn
+// clockwise on the page (for a path running down the page: to the viewer's left).
+const besideAt = (pts, frac, off) => {
   let L = 0;
   const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push((L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])));
-  const i = cum.findIndex((c) => c >= frac * L);
-  return pts[Math.max(0, i)];
+  for (let i = 1; i < pts.length; i++) cum.push((L += dist(pts[i], pts[i - 1])));
+  const i = Math.max(1, cum.findIndex((c) => c >= frac * L));
+  const a = pts[Math.max(0, i - 4)];
+  const b = pts[Math.min(pts.length - 1, i + 4)];
+  const len = dist(a, b) || 1;
+  const [tx, ty] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  return [pts[i][0] - ty * off, pts[i][1] + tx * off];
 };
 
 // A tiny strip: a narrow-complex tachycardia, or one pre-excited sinus beat.
@@ -559,7 +431,7 @@ export function reentryDiagram(root) {
   // Main panel: the loop.
   const main = h('div', { className: 'dh-panel dh-main' }, fig);
   const pic = h('div', { className: 'dh-pic' }, main);
-  const hv = bareHeart([26, 22, 248, 298], REENTRY_LABEL);
+  const hv = bareHeart([28, 22, 262, 298], REENTRY_LABEL);
   pic.appendChild(hv.svg);
   hv.set({ pathway: 'left' });
   {
@@ -574,7 +446,7 @@ export function reentryDiagram(root) {
     const [ax, ay] = S(-15, -10);
     textBlock(g, ax - 3, ay + 7, ['AV node'], 'dh-tag', 'end', 11);
     LOOP.forEach((leg, i) => {
-      const [x, y] = S(...pointAt(legs[i], leg.at));
+      const [x, y] = S(...besideAt(legs[i], leg.at, leg.off));
       badge(g, x, y, String(i + 1), false, 8.2);
     });
   }

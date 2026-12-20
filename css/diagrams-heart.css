@@ -19,11 +19,7 @@
 .dh-reentry .hv-w.bundle { stroke-width: 2.8; }
 .dh-reentry .hv-w.bridge { stroke-width: 5.5; }
 
-/* Labels and leader lines */
-.dh-svg text.dh-title { font-size: 11px; font-weight: 700; fill: #1f2937; }
-.dh-svg text.dh-text { font-size: 10px; fill: #475569; }
-.dh-svg text.dh-title.minor { font-size: 9.8px; font-weight: 600; fill: #475569; }
-.dh-svg text.dh-text.minor { font-size: 9.4px; fill: #64748b; }
+/* Badges, their short stubs, and tags */
 .dh-svg text.dh-tag { font-size: 10.5px; font-weight: 600; fill: #475569; }
 .dh-leader path { fill: none; stroke: #475569; stroke-width: 0.8; }
 .dh-leader.minor path { stroke: #8792a3; stroke-dasharray: 2.4 1.6; }
@@ -34,17 +30,17 @@
 .dh-badge.minor circle { fill: #fff; stroke: #64748b; stroke-width: 1.1; }
 .dh-svg .dh-badge.minor text { fill: #475569; font-size: 10px; font-style: italic; }
 
-/* Wide or narrow: the container decides. */
-.dh-narrow, .dh-narrow-only { display: none; }
-.dh-svg.dh-narrow { max-width: 440px; margin: 0 auto; }
+/* The wiring: picture and list side by side when there is room; the list
+   wraps underneath the picture when the figure is narrow. */
+.dh-wiring .dh-pic { flex: 1 1 300px; max-width: 400px; }
+.dh-wiring .dh-side { flex: 1 1 240px; }
+.dh-wiring .dh-side .dh-list:first-child { margin-top: 0; }
+.dh-wiring .dh-side .dh-minor-list { margin-top: 0.55rem; }
 @container (max-width: 659.98px) {
-  .dh-svg.dh-wide { display: none; }
-  .dh-svg.dh-narrow { display: block; }
-  .dh-list.dh-narrow-only { display: block; }
   .dh-wiring .dh-key { flex-direction: column; align-items: flex-start; }
 }
 
-/* Numbered lists (narrow labels, the loop's legs) */
+/* Numbered lists (the wiring's names, the loop's legs) */
 .dh-list { list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: 0.9rem; color: #334155; }
 .dh-list li { display: flex; gap: 0.45rem; align-items: baseline; margin: 0 0 0.3rem; line-height: 1.35; }
 .dh-list li.minor { font-size: 0.85rem; color: #475569; }

@@ -84,7 +84,7 @@
 .dga-wall.anterior { fill: var(--t-ant-tint); }
 .dga-wall.lateral { fill: var(--t-lat-tint); }
 .dga-wall.posterior { fill: var(--t-post-tint); }
-.dga-band { fill: none; stroke-width: 22; stroke-linecap: round; }
+.dga-band { fill: none; stroke-width: 25; stroke-linecap: round; } /* half shows, inside the heart outline */
 .dga-band.inferior { stroke: var(--t-inf-tint); }
 .dga-band.lateral { stroke: var(--t-lat-tint); }
 .dga-ray line { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
@@ -179,4 +179,8 @@
 .dga-tube-edge.art { stroke: #c4948e; }
 .dga-tube.ven { stroke: #dde2ec; }
 .dga-tube-edge.ven { stroke: #95a1b7; }
-.dga .ecg-svg text.dga-vessel { font-size: 9.5px; fill: #8a94a6; font-weight: 600; }
+.dga .ecg-svg text.dga-vessel { font-size: 11px; fill: #64748b; font-weight: 600; }
+/* The frontal heart of the territories figure: anatomical names at 11px,
+   matching the figure's other secondary labels. */
+.dga .dga-frontal .ecg-svg text.dga-chamber,
+.dga .dga-frontal .ecg-svg text.dga-small-label { font-size: 11px; }
