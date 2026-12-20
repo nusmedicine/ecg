@@ -78,7 +78,7 @@ export const P_WAVES = {
 const SEPTAL = G(0.015, 0.006, [-0.12, -0.03, 0.12]);
 const MAIN = G(0.045, 0.012, [0.75, 0.85, -0.35]);
 export const QRS_TYPES = {
-  normal: { dur: 0.09, qrs: [SEPTAL, MAIN, G(0.075, 0.008, [-0.15, -0.2, -0.4])], tT: 0.28, T: [0.2, 0.2, 0.12] },
+  normal: { dur: 0.09, qrs: [SEPTAL, MAIN, G(0.075, 0.008, [-0.15, -0.2, -0.1])], tT: 0.28, T: [0.2, 0.2, 0.12] },
   // Right bundle blocked: normal start, then a late slow arrow toward the right ventricle.
   rbbb: { dur: 0.14, qrs: [SEPTAL, MAIN, G(0.105, 0.02, [-0.25, 0, 0.4])], tT: 0.3, T: [0.2, 0.2, -0.06] },
   // Left bundle blocked: septum fires from the right, then a slow spread through the left ventricle.
