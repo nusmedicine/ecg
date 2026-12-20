@@ -592,6 +592,11 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   // Wires: a rest line per piece plus two overlays (depolarised tint, front).
   // Each moves with the wall it runs along.
   const wireHost = { avn: mv(el('g', {}, g), 'A'), his: mv(el('g', {}, g), 'his'), rbb: mv(el('g', {}, g), 'rv'), lbb: mv(el('g', {}, g), 'lv') };
+  // The moderator band: a strap of muscle that carries the right bundle branch
+  // across the cavity to the free wall. Drawn so the bundle is not left hanging.
+  const MOD_BAND = WIRES.rbb[1].d;
+  el('path', { d: MOD_BAND, class: 'hv-band edge' }, wireHost.rbb);
+  el('path', { d: MOD_BAND, class: 'hv-band' }, wireHost.rbb);
   const wires = {};
   for (const [wid, geo] of Object.entries(WIRE_GEO)) {
     const host = wid === 'pathL' ? acc.left : wid === 'pathR' ? acc.right : wireHost[wid];

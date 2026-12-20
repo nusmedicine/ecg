@@ -197,6 +197,8 @@
 .hv-tube.ven { stroke: #dde2ec; }
 .hv-tube-edge.ven { stroke: #95a1b7; }
 .ecg-svg text.hv-vlabel { fill: #8a94a6; font-size: 10px; font-weight: 600; }
+.hv-band { fill: none; stroke: var(--h-rest); stroke-width: 9; stroke-linecap: butt; }
+.hv-band.edge { stroke: var(--h-edge); stroke-width: 11; }
 .hv-w { fill: none; stroke: var(--h-wire); stroke-linecap: round; stroke-linejoin: round; }
 .hv-w.node { stroke-width: 5; }
 .hv-w.bundle { stroke-width: 2.4; }
