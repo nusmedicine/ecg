@@ -158,12 +158,23 @@ The gradual change from V1 to V6 in step 2 is called **R wave progression**.
 It is a direct consequence of the cameras walking round the chest while the
 arrow stays put.
 
-<!-- BEGIN experimental 3D torso figure (js/torso3d.js) -->
-## The same thing in three dimensions
+## The same arrow inside a body
 
-The two circles above are two flat views of one three-dimensional arrow. The
-figure below puts the arrow, the heart and all twelve cameras in one torso that
-you can turn.
+The two circles are two flat slices through one body, and the arrow is one
+object that exists in three dimensions. The figure below puts the slices back
+together.
+
+The torso is see-through, with the heart at its centre. The six limb-lead
+cameras sit on the upright ring, which is the frontal circle. The six chest-lead
+cameras sit on the skin around the level disc, which is the horizontal circle.
+The arrow is the same one as before, now free to point forward and backward as
+well as up, down, left and right.
+
+One camera is selected at a time. The line through the heart is that camera's
+axis, and the coloured band lying along it is the arrow's shadow. The trace
+underneath is that shadow recorded through the beat.
+
+You are facing the patient, so the patient's left is on your right.
 
 ```{=html}
 <div id="island-torso-beat"></div>
@@ -174,16 +185,23 @@ you can turn.
 ```
 
 ::: {.try-this}
-**Try this.** Drag to rotate.
+**Try this.** Use the view buttons, or drag the torso to turn it.
 
-1. Press **Front**. This is the frontal circle: the six limb leads sit on the
-   ring.
-2. Press **Above**. This is the horizontal circle: V1 to V6 wrap round the
-   front and left of the chest.
-3. Select V1, then V6, and scrub through the QRS. Watch the coloured shadow on
-   each lead's axis change sign.
+1. Press **Front**. The ring is face-on, and this is the frontal circle you
+   have already used. The disc is edge-on, so the chest leads collapse into a
+   line. From here you cannot tell whether the arrow points forward or
+   backward.
+2. Press **Above**. You are looking down from the head. Now the disc is
+   face-on and the ring has collapsed into a line. From here you cannot tell
+   up from down.
+3. Press **Left side**. Neither group of leads looks from here, so this is a
+   view the ECG never shows directly. Scrub through the QRS and watch the main
+   arrow lean down and slightly toward the back.
+4. Go back to **Above**. Choose **V1**, then **V6**, and scrub through the QRS
+   each time. The main arrow's shadow falls on the far side of the heart from
+   V1 and on the near side for V6.
+5. Turn the torso to any angle you like and press Play.
 :::
-<!-- END experimental 3D torso figure -->
 
 ## What to take away
 

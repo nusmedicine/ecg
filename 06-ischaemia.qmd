@@ -56,12 +56,19 @@ lead enlarged under the grid.
    is the only sign of this infarct on a standard ECG?
 :::
 
-<!-- BEGIN experimental 3D torso figure (js/torso3d.js) -->
-## The injury arrow in three dimensions
+## The injury arrow inside a body
 
-Front and back are hard to see in two flat circles. In the torso below, each
-camera is coloured by what it records: teal for ST elevation, red for ST
-depression.
+The two circles show front and back poorly, and front and back are what
+separate an anterior infarct from a posterior one. The torso below is the one
+from chapter 1, with the injury arrow in it.
+
+Each camera is a dot coloured by what it records during the ST segment: teal
+for elevation, red for depression, and small and grey for no change. A larger
+dot means a larger shift. The line under the torso lists the same leads in
+words.
+
+Choosing a lead under **Show a lead's view** draws that camera's axis through
+the heart, with the arrow's shadow on it.
 
 ```{=html}
 <div id="island-torso-injury"></div>
@@ -74,14 +81,21 @@ depression.
 ::: {.try-this}
 **Try this.**
 
-1. Choose **Inferior** and look from the front.
-2. Choose **Anterior**, then press **Left side**. The arrow points out of the
-   front of the chest, at V1 to V4.
-3. Choose **Posterior** and stay in the side view. The arrow now points out of
-   the back, where there are no cameras. Every chest lead on the front sees it
-   leaving.
+1. Choose **Inferior** and press **Front**. The arrow points at the feet. The
+   teal dots are at the bottom of the ring and the red ones at the top. Most of
+   the chest leads are grey, because the arrow lies across their view.
+2. Choose **Anterior** and press **Left side**. The front of the chest is on
+   your left. The arrow points out through it, at the chest leads, and they
+   turn teal.
+3. Stay in the side view and choose **Posterior**. The arrow now points out
+   through the back, where there are no cameras. The chest leads on the front
+   turn red, because all they can see is the arrow leaving.
+4. Still in the side view, drag the **Front to back** slider slowly from one
+   end to the other. Watch each chest lead go from teal through grey to red as
+   the arrow swings past right angles to it.
+5. Choose **Inner layer**. The arrow points up and to the patient's right.
+   Find the one camera it points at.
 :::
-<!-- END experimental 3D torso figure -->
 
 ## Territories
 
@@ -99,7 +113,7 @@ You do not have to memorise this table. Know where each camera sits, and the
 table can be worked out.
 
 The lists are the core leads for each territory. A real infarct, and the
-figure above, often spills into the neighbouring leads: an anterior infarct
+figures above, often spill into the neighbouring leads: an anterior infarct
 may reach V5, and a lateral one often gives some depression in V1 and V2.
 
 ### The posterior infarct
@@ -137,13 +151,13 @@ to the patient's right. The result is:
 - **ST elevation in aVR**, the one camera that looks into the cavity from the
   right shoulder
 
-This pattern does not locate a territory. Choose **inner layer** in the figure
-above to see it.
+This pattern does not locate a territory. Choose **inner layer** in either
+figure above to see it.
 
 ## How an infarct changes with time
 
 A full-thickness infarct passes through stages. Use the stage control in the
-figure to see each one.
+first figure of this chapter to see each one.
 
 | Stage | Time | What you see in the leads facing the infarct | Why |
 |---|---|---|---|
