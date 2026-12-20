@@ -140,7 +140,8 @@ Between them the two planes capture the arrow in three dimensions.
 
 ::: {.try-this}
 **Try this.** Click any trace, or any lead name on the circles, to highlight
-that camera. Scrub through the QRS.
+that camera. The highlighted lead is also shown enlarged under the grid, with a
+time scale. Scrub through the QRS.
 
 1. Compare **II** and **aVR**. They sit on nearly opposite sides of the frontal
    circle, so they are close to mirror images.

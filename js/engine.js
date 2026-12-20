@@ -235,7 +235,9 @@ export function activationAt(beat, t) {
   return out;
 }
 
-// Sample one beat. Returns { t: number[], v: [x,y,z][] }.
+// Sample one beat. Returns { t: number[], v: [x,y,z][], marks }. The marks
+// travel with the samples so a figure that is handed only samples can still
+// find the P wave, QRS and T wave (the enlarged lead uses them to zoom).
 export function sampleBeat(beat, dt = 0.002) {
   const t = [];
   const v = [];
@@ -243,7 +245,7 @@ export function sampleBeat(beat, dt = 0.002) {
     t.push(s);
     v.push(vectorAt(beat, s));
   }
-  return { t, v };
+  return { t, v, marks: beat.marks };
 }
 
 // What one camera sees.

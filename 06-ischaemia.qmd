@@ -40,7 +40,9 @@ cameras fixes the direction of the arrow, and the arrow points at the injury.
 ::: {.try-this}
 **Try this.** The purple arrow is the injury arrow. The coloured dots on the
 circles show which cameras see ST elevation and which see depression, and how
-much. The dotted trace in each lead is the normal beat.
+much. The thin grey line in each lead is the normal beat, and the shading shows
+where the trace is above it (teal) or below it (red). Click a trace to see that
+lead enlarged under the grid.
 
 1. Choose **inferior**. The arrow points toward the feet. Which three leads
    show elevation? Find aVL on the frontal circle and predict what it shows
