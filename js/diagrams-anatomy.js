@@ -570,35 +570,56 @@ export function territoriesDiagram(root) {
       if (key) tag(g, key);
       line(g, [cx, cy], pol(cx, cy, R, a));
     }
-    // A simple heart, apex down and to the patient's left.
-    const k = 0.9;
-    const T = (x, y) => `${f1(cx + k * x)},${f1(cy + k * y)}`;
+    // The heart from the front, not cut open: right border formed by the right
+    // atrium, inferior border along the diaphragm (mostly right ventricle, left
+    // ventricle toward the apex), apex down and to the patient's left, left
+    // border formed by the left ventricle with the left atrial appendage above
+    // it, and stubs of the great vessels on top. Same tints as js/heart.js.
+    const k = 0.86;
+    const X = (x) => cx + k * x;
+    const Y = (y) => cy + k * y;
+    const T = (x, y) => `${f1(X(x))},${f1(Y(y))}`;
     const outline =
-      `M${T(-40, -58)} C${T(-62, -52)} ${T(-70, -24)} ${T(-66, 4)} C${T(-63, 28)} ${T(-50, 42)} ${T(-30, 48)} ` +
-      `C${T(0, 57)} ${T(40, 66)} ${T(74, 76)} C${T(86, 79)} ${T(94, 70)} ${T(89, 58)} ` +
-      `C${T(80, 24)} ${T(66, -14)} ${T(44, -40)} C${T(30, -56)} ${T(10, -66)} ${T(-12, -66)} ` +
-      `C${T(-24, -66)} ${T(-32, -62)} ${T(-40, -58)} Z`;
+      `M${T(-34, -58)} C${T(-56, -58)} ${T(-70, -34)} ${T(-69, -6)} C${T(-68, 20)} ${T(-58, 40)} ${T(-40, 48)} ` + // right atrium
+      `C${T(-8, 57)} ${T(34, 64)} ${T(68, 70)} ` + // under-surface, on the diaphragm
+      `C${T(82, 73)} ${T(94, 66)} ${T(91, 52)} ` + // apex
+      `C${T(87, 26)} ${T(76, 2)} ${T(62, -16)} ` + // left ventricle
+      `C${T(70, -24)} ${T(66, -40)} ${T(52, -40)} ` + // left atrial appendage
+      `C${T(44, -40)} ${T(38, -48)} ${T(30, -54)} C${T(14, -62)} ${T(-14, -62)} ${T(-34, -58)} Z`;
     // Diaphragm under it.
     const dia =
-      `M${T(-160, 48)} C${T(-110, 44)} ${T(-60, 47)} ${T(-30, 54)} C${T(0, 63)} ${T(40, 72)} ${T(74, 82)} ` +
-      `C${T(96, 88)} ${T(116, 85)} ${T(132, 80)}`;
+      `M${T(-160, 52)} C${T(-110, 48)} ${T(-70, 50)} ${T(-40, 54)} C${T(-8, 62)} ${T(34, 70)} ${T(68, 76)} ` +
+      `C${T(92, 81)} ${T(116, 80)} ${T(136, 74)}`;
     el('path', { d: dia, class: 'dga-diaphragm' }, svg);
     text(svg, cx - 116, cy + 64, 'diaphragm', 'dga-small-label', 'middle');
+    // Great vessels, drawn first so the heart covers their roots.
+    const tube = (d, kind, w) => {
+      el('path', { d, class: `dga-tube-edge ${kind}`, 'stroke-width': w + 2.5 }, svg);
+      el('path', { d, class: `dga-tube ${kind}`, 'stroke-width': w }, svg);
+    };
+    tube(`M${T(-47, -100)} L${T(-47, -50)}`, 'ven', 14); // superior vena cava
+    tube(`M${T(-8, -50)} C${T(-12, -84)} ${T(-2, -102)} ${T(20, -102)} C${T(38, -102)} ${T(46, -90)} ${T(46, -72)} L${T(46, -52)}`, 'art', 15); // aorta
+    tube(`M${T(14, -52)} C${T(16, -62)} ${T(22, -70)} ${T(34, -72)}`, 'ven', 13); // pulmonary trunk
+    text(svg, X(-47), Y(-100) - 5, 'vena cava', 'dga-vessel', 'middle');
+    text(svg, X(20), Y(-102) - 9, 'aorta', 'dga-vessel', 'middle');
     const defs = el('defs', {}, svg);
     el('path', { d: outline }, el('clipPath', { id }, defs));
     el('path', { d: outline, class: 'dga-muscle' }, svg);
     const clip = el('g', { 'clip-path': `url(#${id})` }, svg);
-    // Wall bands, clipped to the outline so only their inner half shows.
-    tag(
-      el('path', { d: `M${T(-66, 30)} C${T(-50, 46)} ${T(0, 57)} ${T(40, 66)} C${T(60, 71)} ${T(80, 79)} ${T(92, 72)}`, class: 'dga-band inferior' }, clip),
-      'inferior',
-    );
-    tag(el('path', { d: `M${T(90, 62)} C${T(80, 24)} ${T(66, -14)} ${T(44, -40)} C${T(34, -52)} ${T(22, -60)} ${T(10, -66)}`, class: 'dga-band lateral' }, clip), 'lateral');
-    // Groove between the ventricles, front surface.
-    el('path', { d: `M${T(6, -64)} C${T(14, -20)} ${T(34, 34)} ${T(66, 72)}`, class: 'dga-groove' }, clip);
+    // Walls, clipped to the outline so only their inner half shows. Inferior:
+    // the under-surface that rests on the diaphragm. Lateral: the left
+    // ventricle's free wall on the left border, from below the left atrial
+    // appendage down toward the apex (the apex itself is left out).
+    tag(el('path', { d: `M${T(-34, 50)} C${T(-8, 57)} ${T(34, 64)} ${T(68, 70)} C${T(76, 72)} ${T(84, 71)} ${T(88, 66)}`, class: 'dga-band inferior' }, clip), 'inferior');
+    tag(el('path', { d: `M${T(90, 40)} C${T(87, 24)} ${T(77, 4)} ${T(63, -15)}`, class: 'dga-band lateral' }, clip), 'lateral');
+    // Grooves on the front surface: right atrium | right ventricle, and right | left ventricle.
+    el('path', { d: `M${T(-30, -58)} C${T(-46, -30)} ${T(-48, 14)} ${T(-40, 49)}`, class: 'dga-groove' }, clip);
+    el('path', { d: `M${T(24, -56)} C${T(30, -16)} ${T(46, 34)} ${T(62, 69)}`, class: 'dga-groove' }, clip);
     el('path', { d: outline, class: 'dga-edge' }, svg);
-    text(svg, cx - 22, cy - 2, ['right', 'ventricle'], 'dga-chamber', 'middle', true);
-    text(svg, cx + 44, cy + 10, ['left', 'ventricle'], 'dga-chamber', 'middle', true);
+    text(svg, X(-6), Y(6), ['right', 'ventricle'], 'dga-chamber', 'middle', true);
+    text(svg, X(62), Y(34), ['left', 'ventricle'], 'dga-chamber', 'middle', true);
+    line(svg, [cx - 76, cy + 6], [X(-58), Y(8)], 'dga-leader');
+    text(svg, cx - 92, cy + 2, ['right', 'atrium'], 'dga-small-label', 'middle', true);
 
     for (const [name, a] of Object.entries(FRONTAL_LEADS)) {
       const key = territoryOf(name);
@@ -614,13 +635,13 @@ export function territoriesDiagram(root) {
       text(g, x, y, lines, 'dga-wall-name', anchor);
       line(g, to[0], to[1], 'dga-leader');
     };
-    lab('inferior', ['Inferior wall,', 'on the diaphragm'], [8, cy + 86], 'start', [
-      [96, cy + 80],
-      [cx - 28, cy + 46],
+    lab('inferior', ['Inferior wall: the', 'under-surface, on', 'the diaphragm'], [6, cy + 84], 'start', [
+      [92, cy + 78],
+      [X(10), Y(58)],
     ]);
     lab('lateral', ['Lateral wall'], [W - 4, cy + 84], 'end', [
       [W - 30, cy + 72],
-      [cx + 76, cy + 24],
+      [X(84), Y(16)],
     ]);
     frontalOrientation(svg, W, H, { head: [cx, cy - R - 8] });
     note(box, 'II, III and aVF look up at the inferior wall from below; I and aVL look at the lateral wall from the left.');
@@ -647,10 +668,21 @@ export function territoriesDiagram(root) {
 // u > 0 side (s = 0) through the apex (s = 0.5) to the base on the other side
 // (s = 1); f runs through the wall from the inner surface (0) to the outer (1).
 // ---------------------------------------------------------------------------
-// The base of the ventricle opens toward the shoulder that aVR looks from:
-// the inner-layer arrow of chapter 6 (INJURY_PRESETS.inner) points out of it.
-const BASE_DIR = INJURY_PRESETS.inner.frontal; // −150°
-const APEX_DIR = BASE_DIR + 180; // +30°: down and to the patient's left
+// A realistic long axis: the apex points down and to the patient's left at
+// about +52°, so the open base faces up and to the patient's right (−128°),
+// toward the right shoulder that aVR looks from (aVR itself is at −150°).
+export const APEX_DIR = 52;
+
+// Where along the wall (s, 0 to 0.5 on the u > 0 side) the outward normal is
+// nearest to a given frontal angle.
+function wallFacing(angle, apex = APEX_DIR) {
+  const cup = cupGeometry(0, 0, apex);
+  let best = 0;
+  for (let s = 0; s <= 0.5; s += 0.005) {
+    if (Math.abs(cup.normal(s) - angle) < Math.abs(cup.normal(best) - angle)) best = s;
+  }
+  return best;
+}
 
 export function cupGeometry(cx, cy, apex = APEX_DIR, { A = 48, B = 112, a = 28, b = 90, base = 16 } = {}) {
   const ca = Math.cos(rad(apex));
@@ -722,8 +754,10 @@ const CUP_MID = 48;
 // 4. Chapter 6, "Injury limited to the inner layer".
 // ---------------------------------------------------------------------------
 export const INNER_ARROWS_AT = [0.08, 0.22, 0.36, 0.5, 0.64, 0.78, 0.92];
-// The full-thickness example: the side wall facing III (the inferior side).
-export const FULL_SEGMENT = [0.0, 0.22];
+// The full-thickness example: the stretch of the lower (inferior) wall whose
+// outward direction is nearest to lead III.
+const S_III = wallFacing(FRONTAL_LEADS.III);
+export const FULL_SEGMENT = [S_III - 0.11, S_III + 0.11].map((x) => Math.round(x * 1000) / 1000);
 
 export function innerLayerDiagram(root) {
   const { panels, finish } = figure(
@@ -762,7 +796,7 @@ export function innerLayerDiagram(root) {
     arrowLine(svg, start, pol(start[0], start[1], 62, dir), 'inj dga-inj-arrow', 11).setAttribute('data-angle', f1(dir));
     text(svg, ...pol(start[0], start[1], 46, dir - 62), ['injury', 'arrow'], 'dga-inj-label', 'middle', true);
     cam(svg, 'III', { finding: 'ST elevation', tone: 'elev', at: 'right', dy: 6 });
-    cam(svg, 'aVL', { finding: 'ST depression', tone: 'dep', at: 'below', dx: 6 });
+    cam(svg, 'aVL', { finding: 'ST depression', tone: 'dep', at: 'below', dx: -8 });
     text(svg, 6, 15, "← patient's right", 'dga-side', 'start');
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
     text(svg, ...cup.P(0, -cup.base - 14), 'base', 'dga-small-label', 'middle');
@@ -775,7 +809,7 @@ export function innerLayerDiagram(root) {
     const { box, svg, cup } = make(
       '(b) Inner layer, all round',
       'Left ventricle with the inner layer of the whole wall injured. Small injury arrows in each part of the wall point inward, toward the cavity. ' +
-        "The sideways parts cancel and the sum points out of the open base, up and to the patient's right, toward aVR, which sees ST elevation. " +
+        "The sideways parts cancel and the sum points out of the open base, up and to the patient's right, toward the right shoulder where aVR looks from; aVR sees ST elevation. " +
         'Leads I and II, outside the wall, see ST depression.',
     );
     const shade = drawCup(svg, cup);
@@ -799,7 +833,7 @@ export function innerLayerDiagram(root) {
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
     note(
       box,
-      "The arrows on the two sides cancel; the rest add up and point out of the open base, up and to the patient's right, at aVR. Cameras outside the wall see ST depression.",
+      "The arrows on the two sides cancel; the rest add up and point out of the open base, up and to the patient's right: toward the right shoulder, where aVR looks from. Cameras outside the wall see ST depression.",
     );
   }
   finish();
@@ -812,7 +846,7 @@ export function innerLayerDiagram(root) {
 // each drawn straight across the wall, so a pair cancels exactly. The cup is
 // open at the base, so an arrow at the apex would have nothing facing it;
 // the chapter's argument is about opposite walls.
-export const DEP_ARROWS_AT = [0.06, 0.17, 0.28, 0.72, 0.83, 0.94];
+export const DEP_ARROWS_AT = [0.14, 0.24, 0.34, 0.66, 0.76, 0.86];
 
 // Depolarisation arrow across a side wall at s, from inside to outside.
 function acrossWall(parent, cup, s, cls, len = 18) {
@@ -822,8 +856,9 @@ function acrossWall(parent, cup, s, cls, len = 18) {
   arrowLine(parent, [x - dx / 2, y - dy / 2], [x + dx / 2, y + dy / 2], cls, 7);
   return [dx, dy];
 }
-// Dead patch on the side wall that faces III (the inferior side).
-export const DEAD_SEGMENT = [0.02, 0.43];
+// Dead patch on the lower (inferior) wall, centred where it faces III and
+// covering every arrow on that side.
+export const DEAD_SEGMENT = [0.1, 0.44];
 
 // Lead III for the inset traces: an old inferior infarct from the simulator,
 // and the normal beat.
@@ -903,8 +938,9 @@ export function qWaveDiagram(root) {
     const arrows = DEP_ARROWS_AT.map((s) => acrossWall(svg, cup, s, 'vec dga-dep-arrow'));
     const [sx, sy] = sumOf(arrows);
     svg.setAttribute('data-net', f1(Math.hypot(sx, sy))); // zero: the pairs cancel
-    const c = cup.P(0, 46);
-    text(svg, c[0], c[1], 'largely cancel', 'dga-net-label', 'middle', true);
+    // Outside the open base, where there is room for the words.
+    const c = cup.P(0, -cup.base - 22);
+    text(svg, c[0] - 12, c[1], 'largely cancel', 'dga-net-label', 'middle', true);
     const pos = camIII(svg);
     insetTrace(svg, [pos[0] + 22, pos[1] - 10], { t: tr.t, v: tr.normal, marks: NORMAL_BEAT.marks, label: 'III, normal' });
     text(svg, 6, 15, "← patient's right", 'dga-side', 'start');

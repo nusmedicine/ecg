@@ -135,7 +135,7 @@
 @media (prefers-reduced-motion: reduce) { .dga-terr [data-terr] { transition: none; } }
 
 /* Injury and depolarisation arrows */
-.dga-injured.full { fill: var(--inj); fill-opacity: 0.32; }
+.dga-injured.full { fill: var(--inj); fill-opacity: 0.62; stroke: var(--inj); stroke-width: 1.2; stroke-linejoin: round; }
 .dga-injured.inner { fill: var(--inj); fill-opacity: 0.3; }
 .dga-small-arrow line { stroke-width: 2.2; }
 .dga-sum-arrow line { stroke-width: 4.5; }
@@ -172,3 +172,11 @@
   .dga-quick .dga-big .ecg-svg text.dga-pair { font-size: 14px; }
   .dga-zones .ecg-svg text.dga-zone-label { font-size: 13.5px; }
 }
+
+/* Great vessels on the frontal heart (same tints as js/heart.js tubes) */
+.dga-tube, .dga-tube-edge { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.dga-tube.art { stroke: #f2d8d4; }
+.dga-tube-edge.art { stroke: #c4948e; }
+.dga-tube.ven { stroke: #dde2ec; }
+.dga-tube-edge.ven { stroke: #95a1b7; }
+.dga .ecg-svg text.dga-vessel { font-size: 9.5px; fill: #8a94a6; font-weight: 600; }
