@@ -28,9 +28,13 @@ The normal sequence is:
 
 ## Step through it
 
-In the figure below the heart picture shows which part is active. The two
-circles show the arrow that results, and the twelve traces show what each
-camera records.
+In the figure below the heart picture shows the wave of activation moving
+through the muscle. Muscle is amber where it is depolarising, pale amber once
+it has depolarised, and blue where it is repolarising. The two circles show the
+arrow that results, and the twelve traces show what each camera records.
+
+The atria repolarise too. Their blue wave passes during the QRS, which hides it
+on the trace.
 
 ```{=html}
 <div id="island-normal"></div>
@@ -42,7 +46,7 @@ camera records.
 
 ::: {.try-this}
 **Try this.** Click each step button in turn and read the text under it. For
-each step, look at three things in this order: which part of the heart is lit,
+each step, look at three things in this order: where the wave is in the heart,
 which way the arrow points, and which leads go up or down as a result.
 
 Then press Play and watch the whole beat without stopping.
