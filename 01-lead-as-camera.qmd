@@ -1,0 +1,180 @@
+# The lead as a camera
+
+This chapter has one idea in it. Everything else in the book is built on it,
+so it is worth going slowly.
+
+## The heart makes an arrow
+
+When heart muscle depolarises, the electrical wave spreads through it in some
+direction. At any instant you can add up all the activity in the heart and
+summarise it as a single **arrow**:
+
+- its **direction** is the overall direction the wave is travelling
+- its **length** is how much muscle is active at that moment
+
+When nothing is changing electrically, there is no arrow. That happens when the
+heart is at rest, and also when the whole of the ventricles is depolarised and
+waiting.
+
+## A camera sees only one thing
+
+A lead is a camera placed at a fixed position around the heart. It can't see
+the whole arrow. It records one number: **how much of the arrow points toward
+it**.
+
+- Arrow pointing straight at the camera: the pen moves up as far as it can.
+- Arrow pointing away from the camera: the pen moves down.
+- Arrow pointing sideways across the camera's view: the pen doesn't move.
+
+Geometrically, the camera sees the arrow's *shadow* on the camera's own axis.
+
+```{=html}
+<div id="island-projection"></div>
+<script type="module">
+  import { projectionIsland } from './js/ch1.js';
+  projectionIsland(document.getElementById('island-projection'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Drag the blue camera (**+**) around the circle. You can also drag
+the tip of the orange arrow.
+
+1. Put the camera directly in line with the arrow. How much does it see?
+2. Move the camera slowly away from the arrow. Watch the shadow shrink.
+3. Find the two camera positions where the pen doesn't move at all. What angle
+   are they at, relative to the arrow?
+4. Keep going past that point. What happens to the deflection?
+:::
+
+What you should have found:
+
+| Angle between arrow and camera | What the camera records |
+|---|---|
+| 0° | full upward deflection |
+| 60° | half of it, still upward |
+| 90° | nothing |
+| more than 90° | downward, growing to full size at 180° |
+
+Nothing about the arrow changed while you moved the camera. One arrow gave an
+upward deflection, a flat line and a downward deflection, depending only on
+where you watched from.
+
+::: {.callout-note}
+## Why this matters later
+
+This is the whole explanation for ST elevation and "reciprocal" ST depression
+in an infarct. Injured muscle produces an arrow that points toward the injury.
+Cameras facing the injury record elevation, cameras at right angles record
+nothing, and cameras on the far side record depression. It is one arrow, seen
+from different places. Chapter 6 works through it.
+:::
+
+## The arrow moves
+
+During a heartbeat the arrow is not fixed. It appears, swings round, grows,
+shrinks and vanishes several times, as different parts of the heart activate
+in turn. A camera keeps recording the shadow the whole time, and the record of
+that shadow against time is the ECG trace.
+
+The figure below shows the arrow during one normal beat, seen from the front,
+slowed down about eight times. The faint orange outline is the path traced by
+the arrow's tip.
+
+```{=html}
+<div id="island-moving"></div>
+<script type="module">
+  import { movingArrowIsland } from './js/ch1.js';
+  movingArrowIsland(document.getElementById('island-moving'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Press Play, or drag the slider to move through the beat by hand.
+
+1. With the camera at **II**, scrub slowly through the QRS. The big arrow
+   points down and to the patient's left, almost straight at the camera, so the
+   trace is tall and upright.
+2. Click **aVR**. The beat is the same but the camera is now behind the arrow,
+   so everything is upside down. A mostly negative aVR is normal.
+3. Drag the camera until the QRS is as small as you can make it, with roughly
+   equal parts above and below the line. Note where the camera is. The main
+   arrow must be at right angles to that position.
+:::
+
+Step 3 is how the heart's **axis** is worked out from a real ECG: find the lead
+where the QRS is smallest and most evenly split, and the main arrow lies at
+90° to it. Chapter 3 covers this properly.
+
+::: {.callout-tip collapse="true"}
+## A detail: why is the T wave upright?
+
+Repolarisation is the electrical opposite of depolarisation, so you might
+expect the T wave to point the opposite way to the QRS. It doesn't, because
+the ventricles repolarise in roughly the reverse order to the order they
+depolarised in. Two reversals cancel, and the T arrow ends up pointing in
+about the same direction as the QRS arrow.
+:::
+
+## Twelve cameras in two planes
+
+One camera can't tell you the direction of the arrow. A standard ECG uses
+twelve, arranged in two planes:
+
+- **Six limb leads** (I, II, III, aVR, aVL, aVF) sit in the **frontal plane**,
+  like a clock face laid on the front of the chest. They see up, down, left and
+  right, but are blind to front and back.
+- **Six chest leads** (V1 to V6) sit in the **horizontal plane**, wrapping from
+  the front of the chest round to the left side. They see front, back, left and
+  right, but are blind to up and down.
+
+Between them the two planes capture the arrow in three dimensions.
+
+```{=html}
+<div id="island-twelve"></div>
+<script type="module">
+  import { twelveLeadIsland } from './js/ch1.js';
+  twelveLeadIsland(document.getElementById('island-twelve'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Click any trace, or any lead name on the circles, to highlight
+that camera. Scrub through the QRS.
+
+1. Compare **II** and **aVR**. They sit on nearly opposite sides of the frontal
+   circle, so they are close to mirror images.
+2. Look at the chest leads from **V1** to **V6**. In the horizontal plane the
+   main QRS arrow points to the patient's left and slightly backward. The arrow
+   points away from V1, which records a deep downward wave. It points toward
+   V6, which records a tall upward wave. The leads between them change over gradually.
+3. Find the very start of the QRS (about 230 ms). The first small arrow points
+   to the patient's right and forward. Which leads see it as a small upward
+   blip, and which as a small downward one?
+:::
+
+The gradual change from V1 to V6 in step 2 is called **R wave progression**.
+It is a direct consequence of the cameras walking round the chest while the
+arrow stays put.
+
+## What to take away
+
+- At each instant the heart's electrical activity is one arrow.
+- A lead records how much of that arrow points toward it: toward is up, away is
+  down, sideways is nothing.
+- A trace is that measurement repeated through time.
+- Twelve leads are twelve viewpoints on the same arrow. Whenever two leads
+  disagree, the explanation is where the cameras are.
+
+::: {.callout-note collapse="true"}
+## What this model leaves out
+
+- The heart is not a single arrow at a point. Chest leads sit close to the
+  heart and are more sensitive to the muscle directly beneath them than the
+  model suggests.
+- The arrow lengths in the figures are compressed so that the small P and T
+  arrows are visible beside the QRS. Their directions are accurate to the
+  model.
+- The chest leads are drawn in one flat plane. In reality they sit at slightly
+  different heights.
+:::

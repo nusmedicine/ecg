@@ -1,0 +1,38 @@
+# Preface {.unnumbered}
+
+Reading an ECG can look like magic when an expert does it. It isn't. Almost
+everything on the page follows from one idea:
+
+> **A lead is a camera. Its trace shows how much of the heart's electrical
+> arrow is pointing toward it at each instant.**
+
+This book builds everything on that sentence. Every chapter uses the same small
+heart simulator: an activation sequence produces a moving arrow, the arrow is
+projected onto twelve cameras, and the twelve traces appear. Each new topic is
+the same simulator with one thing changed.
+
+## How to use it
+
+Each chapter has interactive figures. Don't just look at them. Each one comes
+with a short list of things to try, and the point of the chapter is what you
+see when you try them.
+
+## The chapters
+
+1. **The lead as a camera.** One arrow, one camera, then twelve.
+2. **The normal beat, frame by frame.** Where the arrow comes from.
+3. **Axis.** Working out the arrow's direction from the limb leads.
+4. **Rhythm.** Where did the beat start?
+5. **Conduction.** Bundle branch blocks and pre-excitation.
+6. **Ischaemia and infarction.** The injury arrow.
+7. **The systematic read.** A checklist, with practice cases.
+
+Read them in order. Each one uses the chapters before it.
+
+## A note on the simulator
+
+The simulator treats the heart's electrical activity as a single arrow at the
+centre of the chest. This is a simplification, and real ECGs are messier. It is
+used here because it is the simplest model that explains why the traces look
+the way they do. The practice cases in the last chapter also come from the
+simulator, so they are cleaner than real recordings.

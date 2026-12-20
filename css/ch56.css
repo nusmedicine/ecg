@@ -1,0 +1,20 @@
+/* Chapters 5 and 6: conduction and the injury arrow. */
+
+/* Slider value shown beside the slider */
+.ch56-out { min-width: 5.5em; font-variant-numeric: tabular-nums; font-size: 0.85rem; color: #334155; }
+
+/* Live numbers (QRS duration, PR interval) inside the controls row */
+.ch56-stat { font-size: 0.9rem; font-variant-numeric: tabular-nums; align-self: center; }
+.ecg-controls > p.ch56-stat { flex: 1 1 100%; margin: 0; min-height: 0; }
+
+/* Injury explorer */
+.ch56-findings { min-height: 4em; }
+.ch56-note { color: #64748b; font-size: 0.85em; }
+.inj.ch56-faded { opacity: 0.3; }
+.ecg-choice .btn:disabled { opacity: 0.45; }
+
+/* Practice */
+.ch56-quiz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.ch56-score { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #334155; }
+.ch56-quiz-host .ecg-quiz { margin: 0.75rem 0 0; }
+.ecg-row[hidden] { display: none; }

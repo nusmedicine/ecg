@@ -1,0 +1,142 @@
+# The systematic read
+
+An expert glances at an ECG and names the diagnosis. That looks like
+intuition, and it is tempting to conclude that you either have it or you
+don't.
+
+What the expert is doing is running a fixed checklist very fast. They have run
+it so many times that they no longer notice the steps. You can run the same
+checklist slowly. Each step is something you have already done in this book.
+With repetition it speeds up without any extra effort.
+
+The rule that matters most is: **do every step, in order, every time.** Most
+missed findings come from jumping to the abnormality that catches the eye and
+stopping there.
+
+## The seven steps
+
+| Step | Question | Where it was covered |
+|---|---|---|
+| **1. Rate** | How fast are the ventricles beating? | Below |
+| **2. Rhythm** | Where do the beats start? | Chapter 4 |
+| **3. Axis** | Which way does the QRS arrow point in the frontal plane? | Chapter 3 |
+| **4. PR interval** | How long does the signal take to reach the ventricles? | Chapters 2 and 5 |
+| **5. QRS width and shape** | Were the ventricles activated through the wiring? | Chapters 2 and 5 |
+| **6. ST segment and T wave** | Is there an injury arrow? Are there Q waves? | Chapter 6 |
+| **7. Synthesis** | What single explanation fits all of the above? | Below |
+
+The order has a reason. Each step tells you whether you can trust the next.
+
+- The rhythm tells you whether a PR interval exists to be measured.
+- The QRS width tells you whether the ventricles were activated normally. If
+  they were not, the ST segment will be abnormal for that reason alone, and
+  step 6 has to be read differently.
+
+### Step 1: rate
+
+On standard paper a large square is 200 ms. Count the large squares between
+two neighbouring R waves and divide 300 by that number.
+
+| Large squares between R waves | Rate per minute |
+|---|---|
+| 1 | 300 |
+| 2 | 150 |
+| 3 | 100 |
+| 4 | 75 |
+| 5 | 60 |
+| 6 | 50 |
+
+Between 60 and 100 is normal. If the rhythm is irregular, count the QRS
+complexes in six seconds and multiply by ten.
+
+In the figures in this book, the vertical grid lines are one large square
+apart.
+
+### Step 2: rhythm
+
+Ask the three questions from chapter 4.
+
+1. Are there P waves, and are they upright in lead II?
+2. Is there one P before every QRS, with a constant PR interval?
+3. Is the QRS narrow or wide?
+
+### Step 3: axis
+
+Look at leads I and aVF. If lead I is positive and aVF is negative, look at
+lead II.
+
+### Step 4: PR interval
+
+Measure from the start of the P wave to the start of the QRS. Normal is three
+to five small squares, 120 to 200 ms.
+
+- **Short**: think of pre-excitation, or of a beat starting in the AV junction.
+- **Long**: conduction through the AV node is delayed.
+- **Varying or absent**: go back to step 2.
+
+### Step 5: QRS width and shape
+
+Under three small squares, 120 ms, is narrow.
+
+If the QRS is wide, ask which part of it is abnormal.
+
+- Slurred **start** with a short PR: pre-excitation.
+- Abnormal **end**, with a P in front: bundle branch block. Look at V1 to see
+  which side.
+- Wide throughout with **no P in front**: the beat started in the ventricle.
+
+Then look for pathological Q waves, and note which leads have them.
+
+### Step 6: ST segment and T wave
+
+Compare the ST segment with the baseline in every lead. List the leads with
+elevation and the leads with depression. Then ask whether one arrow explains
+both lists, and which way it points.
+
+If the QRS was wide in step 5, expect ST and T changes opposite to the QRS and
+do not read them as ischaemia.
+
+### Step 7: synthesis
+
+State your findings in one or two sentences, in the order you found them. Then
+look for the one explanation that accounts for all of them. For example:
+
+> Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST elevation in
+> II, III and aVF with ST depression in aVL. This is an acute inferior infarct.
+
+If one finding does not fit the explanation, do not ignore it. Go back to the
+step it came from.
+
+## Practise
+
+Each case below is a twelve-lead ECG with a rhythm strip of lead II underneath.
+Work through the steps in order. You have to commit to an answer at each step
+before you see whether it was right.
+
+```{=html}
+<div id="island-trainer"></div>
+<script type="module">
+  import { caseTrainerIsland } from './js/ch7.js';
+  caseTrainerIsland(document.getElementById('island-trainer'));
+</script>
+```
+
+::: {.callout-note}
+## About these cases
+
+The cases are produced by the same simulator used in the rest of the book.
+They are clean and each one shows a single abnormality, which makes them good
+for learning the sequence. Real ECGs have noise, a wandering baseline, more
+than one abnormality at once and normal variation between people. The method
+is the same.
+:::
+
+## What to take away
+
+- Reading an ECG is a checklist: rate, rhythm, axis, PR, QRS, ST and T,
+  synthesis.
+- Do every step, in the same order, every time.
+- Each step is a question about where the arrow points, or where and how the
+  beat travelled.
+- Speed comes from repetition. The checklist does not change as you get
+  faster.

@@ -1,0 +1,143 @@
+# Rhythm: where did the beat start?
+
+Working out a rhythm means answering one question: **where did this beat
+start, and how did it get to the ventricles?**
+
+There are only four places a beat can start: the sinus node, somewhere else in
+the atria, the AV junction, or the ventricles. Each one leaves a different
+signature, and the signature follows from the two chapters you have already
+read.
+
+## Three questions
+
+The starting point of a beat determines three things you can see on the strip.
+
+**1. Is there a P wave, and which way does it point in lead II?**
+
+The P wave is the atrial arrow. If the atria are activated from the top down,
+as they are from the sinus node, the arrow points toward lead II and the P is
+upright. If they are activated from the bottom up, the arrow points away from
+lead II and the P is inverted. If the atria are fibrillating there is no
+organised arrow and no P wave at all.
+
+**2. How is the P related to the QRS?**
+
+If the beat started in the atria, the P comes first and the QRS follows after
+a fixed delay, the PR interval. If it started in the AV junction, the impulse
+travels up and down at the same time, so the P lands just before, inside, or
+just after the QRS. If it started in the ventricles, the P waves and QRS
+complexes may have nothing to do with each other.
+
+**3. Is the QRS narrow or wide?**
+
+A narrow QRS means the ventricles were activated through the bundle branches.
+The impulse must therefore have entered from above, through the AV node. So a
+narrow QRS means the beat started in the atria or the junction. A wide QRS
+means the impulse spread through ventricular muscle. Either it started in the
+ventricles, or it came from above and found part of the wiring blocked, which
+is covered in chapter 5.
+
+| Origin | P wave in lead II | P and QRS | QRS |
+|---|---|---|---|
+| **Sinus node** | Upright | P before every QRS, constant PR | Narrow |
+| **Elsewhere in the atria** | Different shape, sometimes inverted | P before every QRS, PR at least 120 ms | Narrow |
+| **Atria, fibrillating** | None, wobbling baseline | No relationship, QRS completely irregular | Narrow |
+| **AV junction** | Inverted, or hidden | P just before (PR under 120 ms), inside, or after the QRS | Narrow |
+| **Ventricles** | Absent, or unrelated | No fixed relationship | Wide |
+
+## The ladder diagram
+
+A ladder diagram makes the route of each impulse explicit. It has three rows:
+the atria at the top, the AV junction in the middle, and the ventricles at the
+bottom. Time runs from left to right. A dot marks where an impulse starts, and
+a line shows where it travels. A line that slopes takes time to cross that
+row. A line that ends in a bar has been blocked.
+
+A normal sinus beat starts with a dot in the top row, slopes down through the
+middle row as it is delayed in the AV node, and continues into the bottom row.
+
+```{=html}
+<div id="island-rhythm"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Pick each rhythm in turn. For each one, look at the heart picture
+to see where the beat starts, then at the ladder diagram to see the route, and
+only then at the strip. Answer the three questions yourself before reading the
+answers in the figure.
+
+1. Compare **sinus rhythm** with **low atrial rhythm**. Only the P wave
+   changes. Why does it flip?
+2. Compare the two **junctional** rhythms. The only difference is whether the
+   impulse reaches the atria at the same time as the ventricles or slightly
+   later.
+3. In **sinus rhythm with one ventricular beat**, find the sinus P wave that
+   was not conducted. Why couldn't it get through?
+4. In **complete heart block**, follow the P waves along the strip with a
+   finger. They keep perfect time. Then follow the QRS complexes. They also
+   keep perfect time, at a different rate.
+:::
+
+## Early beats and pauses
+
+An early beat is read the same way as a rhythm, but for that beat alone.
+
+- An **early atrial beat** has an early P of a different shape, followed by a
+  narrow QRS. The early impulse also reaches the sinus node and resets it, so
+  the next sinus beat comes one normal cycle after the early beat.
+- An **early ventricular beat** is wide and has no P in front of it. It does
+  not usually reach the sinus node, so the sinus P waves continue on schedule.
+  The P that falls just after the early beat finds the ventricles still
+  recovering and is not conducted. The next one is. The result is a long gap
+  after the early beat, called a compensatory pause.
+
+## Escape rhythms
+
+Every part of the conducting system can act as a pacemaker, and each has a
+built-in rate that gets slower further down.
+
+| Pacemaker | Usual rate per minute |
+|---|---|
+| Sinus node | 60 to 100 |
+| AV junction | 40 to 60 |
+| Ventricles | 20 to 40 |
+
+Normally the sinus node is fastest and suppresses the others. If it fails, or
+if its impulses are blocked, the next pacemaker down takes over. This is an
+escape rhythm, and it is protective. A slow, regular, narrow rhythm with no P
+wave in front of the QRS is a junctional escape. A slow, regular, wide rhythm
+is a ventricular escape.
+
+## Practise
+
+```{=html}
+<div id="island-rhythm-quiz"></div>
+<script type="module">
+  import { rhythmQuizIsland } from './js/ch4.js';
+  rhythmQuizIsland(document.getElementById('island-rhythm-quiz'));
+</script>
+```
+
+Go through the three questions on every strip before you answer, even when the
+answer seems obvious. The habit is the point of the exercise.
+
+## What to take away
+
+- Ask where the beat started.
+- Look at the P wave, then at how the P relates to the QRS, then at the width
+  of the QRS.
+- A narrow QRS came from above the ventricles.
+- If you can't work out a rhythm, draw the ladder diagram.
+
+::: {.callout-note collapse="true"}
+## What this chapter leaves out
+
+Atrial flutter, the re-entrant supraventricular tachycardias, the degrees of
+AV block short of complete block, and the problem of telling ventricular
+tachycardia from a supraventricular rhythm with a blocked bundle branch. They
+all use the same three questions.
+:::

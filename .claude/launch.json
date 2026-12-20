@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ecg-book",
+      "runtimeExecutable": "quarto",
+      "runtimeArgs": ["preview", "--port", "4321", "--no-browser"],
+      "port": 4321
+    },
+    {
+      "name": "ecg-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4322",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:\\Users\\Admin\\AppData\\Local\\Temp\\claude\\s\\904271019671\\scratchpad\\ecg-build\\_book"
+      ],
+      "port": 4322
+    }
+  ]
+}

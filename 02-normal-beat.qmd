@@ -1,0 +1,105 @@
+# The normal beat, frame by frame
+
+Chapter 1 showed that a trace is the heart's arrow seen from one camera. This
+chapter explains where the arrow comes from. Once you know the order in which
+the heart activates, you can predict the shape of every wave in every lead
+without memorising any of them.
+
+## The wiring
+
+The heart has two kinds of tissue that matter here:
+
+- **Ordinary muscle** conducts slowly, cell to cell. It has bulk, so when it
+  depolarises it makes a large arrow.
+- **Conducting tissue** (the bundle of His, the bundle branches and their fine
+  endings) conducts fast and has almost no bulk. It makes no visible arrow of
+  its own. Its job is to deliver the signal to all of the ventricular muscle at
+  nearly the same moment.
+
+The normal sequence is:
+
+1. The **SA node**, high in the right atrium, fires.
+2. The wave spreads through **atrial muscle**.
+3. It reaches the **AV node**, the only electrical connection between atria and
+   ventricles, and is held there briefly.
+4. It runs down the **bundle of His** and the **left and right bundle
+   branches**.
+5. **Ventricular muscle** depolarises, then repolarises.
+
+## Step through it
+
+In the figure below the heart picture shows which part is active. The two
+circles show the arrow that results, and the twelve traces show what each
+camera records.
+
+```{=html}
+<div id="island-normal"></div>
+<script type="module">
+  import { normalBeatIsland } from './js/ch2.js';
+  normalBeatIsland(document.getElementById('island-normal'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Click each step button in turn and read the text under it. For
+each step, look at three things in this order: which part of the heart is lit,
+which way the arrow points, and which leads go up or down as a result.
+
+Then press Play and watch the whole beat without stopping.
+:::
+
+## What each wave is
+
+| Wave | What is happening | Where the arrow points | What you see |
+|---|---|---|---|
+| **P** | Atria depolarise, right then left | Down and to the patient's left | Small upright P in II, inverted in aVR |
+| **PR segment** | Signal held in the AV node | No arrow | Flat line |
+| **Start of QRS** | Septum depolarises from left to right | To the patient's right and forward, briefly | Small r in V1, small q in I, aVL, V5 and V6 |
+| **Main QRS** | Both ventricles depolarise, dominated by the thick left ventricle | Left, down and slightly backward | Tall R in II, V5, V6. Deep S in V1, V2 |
+| **End of QRS** | The last parts of the ventricles, near the base | Up and backward, briefly | Small s in I, II, V5, V6 |
+| **ST segment** | All ventricular muscle is depolarised | No arrow | Flat line, level with the baseline |
+| **T** | Ventricles repolarise | Roughly the same direction as the main QRS | Upright T wherever the QRS is upright |
+
+Three points from this table come up again and again.
+
+**The septal q wave is normal.** The small downward deflection that starts the
+QRS in the left-sided leads is the septum depolarising away from them. It is
+narrow and shallow. A pathological Q wave, which is covered in chapter 6, is
+wider and deeper and has a different cause.
+
+**The QRS is narrow because of the wiring.** The bundle branches deliver the
+signal to both ventricles almost at once, so all the muscle is depolarised
+within about 100 ms. If the signal has to travel through muscle instead, it
+takes longer and the QRS widens. This single fact explains bundle branch
+blocks, ventricular beats and pre-excitation, which are covered in chapters 4
+and 5.
+
+**The ST segment is flat because nothing is different.** During the ST segment
+every ventricular cell is at the same voltage. An arrow needs a difference
+between one region and another. If one region is injured and sits at a
+different voltage from its neighbours, an arrow appears where there should be
+none. That is ST elevation or depression, and it is covered in chapter 6.
+
+## The intervals
+
+The times between these events are measured on the trace.
+
+| Interval | Measured from | Normal | What it tells you |
+|---|---|---|---|
+| **PR interval** | Start of P to start of QRS | 120 to 200 ms | How long the signal took to get from atria to ventricles |
+| **QRS duration** | Start to end of QRS | Under 120 ms | Whether the ventricles were activated through the wiring |
+| **QT interval** | Start of QRS to end of T | Depends on heart rate | How long the ventricles took to depolarise and recover |
+
+On standard ECG paper one small square is 40 ms and one large square is 200 ms.
+So a normal PR interval is three to five small squares, and a normal QRS is
+less than three.
+
+## What to take away
+
+- The order of activation is fixed: SA node, atria, AV node, bundles, septum,
+  main ventricular mass, base.
+- Each wave is the arrow from one stage of that sequence.
+- The two flat segments, PR and ST, are flat for different reasons. In the PR
+  segment almost nothing is active. In the ST segment everything is active
+  equally.
+- A narrow QRS means the ventricles were activated through the normal wiring.

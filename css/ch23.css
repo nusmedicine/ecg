@@ -1,0 +1,24 @@
+/* Chapters 2 and 3. Chapter 2 uses only the shared explorer styles. */
+
+/* Chapter 3: axis compass */
+.ecg-compass { max-width: 380px; }
+.axis-zone { stroke: none; }
+.axis-zone.normal { fill: #dcfce7; }
+.axis-zone.left { fill: #fef3c7; }
+.axis-zone.right { fill: #dbeafe; }
+.axis-zone.extreme { fill: #fee2e2; }
+.rim-line { fill: none; stroke: var(--faint); stroke-width: 1.5; }
+.ecg-svg text.zone-label {
+  font-size: 11px; font-weight: 600; fill: #475569;
+  paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; stroke-linejoin: round;
+  pointer-events: none;
+}
+.ecg-svg text.deg-label { font-size: 10px; fill: #64748b; pointer-events: none; }
+.ecg-compass .axis12 line { stroke: #94a3b8; stroke-width: 1.2; }
+.ecg-compass .axis12 line.neg-half { stroke-dasharray: 3 4; opacity: 0.6; }
+.ecg-compass .axis12.hl line { stroke: var(--lead); stroke-width: 2.5; }
+.ecg-compass .axis12.hl line.neg-half { stroke-width: 1.5; opacity: 0.8; }
+.axis-arrow line { stroke-width: 5; }
+.ecg-svg text.mystery-mark { font-size: 30px; font-weight: 700; fill: var(--vec); }
+.axis-readout { min-height: 5.5em; }
+.ecg-axis .axis-quiz .ecg-quiz { margin: 0.5rem 0 0; }

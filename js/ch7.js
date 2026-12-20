@@ -1,0 +1,664 @@
+// Chapter 7 island: practice cases for the seven-step systematic read.
+//
+// Every number quoted in the explanations below was measured from the
+// simulator (rate from the mean R-R interval, axis from frontalAxis, PR and
+// QRS from the beat marks, ST levels and Q waves from the lead traces), not
+// assumed. If the engine's waveforms change, re-measure before editing text.
+
+import { RHYTHMS, buildStrip, leadDir, traceFor } from './engine.js';
+import { h, leadGrid, makeTrace } from './widgets.js';
+import { INJURY_PRESETS, injuryVector } from './ch6.js';
+
+const DURATION = 6; // rhythm strip, seconds
+const WINDOW = 3; // twelve-lead, seconds
+
+// ---------------------------------------------------------------------------
+// The seven steps. Options are [value, button label, short label for the log].
+// ---------------------------------------------------------------------------
+export const STEPS = [
+  {
+    name: 'Rate',
+    short: 'Rate',
+    look:
+      'Count the large squares between two neighbouring R waves and divide 300 by that number. ' +
+      'If the rhythm is irregular, count the QRS complexes on the 6-second strip and multiply by ten.',
+    question: 'What is the ventricular rate?',
+    options: [
+      ['slow', 'Slow (under 60)', 'Slow'],
+      ['normal', 'Normal (60 to 100)', 'Normal'],
+      ['fast', 'Fast (over 100)', 'Fast'],
+    ],
+  },
+  {
+    name: 'Rhythm',
+    short: 'Rhythm',
+    look:
+      'Are there P waves, upright in II? Is there one P before every QRS, with a constant PR interval? ' +
+      'Is the QRS narrow or wide?',
+    question: 'Where do the beats start?',
+    options: [
+      ['sinus', 'Sinus node', 'Sinus node'],
+      ['af', 'Atria, fibrillating', 'Atria, fibrillating'],
+      ['junction', 'AV junction', 'AV junction'],
+      ['ventricle', 'Ventricles', 'Ventricles'],
+      ['chb', 'Atria and ventricles independently (complete heart block)', 'Atria and ventricles independently'],
+    ],
+  },
+  {
+    name: 'Axis',
+    short: 'Axis',
+    look: 'Look at leads I and aVF. If lead I is positive and aVF is negative, look at lead II.',
+    question: 'Which zone is the QRS axis in?',
+    options: [
+      ['normal', 'Normal', 'Normal'],
+      ['left', 'Left', 'Left axis deviation'],
+      ['right', 'Right', 'Right axis deviation'],
+      ['extreme', 'Extreme', 'Extreme axis deviation'],
+    ],
+  },
+  {
+    name: 'PR interval',
+    short: 'PR',
+    look:
+      'Measure from the start of the P wave to the start of the QRS. Normal is 120 to 200 ms: ' +
+      'three to five small squares, or from just over half a large square to one large square.',
+    question: 'How long is the PR interval?',
+    options: [
+      ['short', 'Short (under 120 ms)', 'Short'],
+      ['normal', 'Normal (120 to 200 ms)', 'Normal'],
+      ['none', 'Varying or absent', 'Varying or absent'],
+    ],
+  },
+  {
+    name: 'QRS width and shape',
+    short: 'QRS',
+    look:
+      'Under 120 ms (three small squares) is narrow. If it is wide, ask which part is abnormal: ' +
+      'the start, the end, or all of it. Then look for pathological Q waves.',
+    question: 'Width and shape?',
+    options: [
+      ['normal', 'Narrow and normal', 'Narrow and normal'],
+      ['q', 'Narrow with pathological Q waves', 'Narrow with pathological Q waves'],
+      ['rbbb', 'Wide: right bundle branch block', 'Right bundle branch block'],
+      ['lbbb', 'Wide: left bundle branch block', 'Left bundle branch block'],
+      ['delta', 'Wide with delta wave', 'Wide with delta wave'],
+      ['vent', 'Wide: ventricular origin', 'Wide, ventricular origin'],
+    ],
+  },
+  {
+    name: 'ST segment and T wave',
+    short: 'ST and T',
+    look:
+      'Compare the ST segment with the baseline in every lead. List the leads with elevation and the ' +
+      'leads with depression. If the QRS was wide, expect changes opposite to the QRS.',
+    question: 'What does the ST segment show?',
+    options: [
+      ['level', 'Level', 'Level'],
+      ['inferior', 'Elevation inferior (II, III, aVF)', 'Inferior elevation'],
+      ['anterior', 'Elevation anterior (V1 to V4)', 'Anterior elevation'],
+      ['lateral', 'Elevation lateral (I, aVL, V5, V6)', 'Lateral elevation'],
+      ['inner', 'Widespread depression, elevation in aVR', 'Widespread depression, aVR elevated'],
+      ['secondary', 'Changes secondary to the wide QRS', 'Secondary to the wide QRS'],
+    ],
+  },
+  {
+    name: 'Synthesis',
+    short: 'Synthesis',
+    look:
+      'State the findings in one or two sentences, in the order you found them. ' +
+      'Then look for the one explanation that accounts for all of them.',
+  },
+];
+const QUESTIONS = STEPS.length - 1;
+
+// ---------------------------------------------------------------------------
+// Explanations shared by several cases.
+// ---------------------------------------------------------------------------
+// The same injury arrows as the chapter 6 figures, so the book is consistent.
+const injury = (key, stage = 'acute') => {
+  const p = INJURY_PRESETS[key];
+  return { v: injuryVector(p.frontal, p.tilt, p.mag), stage };
+};
+
+const RATE_70 =
+  'The R waves are a little over four large squares apart (0.86 s). 300 ÷ 4.3 is about 70 a minute: normal.';
+const SINUS =
+  'Every QRS has an upright P wave in II in front of it, the same distance away each time, and the QRS is narrow. ' +
+  'The beats start in the sinus node.';
+const SINUS_WIDE =
+  'Every QRS has an upright P wave in II in front of it, the same distance away each time. The QRS is wide, but a P ' +
+  'before every one shows the impulse came from above: this is still sinus rhythm.';
+const AXIS_50 =
+  'The QRS is mainly upright in both lead I and aVF, so the arrow points into the lower left quadrant. ' +
+  'Normal axis, about +50°.';
+const PR_160 =
+  'From the start of the P wave to the start of the QRS is 160 ms: four small squares, a little under one large square. Normal.';
+const QRS_NORMAL =
+  'The QRS lasts about 90 ms, under half a large square: narrow. The small q waves in I, aVL, V5 and V6 are normal ' +
+  'septal q waves, less than a small square wide and less than 0.1 mV deep.';
+const QRS_ACUTE =
+  'The QRS lasts about 90 ms, under half a large square: narrow, with no pathological Q waves. ' +
+  'In the first hours of an infarct the muscle is injured but not yet dead, so Q waves have not formed.';
+const VENT = {
+  axis:
+    'Lead I is upright and aVF is downward, so look at lead II: it is downward too, a deep QS. The arrow points up ' +
+    'and to the left, beyond −30°. Left axis deviation, about −74°.',
+  qrs:
+    'The QRS lasts about 160 ms, nearly a large square: wide. It is abnormal from start to finish and there is no ' +
+    'P wave in front of it. The beat started in the ventricles.',
+};
+
+// ---------------------------------------------------------------------------
+// The cases. answers: [rate, rhythm, axis, pr, qrs, st]. brief: a few words
+// for the running list. also: extra answers accepted for a borderline step.
+// ---------------------------------------------------------------------------
+export const CASES = [
+  {
+    rhythm: 'sinus',
+    vopts: {},
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'level'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', ''],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      QRS_NORMAL,
+      'The ST segment sits on the baseline in all twelve leads. The T waves follow the QRS: upright where the QRS is ' +
+        'upright, inverted in aVR.',
+    ],
+    report: 'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. No ST segment or T wave changes. This is a normal ECG.',
+    diagnosis: 'Normal ECG',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { injury: injury('inferior') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'inferior'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', 'up in II, III, aVF; down in aVL, aVR'],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      QRS_ACUTE,
+      'ST elevation in II (0.22 mV), III (0.27) and aVF (0.29), the three cameras looking up from the feet. ST ' +
+        'depression in aVL (0.19) and aVR (0.10) is the reciprocal view. One injury arrow pointing toward the feet ' +
+        'explains both lists.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST elevation in II, III and aVF with ST ' +
+      'depression in aVL and aVR. This is an acute inferior infarct.',
+    diagnosis: 'Acute inferior infarct',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { injury: injury('anterior') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'anterior'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', 'up in V1 to V4; slightly down in II, III, aVF'],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      QRS_ACUTE,
+      'ST elevation in V1 (0.25 mV), V2 (0.27), V3 (0.23) and V4 (0.20); V5 only just reaches 0.1. II, III and aVF ' +
+        'show slight reciprocal depression (about 0.08 mV). I and V6 are level. The injury arrow points forward: ' +
+        'anterior.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST elevation in V1 to V4 with slight ST ' +
+      'depression in II, III and aVF. This is an acute anterior infarct.',
+    diagnosis: 'Acute anterior infarct',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { injury: injury('lateral') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'lateral'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', 'up in I, aVL, V5, V6; down in III, aVF, aVR, V1, V2'],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      QRS_ACUTE,
+      'ST elevation in I (0.22 mV), aVL (0.25), V5 (0.15) and V6 (0.22); V3 and V4 are level. ST depression in III ' +
+        '(0.22), aVF (0.12) and aVR (0.13) is the reciprocal view. V1 (0.22) and V2 (0.16) are depressed too, ' +
+        "because the arrow also tilts toward the back. The injury arrow points to the patient's left: lateral.",
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST elevation in I, aVL, V5 and V6 with ST ' +
+      'depression in III, aVF, aVR, V1 and V2. This is an acute lateral infarct.',
+    diagnosis: 'Acute lateral infarct',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { qrs: 'lbbb' },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'lbbb', 'secondary'],
+    brief: ['about 70 a minute', '', 'about +30°', '160 ms', '150 ms', 'ST up in V1, V2; ST and T opposite to the QRS'],
+    notes: [
+      RATE_70,
+      SINUS_WIDE,
+      'The QRS is upright in lead I and in aVF, so the axis is normal, about +30°. A bundle branch block does not ' +
+        'have to move the axis.',
+      PR_160,
+      'The QRS lasts about 150 ms, three-quarters of a large square: wide. A P comes before each one, so look at V1: ' +
+        'the QRS is a deep, wide S with almost no r in front of it. I and V6 show a broad R with no septal q. Left bundle ' +
+        'branch block.',
+      'The QRS is wide, so read this step differently. The ST segment and T wave point opposite to the QRS. In V1 ' +
+        'and V2, where the QRS is deep, the ST is raised (about 0.1 mV) and the T is upright. In I and V6, where the ' +
+        'QRS is tall, the ST dips slightly (about 0.06 mV), and the T is inverted in I, aVL, V5 and V6. These are ' +
+        'secondary changes, not ischaemia.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR. Wide QRS (150 ms) with a deep S in V1 and a broad R ' +
+      'without a q in I and V6. ST segments and T waves opposite to the QRS, with ST elevation in V1 and V2. ' +
+      'This is left bundle branch block.',
+    diagnosis: 'Left bundle branch block',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { qrs: 'rbbb' },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'rbbb', 'secondary'],
+    brief: ['about 70 a minute', '', 'about +70°', '160 ms', '140 ms', 'T inverted in V1, V2'],
+    notes: [
+      RATE_70,
+      SINUS_WIDE,
+      'Lead I is upright overall in spite of its wide S wave, and aVF is upright. Normal axis, about +70°.',
+      PR_160,
+      'The QRS lasts about 140 ms: wide. A P comes before each one and the start of the QRS is normal, so look at ' +
+        'V1: it ends upright, rSR′. I and V6 end in a wide, slurred S wave. Right bundle branch block.',
+      'The QRS is wide, so read this step differently. The T waves in V1 and V2 are inverted, opposite to the late ' +
+        'upright R′. These are secondary changes, not ischaemia. The ST segment itself is level.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR. Wide QRS (140 ms) with rSR′ in V1 and a wide S in I and ' +
+      'V6, and inverted T waves in V1 and V2. This is right bundle branch block.',
+    diagnosis: 'Right bundle branch block',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { wpw: { degree: 0.9, side: 'left' } },
+    answers: ['normal', 'sinus', 'right', 'short', 'delta', 'level'],
+    // The axis is +91.5°, on the normal/right boundary: accept either.
+    // Step 6: the ST is level, but the QRS is wide, so "secondary" is a fair answer too.
+    also: { 2: ['normal'], 5: ['secondary'] },
+    brief: ['about 70 a minute', '', '+91.5°, borderline', 'about 100 ms', 'about 150 ms', 'ST level; T inverted in V1'],
+    notes: [
+      RATE_70,
+      'Every QRS has an upright P wave in II in front of it, the same distance away each time. The beats start in ' +
+        'the sinus node. The P is unusually close to the QRS, but that is a question for step 4.',
+      'Lead I is almost exactly evenly split, as much of its QRS below the line as above, and aVF is clearly upright. ' +
+        'So the arrow is at right angles to lead I and points down: about +90°. The simulator puts it at +91.5°, on ' +
+        'the border between normal and right axis deviation. This one is borderline, so both answers are accepted.',
+      'From the start of the P wave to the start of the QRS is only about 100 ms, half a large square: short. The ' +
+        'ventricles start early, through a pathway with no delay.',
+      'The QRS lasts about 150 ms: wide. The abnormal part is the start, a slow, slurred upstroke: the delta wave. ' +
+        'It is upright in V1 and downward in I and aVL, where it looks like a Q wave. With a short PR, this is ' +
+        'pre-excitation.',
+      'Both answers are accepted here. The ST segment sits on the baseline in every lead (within 0.05 mV), so ' +
+        '"Level" is a fair reading. But the QRS is wide, so step 6 expects secondary changes, and the T wave in V1 is ' +
+        'turned over (−0.19 mV) as one. Either way, nothing here points to ischaemia, and the downward delta wave in ' +
+        'aVL is not a Q wave: the short PR gives it away.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, axis about +90°, short PR (about 100 ms). Wide QRS (about 150 ms) with a ' +
+      'slurred start, upright in V1 and downward in I and aVL. ST segments level. This is pre-excitation through a ' +
+      'left-sided accessory pathway.',
+    diagnosis: 'Wolff-Parkinson-White pattern: pre-excitation through a left-sided pathway',
+  },
+  {
+    rhythm: 'af',
+    vopts: {},
+    answers: ['fast', 'af', 'normal', 'none', 'normal', 'level'],
+    brief: ['about 110 a minute, irregular', '', 'about +50°', 'no P waves', '90 ms', ''],
+    notes: [
+      'The gaps between R waves vary from two to three and a half large squares, so the 300 rule will not work. ' +
+        'Count the QRS complexes on the 6-second strip: 11. Times ten is about 110 a minute: fast.',
+      'There are no P waves. The baseline wobbles finely instead, best seen in II, aVF and V1, and the QRS complexes ' +
+        'come at completely irregular intervals. The atria are fibrillating.',
+      AXIS_50,
+      'There are no P waves, so there is no PR interval to measure.',
+      'The QRS lasts about 90 ms, under half a large square: narrow and normal. The beats came down through the AV ' +
+        'node and the bundle branches.',
+      'The ST segment is level in every lead. The wobble of the fibrillating atria runs through it, up to about ' +
+        '0.1 mV either way, but it stays centred on the baseline.',
+    ],
+    report:
+      'Atrial fibrillation with an irregular ventricular rate of about 110 a minute, normal axis, narrow QRS. ' +
+      'No ST segment changes. This is atrial fibrillation with a fast ventricular rate.',
+    diagnosis: 'Atrial fibrillation with a fast ventricular rate',
+  },
+  {
+    rhythm: 'juncAfter',
+    vopts: {},
+    answers: ['slow', 'junction', 'normal', 'none', 'normal', 'level'],
+    brief: ['about 50 a minute', '', 'about +50°', 'P after the QRS', '90 ms', ''],
+    notes: [
+      'The R waves are almost six large squares apart (1.15 s). 300 ÷ 5.75 is about 52 a minute: slow.',
+      'There is no P wave in front of the QRS. Instead an inverted P sits just after each QRS in II, III and aVF. ' +
+        'The rhythm is regular, slow and narrow. The beats start in the AV junction.',
+      AXIS_50,
+      'The P wave comes after the QRS, so there is no PR interval at all. That fits a beat that starts in the AV ' +
+        'junction and reaches the ventricles before the atria.',
+      'The QRS lasts about 90 ms, under half a large square: narrow and normal. The impulse came down the bundle ' +
+        'branches.',
+      'The ST segment is level. The small downward bump just after each QRS in II, III and aVF is the inverted P ' +
+        'wave, not ST depression: it is the shape of a P wave and sits at exactly the same point after every beat.',
+    ],
+    report:
+      'Regular rhythm at about 50 a minute with an inverted P wave just after each QRS, normal axis, narrow QRS. ' +
+      'No ST segment changes. This is a junctional rhythm.',
+    diagnosis: 'Junctional rhythm',
+  },
+  {
+    rhythm: 'chb',
+    vopts: {},
+    answers: ['slow', 'chb', 'left', 'none', 'vent', 'secondary'],
+    brief: ['about 40 a minute', '', 'about −74°', 'varies', '160 ms', 'T opposite to the QRS'],
+    notes: [
+      'The R waves are nearly eight large squares apart (1.55 s). 300 ÷ 7.75 is about 39 a minute: slow. Count the ' +
+        'QRS complexes, not the P waves: the P waves come faster.',
+      'The P waves are upright and keep perfect time, about every four large squares (77 a minute). The wide QRS ' +
+        'complexes keep their own, slower time. The two are unrelated: the atria and ventricles are beating ' +
+        'independently.',
+      VENT.axis,
+      'The distance from a P wave to the next QRS is different every time, from about a third of a second to over ' +
+        'a second. The PR interval varies: no P wave is being conducted.',
+      VENT.qrs,
+      'The QRS is wide and started in the ventricles, so read this step differently. The T waves point opposite to ' +
+        'the QRS: upright in II, III, aVF and V1 to V3, where the QRS is deep, and inverted in I and aVL, where it is ' +
+        'upright. These are secondary changes, not ischaemia.',
+    ],
+    report:
+      'Ventricular rate about 40 a minute, with P waves at about 77 a minute that bear no relation to the QRS. Wide ' +
+      'QRS (160 ms), axis about −74°, T waves opposite to the QRS. This is complete heart block with a ventricular ' +
+      'escape rhythm.',
+    diagnosis: 'Complete heart block with a ventricular escape rhythm',
+  },
+  {
+    rhythm: 'vt',
+    vopts: {},
+    answers: ['fast', 'ventricle', 'left', 'none', 'vent', 'secondary'],
+    brief: ['about 170 a minute', '', 'about −74°', 'no P in front', '160 ms', ''],
+    notes: [
+      'The R waves are less than two large squares apart (1.8 squares, 0.36 s). 300 ÷ 1.8 is about 167, roughly 170 ' +
+        'a minute: fast. Counting agrees: 16 complexes on the 6-second strip, about 160 a minute.',
+      'There is no P wave in front of the QRS complexes, which are wide, fast and regular. Any P waves are lost ' +
+        'among them. A wide, fast rhythm with no P in front started in the ventricles.',
+      VENT.axis,
+      'There is no P wave in front of the QRS complexes, so the PR interval is absent.',
+      VENT.qrs,
+      'The QRS is wide and started in the ventricles, so the ST segment and T wave are abnormal for that reason ' +
+        'alone and cannot be read for ischaemia. At this rate each T wave runs into the next QRS.',
+    ],
+    report:
+      'Regular wide-complex rhythm at about 170 a minute with no P waves in front of the QRS. QRS 160 ms, axis about ' +
+      '−74°. This is ventricular tachycardia.',
+    diagnosis: 'Ventricular tachycardia',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { injury: injury('inferior', 'old') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'q', 'level'],
+    brief: ['about 70 a minute', '', 'about 0°', '160 ms', 'about 100 ms, Q in II, III, aVF', ''],
+    notes: [
+      RATE_70,
+      SINUS,
+      'Lead I is upright. aVF is almost evenly split, a deep Q wave followed by an R wave of similar size. If you ' +
+        'call aVF negative, lead II is still upright, so either way the axis is normal, about 0°. The Q waves have ' +
+        'pulled the arrow up, away from the feet.',
+      PR_160,
+      'The QRS is narrow, about 100 ms. II, III and aVF start with Q waves more than a small square wide (about ' +
+        '50 ms) and 0.5 to 0.6 mV deep, at least half the height of the R wave after them. These are pathological ' +
+        'Q waves: dead inferior muscle.',
+      'The ST segment is level in every lead: there is no injury arrow any more. The T waves in III and aVF are flat, ' +
+        'a leftover of the infarct.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR. Narrow QRS with pathological Q waves in II, III and aVF. ' +
+      'ST segments level. This is an old inferior infarct.',
+    diagnosis: 'Old inferior infarct',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { injury: injury('inner') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'inner'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', 'down in most leads; up in aVR'],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      'The QRS lasts about 90 ms, under half a large square: narrow, with no pathological Q waves.',
+      'ST depression in I (0.17 mV), II (0.17) and V3 to V6 (0.15 to 0.19), smaller in aVL and aVF (0.10), with ST ' +
+        'elevation in aVR (0.20). No territory fits. The arrow points up and to the right, toward the cavity, as it ' +
+        'does when the inner layer is injured around much of the ventricle.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST depression in I, II, aVL, aVF and V3 to V6, ' +
+      'with ST elevation in aVR. This is inner-layer injury around much of the ventricle.',
+    diagnosis: 'Widespread inner-layer ischaemia (as in left main or several-vessel disease)',
+  },
+];
+
+// ---------------------------------------------------------------------------
+
+const label = (step, v, i = 1) => STEPS[step].options.find(([k]) => k === v)?.[i] ?? v;
+
+function shuffled(n, notFirst) {
+  const a = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  // Do not show the same case twice in a row across a reshuffle.
+  if (n > 1 && a[0] === notFirst) [a[0], a[1]] = [a[1], a[0]];
+  return a;
+}
+
+function stripFor(c) {
+  const { events, fwaves } = RHYTHMS[c.rhythm].make(DURATION);
+  return buildStrip(events, DURATION, { fwaves: !!fwaves, vopts: c.vopts });
+}
+
+export function caseTrainerIsland(root) {
+  root.classList.add('ecg-island', 'ecg-trainer');
+
+  // Header: case number, step progress, session score, next case.
+  const head = h('div', { className: 'trainer-head' }, root);
+  const caseLabel = h('p', { className: 'trainer-case' }, head);
+  caseLabel.setAttribute('tabindex', '-1');
+  const progress = h('ol', { className: 'trainer-progress' }, head);
+  progress.setAttribute('aria-label', 'Steps for this case');
+  const progItems = STEPS.map((s, i) => {
+    const li = h('li', {}, progress);
+    h('span', { className: 'trainer-num', textContent: String(i + 1) }, li);
+    h('span', { className: 'trainer-name', textContent: ` ${s.short}` }, li);
+    const sr = h('span', { className: 'trainer-sr' }, li);
+    return { li, sr };
+  });
+  const tally = h('p', { className: 'trainer-tally' }, head);
+  const nextCaseTop = h('button', { type: 'button', className: 'btn btn-sm btn-outline-primary', textContent: 'Next case' }, head);
+
+  // The ECG: twelve leads (first 3 s) and a 6 s lead II strip, from one simulation.
+  const ecg = h('div', { className: 'trainer-ecg' }, root);
+  ecg.setAttribute('role', 'group');
+  ecg.setAttribute('aria-label', 'Twelve-lead ECG and lead II rhythm strip');
+  const grid = leadGrid(ecg, { cols: 4, w: 220, h: 110, tmax: WINDOW, fixed: true });
+  for (const [name, t] of Object.entries(grid.traces)) {
+    t.svg.setAttribute('role', 'img');
+    t.svg.setAttribute('aria-label', `Lead ${name}, first ${WINDOW} seconds`);
+  }
+  const stripBox = h('div', { className: 'trainer-strip' }, ecg);
+  const strip = makeTrace(stripBox, { w: 900, h: 130, tmax: DURATION, fixed: true, label: 'II rhythm strip' });
+  strip.svg.setAttribute('role', 'img');
+  strip.svg.setAttribute('aria-label', `Lead II rhythm strip, ${DURATION} seconds`);
+  h(
+    'p',
+    {
+      className: 'trainer-key',
+      textContent:
+        'Vertical grid lines are one large square (0.2 s) apart; horizontal lines are 0.5 mV apart. ' +
+        `The twelve leads show the first ${WINDOW} seconds, recorded at the same moment.`,
+    },
+    ecg,
+  );
+
+  // Answered steps, then the current step.
+  const log = h('ol', { className: 'trainer-log' }, root);
+  log.setAttribute('aria-label', 'Steps answered so far');
+  const panel = h('div', { className: 'ecg-quiz trainer-step' }, root);
+
+  const strips = new Map();
+  const session = { right: 0, answered: 0, cases: 0 };
+  let order = shuffled(CASES.length);
+  let pos = 0;
+  let step = 0;
+  let results = [];
+
+  const current = () => CASES[order[pos]];
+
+  function updateHeader() {
+    caseLabel.textContent = `Case ${pos + 1} of ${CASES.length}`;
+    progItems.forEach(({ li, sr }, i) => {
+      const r = results[i];
+      li.className = [i === step ? 'current' : '', r ? (r.ok ? 'ok' : 'bad') : ''].filter(Boolean).join(' ');
+      if (i === step) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+      sr.textContent = r ? (r.ok ? ', right' : ', wrong') : i === step ? ', current' : '';
+    });
+    tally.textContent = session.answered
+      ? `Session: ${session.right} of ${session.answered} steps right`
+      : 'Session: no steps answered yet';
+  }
+
+  function showCase(focus) {
+    const idx = order[pos];
+    if (!strips.has(idx)) strips.set(idx, stripFor(CASES[idx]));
+    const s = strips.get(idx);
+    const n = Math.min(s.t.length, Math.round(WINDOW / (s.t[1] - s.t[0])) + 1);
+    grid.set({ t: s.t.slice(0, n), v: s.v.slice(0, n) });
+    strip.setData(s.t, traceFor(s, leadDir('II')));
+    step = 0;
+    results = [];
+    log.replaceChildren();
+    renderStep();
+    if (focus) caseLabel.focus();
+  }
+
+  function nextCase() {
+    pos++;
+    if (pos >= order.length) {
+      order = shuffled(CASES.length, order[order.length - 1]);
+      pos = 0;
+    }
+    showCase(true);
+  }
+
+  function addLog(i) {
+    const c = current();
+    const r = results[i];
+    const li = h('li', { className: r.ok ? 'ok' : 'bad' }, log);
+    const brief = c.brief[i];
+    h('span', { className: 'trainer-log-step', textContent: `${i + 1}. ${STEPS[i].name}: ` }, li);
+    h('span', { textContent: label(i, c.answers[i], 2) + (brief ? ` (${brief})` : '') }, li);
+    const mark = h('span', { className: 'trainer-mark', textContent: r.ok ? ' ✓' : ' ✗' }, li);
+    mark.setAttribute('aria-hidden', 'true');
+    h('span', { className: 'trainer-sr', textContent: r.ok ? ' Right.' : ' Wrong.' }, li);
+    if (!r.ok || r.v !== c.answers[i]) h('span', { className: 'trainer-chose', textContent: ` (you chose ${label(i, r.v, 2)})` }, li);
+  }
+
+  function title(i) {
+    const t = h('p', { className: 'trainer-step-title', textContent: `Step ${i + 1} of ${STEPS.length}: ${STEPS[i].name}` }, panel);
+    t.setAttribute('tabindex', '-1');
+    h('p', { className: 'trainer-look', textContent: STEPS[i].look }, panel);
+    return t;
+  }
+
+  function renderStep(focus) {
+    panel.replaceChildren();
+    updateHeader();
+    const t = step < QUESTIONS ? renderQuestion() : renderSynthesis();
+    if (focus) t.focus();
+  }
+
+  function renderQuestion() {
+    const i = step;
+    const S = STEPS[i];
+    const c = current();
+    const accepted = [c.answers[i], ...((c.also && c.also[i]) || [])];
+    const t = title(i);
+    h('p', { className: 'ecg-quiz-q', textContent: S.question }, panel);
+    const row = h('div', { className: 'ecg-buttons' }, panel);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', S.question);
+    const fb = h('p', { className: 'ecg-quiz-fb' }, panel);
+    fb.setAttribute('aria-live', 'polite');
+    let done = false;
+    const buttons = S.options.map(([v, text]) => {
+      const b = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: text }, row);
+      b.onclick = () => choose(v, b);
+      return [v, b];
+    });
+
+    function choose(v, b) {
+      if (done) return;
+      done = true;
+      const ok = accepted.includes(v);
+      for (const [bv, bb] of buttons) {
+        bb.disabled = true;
+        if (accepted.includes(bv)) bb.classList.add('right');
+      }
+      if (!ok) b.classList.add('wrong');
+      b.setAttribute('aria-pressed', 'true');
+      results[i] = { v, ok };
+      session.answered++;
+      if (ok) session.right++;
+      updateHeader();
+
+      const names = accepted.map((a) => `<strong>${label(i, a)}</strong>`).join(' or ');
+      const lead = ok
+        ? accepted.length > 1
+          ? 'Accepted.'
+          : 'Correct.'
+        : `Not quite. The answer is ${names}.`;
+      fb.innerHTML = `${lead} ${c.notes[i]}`;
+
+      const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary trainer-next', textContent: 'Next step' }, panel);
+      next.onclick = () => {
+        addLog(i);
+        step++;
+        renderStep(true);
+      };
+      next.focus();
+    }
+    return t;
+  }
+
+  function renderSynthesis() {
+    const c = current();
+    session.cases++;
+    const t = title(QUESTIONS);
+    h('blockquote', { className: 'trainer-report', textContent: c.report }, panel);
+    const d = h('p', { className: 'trainer-diagnosis' }, panel);
+    h('span', { textContent: 'Diagnosis: ' }, d);
+    h('strong', { textContent: c.diagnosis }, d);
+    const right = results.filter((r) => r && r.ok).length;
+    h('p', { className: 'trainer-score', textContent: `${right} of ${QUESTIONS} steps right on this case.` }, panel);
+    h(
+      'p',
+      {
+        className: 'trainer-session',
+        textContent: `This session: ${session.right} of ${session.answered} steps right, ${session.cases} ${session.cases === 1 ? 'case' : 'cases'} finished.`,
+      },
+      panel,
+    );
+    const b = h('button', { type: 'button', className: 'btn btn-sm btn-primary trainer-next', textContent: 'Next case' }, panel);
+    b.onclick = nextCase;
+    return t;
+  }
+
+  nextCaseTop.onclick = nextCase;
+  showCase(false);
+}
+

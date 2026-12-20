@@ -1,0 +1,9 @@
+/_book/
+/.quarto/
+
+**/*.quarto_ipynb
+
+# Debris from renders interrupted by Dropbox file locking
+/site_libs/
+/*.html
+/*_files/

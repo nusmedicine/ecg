@@ -1,0 +1,70 @@
+/* Chapter 7: practice-case trainer */
+
+.ecg-trainer .trainer-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Header: case number, step progress, session score, next case */
+.trainer-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+.trainer-case { margin: 0; font-weight: 700; white-space: nowrap; }
+.trainer-case:focus { outline: none; }
+.trainer-case:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.trainer-tally { margin: 0; font-size: 0.85rem; color: #475569; }
+.trainer-head > .btn { margin-left: auto; }
+
+.trainer-progress {
+  display: flex; flex-wrap: wrap; gap: 0.25rem;
+  list-style: none; margin: 0; padding: 0; font-size: 0.78rem;
+}
+.trainer-progress li {
+  border: 1px solid var(--faint); border-radius: 999px; padding: 0.05rem 0.5rem;
+  color: #64748b; background: #fff; white-space: nowrap;
+}
+.trainer-progress .trainer-num { font-weight: 700; }
+.trainer-progress li.ok { background: #dcfce7; border-color: #15803d; color: #14532d; }
+.trainer-progress li.bad { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+.trainer-progress li.current { border-color: var(--lead); box-shadow: 0 0 0 1px var(--lead); color: var(--lead); font-weight: 600; }
+.trainer-progress li.current.ok { color: #14532d; }
+.trainer-progress li.current.bad { color: #7f1d1d; }
+
+/* The ECG */
+.trainer-ecg .ecg-grid12 { gap: 0.25rem; margin-top: 0.6rem; }
+.trainer-strip { margin-top: 0.4rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.trainer-strip .ecg-svg { min-width: 620px; }
+.trainer-key { margin: 0.35rem 0 0; font-size: 0.8rem; color: #64748b; }
+
+/* Answered steps */
+.trainer-log { list-style: none; margin: 0.75rem 0 0; padding: 0; font-size: 0.9rem; }
+.trainer-log:empty { display: none; }
+.trainer-log li { padding: 0.15rem 0; border-bottom: 1px dashed #e2e8f0; }
+.trainer-log-step { font-weight: 600; }
+.trainer-log .trainer-mark { font-weight: 700; }
+.trainer-log li.ok .trainer-mark { color: #15803d; }
+.trainer-log li.bad .trainer-mark { color: #b91c1c; }
+.trainer-chose { color: #64748b; font-size: 0.85rem; }
+
+/* Current step */
+.ecg-quiz.trainer-step { margin: 0.75rem 0 0; }
+.trainer-step-title { margin: 0 0 0.15rem; font-weight: 700; }
+.trainer-step-title:focus { outline: none; }
+.trainer-step-title:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.trainer-look { margin: 0 0 0.5rem; font-size: 0.88rem; color: #475569; }
+.trainer-step .ecg-buttons .btn { text-align: left; }
+.trainer-next { margin-top: 0.6rem; }
+.trainer-report {
+  margin: 0.25rem 0 0.6rem; padding: 0.5rem 0.75rem; font-size: 0.95rem;
+  border-left: 3px solid var(--faint); background: #fff;
+}
+.trainer-diagnosis, .trainer-score { margin: 0 0 0.25rem; }
+.trainer-session { margin: 0; font-size: 0.88rem; color: #475569; }
+
+@media (max-width: 560px) {
+  /* Numbers only, but the names stay available to screen readers. */
+  .trainer-progress .trainer-name {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+  }
+  .trainer-progress li { padding: 0.05rem 0.45rem; }
+  .trainer-head > .btn { margin-left: 0; }
+}

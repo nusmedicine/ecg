@@ -1,0 +1,35 @@
+/* Chapter 4: rhythm explorer and practice strips. */
+
+/* Rhythm picker */
+.ch4-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.88rem; margin: 0; }
+.ch4-picker > span { font-weight: 600; }
+.ch4-picker select { width: auto; max-width: 100%; }
+
+/* Heart picture beside the three questions */
+.ecg-row.ch4-top { align-items: flex-start; }
+.ch4-top .ecg-heart { flex: 0 1 280px; }
+.ch4-site-note { font-size: 0.82rem; color: #475569; margin: 0.25rem 0 0; text-align: center; }
+.ch4-questions { flex: 1 1 260px; min-width: 220px; }
+.ch4-q-title { font-weight: 600; margin: 0 0 0.4rem; }
+.ch4-q-list { padding-left: 1.4rem; margin-bottom: 0.6rem; }
+.ch4-q-list li { margin-bottom: 0.4rem; font-size: 0.92rem; }
+.ch4-q { font-weight: 600; }
+.ch4-a { display: block; }
+.ch4-q-list:not(.revealed) .ch4-a { display: none; }
+
+/* Ladder and strips: one stack, one time scale. Scrolls sideways on a phone
+   rather than shrinking the strips until they cannot be read. */
+.ch4-scroll { overflow-x: auto; margin-top: 0.75rem; }
+.ch4-strips { min-width: 600px; display: flex; flex-direction: column; gap: 0.35rem; }
+.ch4-strips .ecg-svg text.trace-label { font-size: 17px; }
+.ch4-strips .ecg-svg text.ladder-label { font-size: 15px; }
+.ch4-ladder-wrap[hidden] { display: none; }
+.ch4-scroll-hint { display: none; font-size: 0.8rem; color: #64748b; margin: 0.25rem 0 0; }
+@media (max-width: 640px) {
+  .ch4-scroll-hint { display: block; }
+}
+
+/* Practice */
+.ch4-quiz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.ch4-score { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #334155; }
+.ch4-quiz-host .ecg-quiz { margin: 0.75rem 0 0; }

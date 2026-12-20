@@ -1,0 +1,30 @@
+project:
+  type: book
+  output-dir: _book
+  resources:
+    - "js/*.js"
+
+book:
+  title: "One Arrow, Twelve Cameras"
+  subtitle: "Reading the ECG from first principles"
+  chapters:
+    - index.qmd
+    - 01-lead-as-camera.qmd
+    - 02-normal-beat.qmd
+    - 03-axis.qmd
+    - 04-rhythm.qmd
+    - 05-conduction.qmd
+    - 06-ischaemia.qmd
+    - 07-systematic-read.qmd
+
+format:
+  html:
+    theme: cosmo
+    css:
+      - styles.css
+      - css/ch23.css
+      - css/ch4.css
+      - css/ch56.css
+      - css/ch7.css
+    toc: true
+    number-sections: true
