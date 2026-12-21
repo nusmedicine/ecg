@@ -9,7 +9,9 @@
   background: radial-gradient(ellipse at 50% 45%, #ffffff 0%, #f1f5f9 100%);
   overflow: hidden;
 }
-.t3d-canvas { display: block; touch-action: pan-y; cursor: grab; }
+/* Touch: a sideways drag turns the body; a vertical swipe scrolls the page and
+   a pinch zooms the page, as they would anywhere else. */
+.t3d-canvas { display: block; touch-action: pan-y pinch-zoom; cursor: grab; -webkit-tap-highlight-color: transparent; }
 .t3d-canvas:active { cursor: grabbing; }
 
 .t3d-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -47,3 +49,12 @@
 .t3d-leads { margin-top: 0.6rem; }
 .t3d-leads .btn { min-width: 2.4rem; padding-left: 0.3rem; padding-right: 0.3rem; }
 .t3d-readout { min-height: 1.5em; }
+
+/* Buttons big enough to tap on phones and touch screens. */
+@media (max-width: 600px), (pointer: coarse) {
+  .t3d .ecg-choice .btn {
+    min-height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .t3d-leads .btn { min-width: 2.6rem; }
+}

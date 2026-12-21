@@ -19,7 +19,7 @@ import { INJURY_PRESETS, injuryVector } from './ch6.js';
 const MIN_W = 300;
 const MAX_W = 760;
 const DEFAULT_W = 700;
-const STACK_BELOW = 640; // panels stack below this width
+const STACK_BELOW = 640; // narrower than this, a strip shows a shorter stretch of time
 const FS = 12; // label size, px
 const LH = 1.22; // line height, em
 const ms = (t) => Math.round(t * 1000);
@@ -538,9 +538,11 @@ function keyRows(svg, items, x0, y0, xMax) {
 // ---------------------------------------------------------------------------
 // Panels side by side, or stacked on a narrow screen.
 // ---------------------------------------------------------------------------
-function panelGrid(W, n) {
+// The text keeps its size whatever the width (one viewBox unit is one CSS
+// pixel), so panels go side by side as soon as each is at least minPw wide.
+function panelGrid(W, n, minPw) {
   const gap = 14;
-  const cols = W >= STACK_BELOW ? n : 1;
+  const cols = (W - gap * (n - 1)) / n >= minPw ? n : 1;
   const pw = (W - gap * (cols - 1)) / cols;
   return { cols, pw, gap, xOf: (i) => (i % cols) * (pw + gap), row: (i) => Math.floor(i / cols) };
 }
@@ -580,6 +582,7 @@ const STAGES = [
   },
 ];
 const INFARCT_LEAD = 'aVF';
+const INFARCT_MIN_PW = 170; // panels side by side when each is at least this wide
 
 export function infarctStagesDiagram(root) {
   const pre = INJURY_PRESETS.inferior;
@@ -605,7 +608,7 @@ export function infarctStagesDiagram(root) {
     caption: `Lead ${INFARCT_LEAD}, which faces the inferior wall, at each stage of an inferior infarct. The thin grey line is the normal beat.`,
     after: (r) => refKey(r).classList.add('dtr-refkey'),
     draw(svg, W, ctx) {
-      const G = panelGrid(W, 3);
+      const G = panelGrid(W, 3, INFARCT_MIN_PW);
       const t0 = 0.15;
       const t1 = 0.68;
       const v0 = -1.0;
@@ -628,7 +631,9 @@ export function infarctStagesDiagram(root) {
         paper(g, { x0: ox, y0: top, w: G.pw, h: plotH, X, Y, t0, t1, v0, v1, hSmall: false });
         // The difference from normal, shaded as in the interactive figures.
         const regs = differenceRegions(s.tr.t, s.tr.v, ref.v);
-        const clip = (polys) => polys.filter((poly) => poly.some(([t]) => t >= t0 && t <= t1));
+        // Cut to the panel's time window, so no sliver runs past its edge.
+        const inside = ([t]) => t >= t0 && t <= t1;
+        const clip = (polys) => polys.map((poly) => poly.filter(inside)).filter((poly) => poly.length > 2);
         el('path', { d: regionsPath(clip(regs.above), X, Y), class: 'shade above' }, g);
         el('path', { d: regionsPath(clip(regs.below), X, Y), class: 'shade below' }, g);
         const refPts = tracePoints(ref, X, Y, t0, t1);
@@ -759,6 +764,7 @@ export function rateRulerDiagram(root) {
 // ---------------------------------------------------------------------------
 const CYCLE = 0.86; // the sinus cycle used by RHYTHMS (s)
 const ANCHOR = 0.04; // the ladder draws each atrial impulse 40 ms after it starts
+const EARLY_SIDE_BY_SIDE = 640; // rows (a) and (b) side by side from this width
 const r2 = (x) => Math.round(x * 100) / 100;
 
 function earlyRow(key) {
@@ -803,25 +809,36 @@ export function earlyBeatsDiagram(root) {
     caption: `Each calliper is one sinus cycle (${ms(CYCLE)} ms), set on the P waves at the same points as the atrial lines of the ladder.`,
     draw(svg, W, ctx) {
       const pad = 6;
-      const narrow = W < STACK_BELOW;
+      // Rows (a) and (b) side by side when each can have the short window;
+      // one under the other otherwise.
+      const gap = 16;
+      const cols = W >= EARLY_SIDE_BY_SIDE ? 2 : 1;
+      const cw = (W - gap * (cols - 1)) / cols;
+      const narrow = cw < STACK_BELOW;
       const t0 = narrow ? 0.95 : 0.12;
       const t1 = narrow ? 4.45 : 5.3;
-      const pw = W - 2 * pad;
+      const pw = cw - 2 * pad;
       const pxs = pw / (t1 - t0);
       const pxmv = Math.max(52, (0.2 * pxs) / 0.5);
-      const X = (t) => pad + (t - t0) * pxs;
       const inWin = (t) => t >= t0 + 0.02 && t <= t1 - 0.02;
-      const xA = (e) => X(e.tA + ANCHOR);
-      let y = 0;
+      let bottom = 0;
       const info = { facts, rows: [] };
 
-      for (const row of rows) {
+      for (const [ri, row] of rows.entries()) {
         const pac = row.key === 'pac';
+        const ox = cols > 1 ? ri * (cw + gap) : 0;
+        const L = ox + pad; // the row's left and right edges
+        const R = ox + cw - pad;
+        const X = (t) => L + (t - t0) * pxs;
+        const xA = (e) => X(e.tA + ANCHOR);
+        let y = cols > 1 ? 0 : bottom;
         const g = el('g', { class: `dtr-row ${row.key}` }, svg);
         // Heading.
-        text(g, pad, y + 2, pac ? '(a) Early atrial beat' : '(b) Early ventricular beat', { size: 14, bold: true, cls: 'dtr-head' });
+        text(g, L, y + 2, pac ? '(a) Early atrial beat' : '(b) Early ventricular beat', { size: 14, bold: true, cls: 'dtr-head' });
         y += 22;
-        const P = placer({ x0: pad, y0: y, x1: W - pad, y1: y + 1000 }, ctx.issues);
+        // Side by side, row (b) has no "2 cycles" lane: line its strip up with (a)'s.
+        if (cols > 1 && !pac) y += 28;
+        const P = placer({ x0: L, y0: y, x1: R, y1: y + 1000 }, ctx.issues);
         const callipers = [];
         const lanes = el('g', { class: 'dtr-lanes' }, g);
         const B = row.before;
@@ -915,15 +932,15 @@ export function earlyBeatsDiagram(root) {
         const top = y;
         const ph = (v1 - v0) * pxmv;
         const Y = (v) => top + (v1 - v) * pxmv;
-        P.bounds = { x0: pad, y0: top, x1: W - pad, y1: top + ph };
-        paper(g, { x0: pad, y0: top, w: W - 2 * pad, h: ph, X, Y, t0, t1, v0, v1, small: false });
+        P.bounds = { x0: L, y0: top, x1: R, y1: top + ph };
+        paper(g, { x0: L, y0: top, w: pw, h: ph, X, Y, t0, t1, v0, v1, small: false });
         // Guides from each calliper end down to its P wave and through the ladder.
         const guides = el('g', { class: 'dtr-guides' }, g);
         const pts = tracePoints(row.tr, X, Y, t0, t1);
         el('path', { d: pathD(pts), class: 'dtr-trace' }, g);
         P.addPoly(pts, row.key, 'trace');
-        text(g, pad + 5, top + 3, 'II', { size: 12, bold: true, cls: 'dtr-lead' });
-        P.addBox({ x0: pad + 3, y0: top + 2, x1: pad + 24, y1: top + 18 }, 'lead');
+        text(g, L + 5, top + 3, 'II', { size: 12, bold: true, cls: 'dtr-lead' });
+        P.addBox({ x0: L + 3, y0: top + 2, x1: L + 24, y1: top + 18 }, 'lead');
 
         // Labels on the strip.
         const lay = el('g', { class: 'dtr-layer' }, g);
@@ -987,15 +1004,15 @@ export function earlyBeatsDiagram(root) {
         const L1 = y + 18; // A / AV
         const L2 = y + 46; // AV / V
         const LB = y + 64;
-        el('rect', { x: pad, y: LA, width: W - 2 * pad, height: LB - LA, class: 'dtr-lad-bg' }, lad);
-        el('rect', { x: pad, y: L1, width: W - 2 * pad, height: L2 - L1, class: 'dtr-lad-av' }, lad);
-        for (const yy of [L1, L2]) el('line', { x1: pad, x2: W - pad, y1: yy, y2: yy, class: 'dtr-lad-tier' }, lad);
+        el('rect', { x: L, y: LA, width: pw, height: LB - LA, class: 'dtr-lad-bg' }, lad);
+        el('rect', { x: L, y: L1, width: pw, height: L2 - L1, class: 'dtr-lad-av' }, lad);
+        for (const yy of [L1, L2]) el('line', { x1: L, x2: R, y1: yy, y2: yy, class: 'dtr-lad-tier' }, lad);
         for (const [s, yy] of [
           ['A', LA + 2],
           ['AV', L1 + 7],
           ['V', L2 + 2],
         ]) {
-          text(lad, pad + 4, yy, s, { size: 11, bold: true, cls: 'dtr-lad-label' });
+          text(lad, L + 4, yy, s, { size: 11, bold: true, cls: 'dtr-lad-label' });
         }
         const ev = el('g', { class: 'dtr-lad-ev' }, lad);
         const seg = (x1, y1, x2, y2, cls = '') => el('line', { x1, y1, x2, y2, class: cls }, ev);
@@ -1038,9 +1055,10 @@ export function earlyBeatsDiagram(root) {
           el('line', { x1: an.x, x2: an.x, y1: yC + 7, y2: yp - 6, class: 'dtr-guide' }, guides);
         }
         y = LB + 22;
+        bottom = Math.max(bottom, y);
         info.rows.push({ key: row.key, callipers, span: { t0: B.tA, t1: A2.tA }, before: B, after: A2, early: E });
       }
-      return { height: y - 12, info };
+      return { height: bottom - 12, info };
     },
   });
 }
@@ -1078,6 +1096,7 @@ const V1_PANELS = [
   },
 ];
 const LAST = 0.06; // the "last part" of the QRS that is shaded, s
+const V1_MIN_PW = 160; // panels side by side when each is at least this wide
 
 // Where each labelled deflection is, from the trace: r is the first upward
 // peak, S the deepest point, R′ the upward peak after the S.
@@ -1104,7 +1123,7 @@ export function v1CompareDiagram(root) {
       `Left bundle branch block: a deep wide S, QRS ${panels[2].qrs} ms; the last part is downward because the late arrow points backward and left, toward the left ventricle.`,
     caption: 'Lead V1 from the simulator, all three on the same scale. Look at the last part of the QRS: the shaded stretch at the end of each block.',
     draw(svg, W, ctx) {
-      const G = panelGrid(W, 3);
+      const G = panelGrid(W, 3, V1_MIN_PW);
       const t0 = 0.18;
       const t1 = 0.46;
       const v0 = -1.0;

@@ -93,7 +93,7 @@ function mountScene(root, stage, views, opts, onReady) {
     whenNear(stage, () => {
       loadThree()
         .then((L) => {
-          scene = torsoScene(L, stage, { ...opts, onUserTurn: () => views.ctl.set(null) });
+          scene = torsoScene(L, stage, { ...opts, onViewChange: (v) => views.ctl.set(v) });
           note.remove();
           onReady(scene);
           resolve(scene);
@@ -135,38 +135,58 @@ const smin = (a, b, k) => {
   const q = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - q * q * k * 0.25;
 };
-// A smooth curve through [[y, value], ...] (cubic Hermite, Catmull-Rom slopes).
+// A smooth curve through [[y, value], ...]: a natural cubic spline, so its
+// curvature changes continuously too (no bands in the skin's shading), and
+// straight beyond the end knots.
 function curve(knots) {
   const n = knots.length;
-  const slope = (j) => {
-    const a = knots[Math.max(0, j - 1)];
-    const b = knots[Math.min(n - 1, j + 1)];
-    return (b[1] - a[1]) / (b[0] - a[0]);
-  };
+  const ys = knots.map((k) => k[0]);
+  const vs = knots.map((k) => k[1]);
+  // Second derivatives M (zero at both ends) by the tridiagonal algorithm.
+  const M = new Array(n).fill(0);
+  const c = new Array(n).fill(0);
+  const d = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const h0 = ys[i] - ys[i - 1];
+    const h1 = ys[i + 1] - ys[i];
+    const r = 6 * ((vs[i + 1] - vs[i]) / h1 - (vs[i] - vs[i - 1]) / h0);
+    const m = 2 * (h0 + h1) - h0 * c[i - 1];
+    c[i] = h1 / m;
+    d[i] = (r - h0 * d[i - 1]) / m;
+  }
+  for (let i = n - 2; i > 0; i--) M[i] = d[i] - c[i] * M[i + 1];
+  const slope = (i, j) => (vs[j] - vs[i]) / (ys[j] - ys[i]);
+  const s0 = slope(0, 1) - ((ys[1] - ys[0]) * M[1]) / 6;
+  const s1 = slope(n - 2, n - 1) + ((ys[n - 1] - ys[n - 2]) * M[n - 2]) / 6;
   return (y) => {
-    if (y <= knots[0][0]) return knots[0][1];
-    if (y >= knots[n - 1][0]) return knots[n - 1][1];
+    if (y <= ys[0]) return vs[0] + s0 * (y - ys[0]);
+    if (y >= ys[n - 1]) return vs[n - 1] + s1 * (y - ys[n - 1]);
     let i = 0;
-    while (knots[i + 1][0] < y) i++;
-    const [y0, v0] = knots[i];
-    const [y1, v1] = knots[i + 1];
-    const s = y1 - y0;
-    const t = (y - y0) / s;
-    const t2 = t * t;
-    const t3 = t2 * t;
-    return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * s * slope(i) + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * s * slope(i + 1);
+    while (ys[i + 1] < y) i++;
+    const h = ys[i + 1] - ys[i];
+    const a = ys[i + 1] - y;
+    const b = y - ys[i];
+    return (M[i] * a * a * a + M[i + 1] * b * b * b) / (6 * h) + (vs[i] / h - (M[i] * h) / 6) * a + (vs[i + 1] / h - (M[i + 1] * h) / 6) * b;
   };
 }
-// Trunk half-width, and half-depth in front and behind, by height. Widest
-// across the upper chest, narrowing to the waist; the chest is fuller than
-// the back, about 2:3 depth to width.
-const TRUNK_W = curve([[-3, 1.3], [-2.2, 1.22], [-1.2, 1.32], [0, 1.48], [0.75, 1.52], [1.25, 1.4]]);
-const TRUNK_F = curve([[-3, 0.84], [-2.2, 0.78], [-1.2, 0.85], [0, 1.0], [0.75, 0.98], [1.25, 0.76]]);
-const TRUNK_B = curve([[-3, 0.8], [-2.2, 0.74], [-1.2, 0.78], [0, 0.86], [0.75, 0.88], [1.25, 0.74]]);
+// Smooth intersection: rounds the edge where two shapes are cut by each other.
+const smax = (a, b, k) => -smin(-a, -b, k);
+
+// Trunk half-width, and half-depth in front and behind, by height. From the
+// front: widest across the upper chest, narrowing a little to the waist. From
+// the side: the chest is fullest at heart level and slopes back up to the
+// collarbones; the abdomen is almost flat; the back is gently rounded over the
+// shoulder blades with a shallow hollow at the small of the back. The knots
+// run past both cuts so the profile has no kink inside the body.
+const TRUNK_W = curve([[-3.2, 1.3], [-2.3, 1.24], [-1.2, 1.33], [0, 1.47], [0.8, 1.52], [1.4, 1.5], [2.1, 1.42]]);
+const TRUNK_F = curve([[-3.2, 0.87], [-2.2, 0.85], [-1.2, 0.87], [-0.3, 0.96], [0.35, 1.0], [0.95, 0.93], [1.5, 0.7], [2.1, 0.44]]);
+const TRUNK_B = curve([[-3.2, 0.8], [-1.9, 0.73], [-0.8, 0.78], [0.2, 0.86], [0.9, 0.88], [1.5, 0.74], [2.1, 0.5]]);
+// The top of the trunk: high beside the neck, falling to the shoulders.
+const shoulderLine = (ax) => 2.02 - 0.27 * Math.sqrt(ax * ax + 0.09);
 const CUT = { waist: -2.65, neck: 2.2, arm: -1.45 }; // clean cuts: hips, neck, just above the elbows
 const NECK = [[0, 1.4, -0.1], [0, 3, -0.05], 0.4, 0.37];
-const GIRDLE = [[0, 1.52, -0.12], [1.66, 1.17, -0.04], 0.4, 0.42]; // neck to shoulder: the trapezius slope
-const ARM = [[1.86, 1.1, -0.02], [2.08, -1.95, 0.04], 0.37, 0.29]; // upper arm, hanging slightly out from the side
+const SHOULDER = [[0.75, 1.6, -0.06], [1.78, 1.18, -0.03], 0.34, 0.39]; // collarbone to shoulder: the bulk the arm hangs from
+const ARM = [[1.86, 1.1, -0.02], [2.08, -1.95, 0.04], 0.385, 0.29]; // upper arm, hanging slightly out from the side
 
 function roundCone(px, py, pz, [a, b, ra, rb]) {
   const bx = b[0] - a[0];
@@ -176,25 +196,34 @@ function roundCone(px, py, pz, [a, b, ra, rb]) {
   const qy = py - a[1];
   const qz = pz - a[2];
   const t = clamp01((qx * bx + qy * by + qz * bz) / (bx * bx + by * by + bz * bz));
-  return Math.hypot(qx - t * bx, qy - t * by, qz - t * bz) - (ra + (rb - ra) * t);
+  const dx = qx - t * bx;
+  const dy = qy - t * by;
+  const dz = qz - t * bz;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t);
 }
 
-// Distances to the body without arms, and to the nearer arm. `row` caches
-// the trunk profile at height y.
-function bodyParts(x, y, z, row = null) {
-  const w = row ? row[0] : TRUNK_W(y);
-  const d = z > 0 ? (row ? row[1] : TRUNK_F(y)) : row ? row[2] : TRUNK_B(y);
-  const trunk = Math.max((Math.hypot(x / w, z / d) - 1) * Math.min(w, d), y - 1.2);
+const profile = (y) => [TRUNK_W(y), TRUNK_F(y), TRUNK_B(y)];
+
+// Distances to the body without arms, to the nearer arm, and to the core
+// (the body without the shoulders' overhang). `row` caches profile(y). The
+// trunk's cross-section is two half-ellipses (front and back) meeting at the
+// sides with the same tangent, so there is no seam.
+function bodyParts(x, y, z, row = profile(y)) {
+  const [w, f, b] = row;
+  const u = x / w;
+  const v = z / (z > 0 ? f : b);
+  let core = (Math.sqrt(u * u + v * v) - 1) * Math.min(w, 0.5 * (f + b));
   const ax = Math.abs(x); // left and right are mirror images
-  let body = smin(trunk, roundCone(ax, y, z, GIRDLE), 0.35);
-  body = smin(body, roundCone(x, y, z, NECK), 0.3);
+  core = smax(core, y - shoulderLine(ax), 0.6); // round over the shoulders
+  core = smin(core, roundCone(x, y, z, NECK), 0.35);
+  let body = smin(core, roundCone(ax, y, z, SHOULDER), 0.45);
   body = Math.max(body, CUT.waist - y, y - CUT.neck);
   const arm = Math.max(roundCone(ax, y, z, ARM), CUT.arm - y);
-  return [body, arm];
+  return [body, arm, core];
 }
 // The whole body. The arm joins the shoulder in a wide fillet but stays
 // separate from the chest wall lower down, leaving the armpit.
-export function bodySD(x, y, z, row = null) {
+export function bodySD(x, y, z, row) {
   const [body, arm] = bodyParts(x, y, z, row);
   return smin(body, arm, 0.03 + 0.3 * sstep(0.45, 1.1, y));
 }
@@ -215,48 +244,100 @@ function skinAt(dx, dz, arms = true) {
   return (lo + hi) / 2;
 }
 
-// The mesh: sample the distance on a grid and run three.js's MarchingCubes.
+// The mesh: sample the distance on a grid and run three.js's MarchingCubes,
+// then tidy what it returns. Its triangles come as a soup with normals taken
+// from grid differences; here the corners shared between triangles are
+// merged, each vertex is pulled onto the exact surface (one Newton step) and
+// given the true surface normal, so the skin shades smoothly with no facets.
 // Each vertex also gets `arm`: how much it belongs to an arm (0 to 1), signed
-// by side (+ patient's left), so the shader can make the arms fainter.
-function bodyGeometry(THREE, MarchingCubes) {
-  const res = 84;
-  const C = [0, -0.2, 0]; // centre and half-size of the sampled box
-  const H = [2.75, 2.75, 1.4];
+// by side (+ patient's left), so the shader can make the arms fainter; and
+// `limb`: the same for the arm together with the shoulder above it, which
+// fades with the arm in a side view.
+// Built once per figure: at `res` 104 (about 43,000 vertices) this takes about
+// 130 ms on a laptop, at 88 about 85 ms.
+export function bodyGeometry(THREE, MarchingCubes, res = 104) {
+  const C = [0, -0.22, 0]; // centre and half-size of the sampled box
+  const H = [2.6, 2.62, 1.2];
   const half = res / 2;
   const at = (i, k) => C[k] + ((i - half) / half) * H[k];
-  const mc = new MarchingCubes(res, new THREE.MeshBasicMaterial(), false, false, 80000);
+  const mc = new MarchingCubes(res, new THREE.MeshBasicMaterial(), false, false, Math.round(10 * res * res));
   mc.isolation = 0;
-  const rows = Array.from({ length: res }, (_, j) => {
-    const y = at(j, 1);
-    return [TRUNK_W(y), TRUNK_F(y), TRUNK_B(y)];
-  });
+  const xs = Array.from({ length: res }, (_, i) => at(i, 0));
+  const rows = Array.from({ length: res }, (_, j) => profile(at(j, 1)));
   for (let k = 0; k < res; k++) {
     const z = at(k, 2);
     for (let j = 0; j < res; j++) {
       const y = at(j, 1);
+      const row = rows[j];
       const off = k * res * res + j * res;
-      for (let i = 0; i < res; i++) mc.field[off + i] = -bodySD(at(i, 0), y, z, rows[j]);
+      for (let i = 0; i < res; i++) mc.field[off + i] = -bodySD(xs[i], y, z, row);
     }
   }
   mc.update();
+
+  // Merge corners: MarchingCubes gives a shared corner bit-identical
+  // coordinates in each triangle that uses it.
   const n = mc.count;
-  const pos = new Float32Array(n * 3);
-  const nor = new Float32Array(n * 3);
-  const arm = new Float32Array(n);
+  const src = mc.positionArray;
+  const index = new Uint32Array(n);
+  const seen = new Map();
+  const raw = [];
   for (let v = 0; v < n; v++) {
-    // MarchingCubes winds its triangles clockwise seen from outside (with the
-    // inside of our field positive), so swap two corners of each triangle
-    // to make the outside the front face.
-    const src = v % 3 === 1 ? v + 1 : v % 3 === 2 ? v - 1 : v;
-    const p = [0, 1, 2].map((k) => C[k] + mc.positionArray[3 * src + k] * H[k]);
-    const m = [0, 1, 2].map((k) => mc.normalArray[3 * src + k] / H[k]);
-    const len = Math.hypot(...m) || 1;
-    for (let k = 0; k < 3; k++) {
-      pos[3 * v + k] = p[k];
-      nor[3 * v + k] = m[k] / len;
+    // With the inside of our field positive, MarchingCubes already winds
+    // its triangles anticlockwise seen from outside: the outside is the
+    // front face, matching the outward normals.
+    const s = 3 * v;
+    const key = (Math.round((src[s] + 1.5) * 1e4) * 40000 + Math.round((src[s + 1] + 1.5) * 1e4)) * 40000 + Math.round((src[s + 2] + 1.5) * 1e4);
+    let id = seen.get(key);
+    if (id === undefined) {
+      id = raw.length / 3;
+      seen.set(key, id);
+      raw.push(src[s], src[s + 1], src[s + 2]);
     }
-    const [b, a] = bodyParts(...p);
-    arm[v] = clamp01((b - a) / 0.12 + 0.5) * Math.sign(p[0]);
+    index[v] = id;
+  }
+  const count = raw.length / 3;
+  const pos = new Float32Array(count * 3);
+  const nor = new Float32Array(count * 3);
+  const arm = new Float32Array(count);
+  const limb = new Float32Array(count);
+  const e = 1e-4;
+  const cell = (2 * H[2]) / res; // the smallest cell side
+  const grad = (x, y, z, d0) => {
+    const gx = (bodySD(x + e, y, z) - d0) / e;
+    const gy = (bodySD(x, y + e, z) - d0) / e;
+    const gz = (bodySD(x, y, z + e) - d0) / e;
+    return [gx, gy, gz, gx * gx + gy * gy + gz * gz || 1];
+  };
+  for (let v = 0; v < count; v++) {
+    let x = C[0] + raw[3 * v] * H[0];
+    let y = C[1] + raw[3 * v + 1] * H[1];
+    let z = C[2] + raw[3 * v + 2] * H[2];
+    let d = bodySD(x, y, z);
+    let [gx, gy, gz, g2] = grad(x, y, z, d);
+    // Not at the sharp rims of the cuts, where the gradient jumps between
+    // the cut face and the skin (and the shader fades the skin out anyway).
+    const rim = Math.min(Math.abs(y - CUT.neck), Math.abs(y - CUT.waist), Math.abs(y - CUT.arm)) < 2 * cell;
+    if (!rim) {
+      const step = Math.max(-cell, Math.min(cell, d / g2)); // never more than a cell
+      x -= gx * step;
+      y -= gy * step;
+      z -= gz * step;
+      d = bodySD(x, y, z);
+      [gx, gy, gz, g2] = grad(x, y, z, d);
+    }
+    const k = 1 / Math.sqrt(g2);
+    pos.set([x, y, z], 3 * v);
+    nor.set([gx * k, gy * k, gz * k], 3 * v);
+    const [b, a, c] = bodyParts(x, y, z);
+    arm[v] = clamp01((b - a) / 0.12 + 0.5) * Math.sign(x);
+    limb[v] = Math.max(Math.abs(arm[v]), clamp01(c / 0.04)) * Math.sign(x);
+  }
+  // Drop the slivers that merging collapsed to a line or a point.
+  const tris = [];
+  for (let t = 0; t < n; t += 3) {
+    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
+    if (a !== b && b !== c && a !== c) tris.push(a, b, c);
   }
   mc.geometry.dispose();
   mc.material.dispose();
@@ -264,13 +345,16 @@ function bodyGeometry(THREE, MarchingCubes) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('arm', new THREE.BufferAttribute(arm, 1));
+  g.setAttribute('limb', new THREE.BufferAttribute(limb, 1));
+  g.setIndex(new THREE.BufferAttribute(count > 65535 ? new Uint32Array(tris) : new Uint16Array(tris), 1));
+  g.computeBoundingSphere();
   return g;
 }
 
 // ---------------------------------------------------------------------------
 // The scene
 // ---------------------------------------------------------------------------
-function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor = COL.vec, onPick, onUserTurn } = {}) {
+function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor = COL.vec, onPick, onViewChange } = {}) {
   const V = (a) => new THREE.Vector3(a[0], -a[1], a[2]);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -314,8 +398,8 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
         camDir: { value: new THREE.Vector3(0, 0, 1) },
       },
       vertexShader: `
-        attribute float arm;
-        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm;
+        attribute float arm; attribute float limb;
+        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm; varying float vLimb;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vN = normalize(normalMatrix * normal);
@@ -323,23 +407,27 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
           vFront = normal.z;
           vY = position.y;
           vArm = arm;
+          vLimb = limb;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
         uniform vec3 front; uniform vec3 back; uniform float cut; uniform vec3 camDir;
-        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm;
+        varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm; varying float vLimb;
         void main() {
           float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
           float armW = abs(vArm);
-          // From the side both arms fade (the near one hides V5 and V6, the far
-          // one muddles the outline); from above they fade with the upper body.
-          // Only below the armpit: at the shoulder the arm is the body's surface.
-          float sideOn = smoothstep(0.45, 0.85, abs(camDir.x)) * (1.0 - smoothstep(0.25, 0.75, vY));
-          float near = max(sideOn * (0.85 + 0.15 * sign(vArm) * sign(camDir.x)), cut);
+          float limbW = abs(vLimb);
+          // From the side both arms fade (the near one hides V5 and V6), and
+          // seen square from the side their shoulders fade too (the folds of
+          // shoulder and armpit muddle the outline), leaving the smooth
+          // outline of chest, back and neck. From above the arms fade with
+          // the upper body.
+          float side = abs(camDir.x);
+          float near = max(max(armW * smoothstep(0.45, 0.85, side), limbW * smoothstep(0.75, 0.95, side)), armW * cut);
           float ends = smoothstep(${f2(CUT.waist)}, ${f2(CUT.waist + 0.35)}, vY)
             * (1.0 - smoothstep(${f2(CUT.neck - 0.25)}, ${f2(CUT.neck)}, vY))
             * (1.0 - armW * (1.0 - smoothstep(${f2(CUT.arm)}, ${f2(CUT.arm + 0.3)}, vY)))
-            * (1.0 - armW * (0.18 + 0.72 * near))
+            * (1.0 - armW * 0.18 - 0.82 * near)
             * (1.0 - cut * smoothstep(0.05, 0.5, vY))
             * (1.0 - cut * (0.85 * (1.0 - smoothstep(-0.25, 0.05, vY)) + armW));
           float a = clamp((0.085 + 0.45 * f * f) * ends, 0.0, 1.0);
@@ -349,9 +437,14 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
         }`,
       transparent: true,
       depthWrite: false,
+      // Only the far wall of the skin is drawn: it lies behind the heart,
+      // arrow and dots, so they stay crisp, and its strong edge still
+      // outlines the whole body.
+      side: THREE.BackSide,
     }),
   );
-  const torso = new THREE.Mesh(keep(bodyGeometry(THREE, MarchingCubes)), torsoMat);
+  // A coarser grid on narrow (phone) screens: fewer pixels, slower processors.
+  const torso = new THREE.Mesh(keep(bodyGeometry(THREE, MarchingCubes, stage.clientWidth < 520 ? 88 : 104)), torsoMat);
   torso.renderOrder = 3;
   scene.add(torso);
 
@@ -522,8 +615,10 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   controls.enableZoom = false; // the wheel scrolls the page, as everywhere else in the book
   controls.enableDamping = false;
   controls.rotateSpeed = 0.8;
-  // On touch, a vertical swipe scrolls the page; a sideways drag turns the body.
-  canvas.style.touchAction = 'pan-y';
+  // On touch, a vertical swipe scrolls the page and a pinch zooms the page; a
+  // sideways drag turns the body. (OrbitControls sets 'none', which would
+  // trap the page's scrolling under the figure.)
+  canvas.style.touchAction = 'pan-y pinch-zoom';
 
   function fitDistance([hw, hh]) {
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -679,10 +774,13 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   // --- camera views
   let tween = 0;
   let current = 'front';
+  let placing = false; // true while the code (not the reader) moves the camera
   function place(phi, theta, r) {
     camera.position.setFromSphericalCoords(r, phi, theta);
     camera.lookAt(0, 0, 0);
+    placing = true;
     controls.update();
+    placing = false;
   }
   function setView(name, animate = true) {
     current = name;
@@ -710,20 +808,73 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     tween = requestAnimationFrame(step);
   }
 
-  // --- input: drag turns (OrbitControls), a click picks the nearest camera
-  let dragging = false;
+  // --- input: drag turns (OrbitControls), a click or tap picks the nearest
+  // camera. On touch screens a vertical swipe scrolls the page and a pinch
+  // zooms the page (touch-action in css/torso3d.css): the browser then
+  // cancels the gesture, and any turn it had begun is undone. Two fingers
+  // that the browser leaves to us turn the body by their midpoint (zoom is
+  // off), without the jump OrbitControls would otherwise make.
+  controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE;
+  let gesture = null; // { pos, view, turned } from the start of a drag
+  let down = null; // where a pointer went down, to tell a tap from a drag
   controls.addEventListener('start', () => {
-    dragging = true;
-    cancelAnimationFrame(tween);
+    gesture ||= { pos: camera.position.clone(), view: current, turned: false };
   });
-  controls.addEventListener('end', () => (dragging = false));
   controls.addEventListener('change', () => {
-    if (dragging && current) {
-      current = null;
-      if (onUserTurn) onUserTurn();
+    if (!placing && gesture) {
+      // The reader is turning the body: stop any view animation.
+      gesture.turned = true;
+      cancelAnimationFrame(tween);
+      tween = 0;
+      if (current) {
+        current = null;
+        if (onViewChange) onViewChange(null);
+      }
     }
     requestRender();
   });
+  // Put the camera back where the gesture found it.
+  function undoTurn(g) {
+    if (!g || !g.turned) return;
+    if (g.view) {
+      setView(g.view, false);
+      if (onViewChange) onViewChange(g.view);
+    } else {
+      camera.position.copy(g.pos);
+      camera.lookAt(0, 0, 0);
+      placing = true;
+      controls.update();
+      placing = false;
+      requestRender();
+    }
+  }
+  // A gesture is over when the last pointer lifts. If the browser took it
+  // over (pointercancel), or it ended where it began (a pinch, a jittery
+  // tap), the turn is undone and a pressed view button stays pressed.
+  const pointers = new Set();
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      // The first finger (or the mouse) starts a new gesture. Runs before
+      // OrbitControls' own handler, which announces 'start'.
+      if (e.isPrimary) {
+        pointers.clear();
+        gesture = null;
+      }
+      pointers.add(e.pointerId);
+    },
+    true,
+  );
+  const lift = (e) => {
+    pointers.delete(e.pointerId);
+    if (e.type === 'pointercancel') down = null;
+    const g = gesture;
+    if (!g || (pointers.size && e.type === 'pointerup')) return;
+    gesture = null;
+    if (e.type === 'pointercancel' || camera.position.angleTo(g.pos) < 0.03) undoTurn(g);
+  };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
   function nearest(e) {
     const r = canvas.getBoundingClientRect();
     const x = e.clientX - r.left;
@@ -736,7 +887,6 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     }
     return best;
   }
-  let down = null;
   canvas.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
@@ -750,15 +900,22 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   });
 
   // --- size
+  // The canvas fills the stage's width at up to two device pixels per CSS
+  // pixel (sharp on phones without the cost of 3x). Browser zoom and moving
+  // to another screen change devicePixelRatio, so it is read each time.
   let lastW = 0;
+  let lastPR = 0;
   function resize() {
     const w = stage.clientWidth || 600;
-    if (w === lastW) return;
+    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === lastW && pr === lastPR) return;
     lastW = w;
+    lastPR = pr;
     const ht = Math.round(Math.min(480, Math.max(300, w * 0.64)));
     stage.style.height = `${ht}px`;
     W = w;
     H = ht;
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, ht);
     camera.aspect = w / ht;
     camera.updateProjectionMatrix();
@@ -768,6 +925,20 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
   if (ro) ro.observe(stage);
   else window.addEventListener('resize', resize);
+  // A new devicePixelRatio alone (e.g. the window moved to another screen)
+  // does not resize the stage, so listen for it too.
+  let dprQuery = null;
+  function watchPixelRatio() {
+    if (dprQuery) dprQuery.removeEventListener('change', onPixelRatio);
+    dprQuery = typeof matchMedia === 'function' ? matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`) : null;
+    if (dprQuery && dprQuery.addEventListener) dprQuery.addEventListener('change', onPixelRatio);
+    else dprQuery = null;
+  }
+  function onPixelRatio() {
+    resize();
+    watchPixelRatio();
+  }
+  watchPixelRatio();
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     stage.replaceChildren(h('p', { className: 't3d-msg', textContent: 'The 3D view was lost. Reload the page to see it again.' }));
@@ -818,6 +989,7 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
       cancelAnimationFrame(tween);
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', resize);
+      if (dprQuery) dprQuery.removeEventListener('change', onPixelRatio);
       controls.dispose();
       for (const x of disposables) x.dispose();
       renderer.dispose();

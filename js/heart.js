@@ -13,9 +13,11 @@
 // dash offsets change; no paths are rebuilt.
 //
 // The heart also beats (move): the chambers squeeze and the valves open and
-// shut, following mechanicsAt() in engine.js. That too is done with a
+// shut, following mechanicsAt() in engine.js. That too is done mostly with a
 // transform on each moving group, so the waves and the wiring, which live
-// inside those groups, stay on the walls they belong to.
+// inside those groups, stay on the walls they belong to. The ventricles do
+// not narrow evenly (the valve rings barely narrow), so their outline,
+// cavities and the wires near the ring are redrawn instead.
 
 import { el, h } from './widgets.js';
 
@@ -131,28 +133,45 @@ const SITES = {
 // Movement (see mapsFor and move). The apex stays put and the valve plane
 // (the fibrous ring) moves down toward it as the ventricles empty; the
 // atria hang from their roof, so they are stretched and balloon as it
-// descends. Each cavity shrinks toward its own point, mostly by narrowing,
-// so the walls and septum thicken as it empties. The two ventricles move
-// separately, so a late one lags visibly.
+// descends. The two ventricles move separately, so a late one lags visibly.
+//
+// The left ventricle empties by squeezing: its cavity narrows toward its own
+// point inside a nearly fixed outside, so its thick wall thickens a lot.
+// The right ventricle's wall is thin and stays thin: it empties like a
+// bellows, its free wall moving in toward the septum (the whole outside of
+// the RV closes in) while its base descends, with only a little narrowing
+// of the cavity inside the wall.
+//
+// The valve rings (annuli) narrow only slightly. Just below the ring each
+// cavity, and the outside of the RV, follow the ring; further down they take
+// on their own motion (taper), so at end-systole each ventricle is a funnel,
+// wide at the ring and narrow toward the apex.
 const APEX_Y = 176;
 const ROOF_Y = -72;
-const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-48, 6], lv: [24, 6] };
+const RING_Y = 6; // the ventricular side of the fibrous ring
+const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-20, 6], lv: [24, 6] };
+const RV_SEPTUM_X = -10; // the outside of the RV closes in toward here
+const RING_AT = { rv: -50, lv: 45 }; // the middle of each AV ring
 const MOVE = {
-  descent: 0.1, // valve plane: fraction of the base-apex length it moves at end-systole
-  slim: 0.07, // outside of each ventricle: narrower by this at end-systole
+  descent: { rv: 0.13, lv: 0.1 }, // valve plane: fraction of the base-apex length it moves at end-systole
+  slim: 0.07, // outside of the LV, and of both ventricles at the ring: narrower by this at end-systole
+  bellows: 0.4, // outside of the RV below the ring: this fraction of the way in toward the septum
   round: 0.12, // isovolumic contraction: shorter and wider by this per unit of tension
-  lv: [0.33, 0.12], // cavity, on top of the outside: narrower, shorter at end-systole
-  rv: [0.26, 0.2],
+  lv: [0.33, 0.17], // cavity, on top of the outside: narrower, shorter at end-systole
+  rv: [0.16, 0.05],
+  ring: 0.04, // AV rings: narrower than the outside around them by this (about 10% in all)
+  taper: 70, // how far below the ring a cavity takes to go from the ring's motion to its own
   kick: 0.18, // atrial cavity: narrower and shorter at the peak of the kick
   kickSlim: 0.04, // outside of the atria at the kick
   reservoir: [0.06, 0.05], // atria during ventricular systole: outside and cavity wider
 };
 // The inlet valves: hinge points on the ring (one leaflet from each side of
-// the opening) and leaflet length. Angles in degrees, measured from lying
-// across the opening; positive swings a leaflet down into the ventricle.
+// the opening) and leaflet length (a little over half the opening, so that
+// shut leaflets meet). Angles in degrees, measured from lying across the
+// opening; positive swings a leaflet down into the ventricle.
 const AV_VALVES = {
-  tricuspid: { map: 'rv', hinges: [[-82, 5], [-18, 5]], len: 31, open: 72, shut: -7 },
-  mitral: { map: 'lv', hinges: [[22, 5], [68, 5]], len: 22, open: 74, shut: -7 },
+  tricuspid: { map: 'rvRing', hinges: [[-82, 5], [-18, 5]], len: 32.6, open: 72, shut: -7 },
+  mitral: { map: 'lvRing', hinges: [[22, 5], [68, 5]], len: 23.6, open: 74, shut: -7 },
 };
 
 const LABELS = [
@@ -310,12 +329,25 @@ const matrix = (M) => `matrix(${M.map((v) => +v.toFixed(4)).join(' ')})`;
 const apply = (M, x, y) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5]];
 const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
+// From map P at the ring to map Q further down (see MOVE.taper).
+const taper = (P, Q) => {
+  if (P === Q) return (x, y) => apply(P, x, y);
+  return (x, y) => {
+    const w = smooth((y - RING_Y) / MOVE.taper);
+    const [px, py] = apply(P, x, y);
+    const [qx, qy] = apply(Q, x, y);
+    return [px + (qx - px) * w, py + (qy - py) * w];
+  };
+};
+
 // Where everything sits for a given state of the mechanics (null: relaxed).
-// A atria; VR, VL the outside of each ventricle (Vm between them);
-// ra, la, rv, lv each cavity; his the septum between the cavities;
-// bridgeL/R across the ring. P maps any point of the outline or a region
-// boundary, blending A into the ventricles across the ring and VR into VL
-// across the septum, so the outline bends rather than tears.
+// Affine maps: A atria; VR, VL the outside of each ventricle below the ring
+// (Vm between them); ra, la, rv, lv each cavity; rvRing, lvRing each AV ring
+// and its valve; his the septum between the rings; bridgeL/R across the
+// ring. Point maps (functions): Crv, Clv each ventricular cavity, following
+// its ring at the top and its own map lower down; P any point of the outline
+// or a region boundary, blending A into the ventricles across the ring and
+// VR into VL across the septum, so the outline bends rather than tears.
 function mapsFor(mech) {
   const k = mech ? mech.contraction : { ra: 0, la: 0, rv: 0, lv: 0 };
   const e = mech ? mech.emptied : { rv: 0, lv: 0 };
@@ -324,14 +356,22 @@ function mapsFor(mech) {
     // Isovolumic rounding: shorter and wider at constant area while the
     // muscle tenses, gone by the end of ejection.
     const r = MOVE.round * k[v] * (1 - ep);
-    const outer = about((1 - MOVE.slim * ep) * (1 + r), (1 - MOVE.descent * ep) * (1 - r), 0, APEX_Y);
+    const sy = (1 - MOVE.descent[v] * e[v]) * (1 - r); // the kick lifts the valve plane a little
+    const base = about((1 - MOVE.slim * e[v]) * (1 + r), sy, 0, APEX_Y); // a little wider after the kick
+    // The RV's outside closes in on the septum (and bulges a little with the
+    // atrial kick); the LV's outside barely moves.
+    const outer = v === 'rv' ? about((1 - MOVE.bellows * e[v]) * (1 + r), sy, RV_SEPTUM_X, APEX_Y) : base;
     const [nx, ny] = MOVE[v];
-    return { outer, cav: mul(outer, about(1 - nx * e[v], 1 - ny * e[v], ...CAV_AT[v])), ep };
+    // The atrial kick (e below 0) fills the RV by its outside and widens the
+    // LV's cavity.
+    const cav = mul(outer, about(1 - nx * (v === 'rv' ? ep : e[v]), 1 - ny * ep, ...CAV_AT[v]));
+    const ring = mul(base, about(1 - MOVE.ring * ep, 1, RING_AT[v], RING_Y));
+    return { base, outer, cav, ring, ep, wall: taper(base, outer), inner: taper(ring, cav) };
   };
   const R = side('rv');
   const L = side('lv');
   const ringY = (M) => M[3] + M[5]; // where the valve plane (y = 1) has gone
-  const ring = (ringY(R.outer) + ringY(L.outer)) / 2;
+  const ring = (ringY(R.base) + ringY(L.base)) / 2;
   const ep = (R.ep + L.ep) / 2;
   const kA = (k.ra + k.la) / 2;
   const A = about((1 + MOVE.reservoir[0] * ep) * (1 - MOVE.kickSlim * kA), (ring - ROOF_Y) / (1 - ROOF_Y), 0, ROOF_Y);
@@ -345,16 +385,20 @@ function mapsFor(mech) {
     la: atrium('la'),
     rv: R.cav,
     lv: L.cav,
-    his: mix(R.cav, L.cav),
-    bridgeL: mix(A, L.outer),
-    bridgeR: mix(A, R.outer),
+    rvRing: R.ring,
+    lvRing: L.ring,
+    his: mix(R.ring, L.ring),
+    bridgeL: mix(A, L.base),
+    bridgeR: mix(A, R.base),
+    Crv: R.inner,
+    Clv: L.inner,
   };
   M.P = (x, y) => {
     const wV = smooth((y + 4) / 10);
     const wL = smooth((x + 20) / 45);
     const [ax, ay] = apply(A, x, y);
-    const [rx, ry] = apply(R.outer, x, y);
-    const [lx, ly] = apply(L.outer, x, y);
+    const [rx, ry] = R.wall(x, y);
+    const [lx, ly] = L.wall(x, y);
     const vx = rx + (lx - rx) * wL;
     const vy = ry + (ly - ry) * wL;
     return [ax + (vx - ax) * wV, ay + (vy - ay) * wV];
@@ -362,8 +406,52 @@ function mapsFor(mech) {
   return M;
 }
 
-// Paths that bend with the heart: commands with a map name for their points.
-// 'P' is the blended map above; anything else is a map from mapsFor.
+// An affine map that follows a point map over a set of points as closely as
+// possible (least squares): for pieces drawn with a transform, such as the
+// wires, where they cross from the ring's motion to the cavity's. The points
+// are thickened sideways so that a straight piece still fixes the map.
+function fitter(pts, name) {
+  const src = [];
+  const step = pts.length > 12 ? 3 : 1;
+  for (let i = 0; i < pts.length; i += step) {
+    const [x, y] = pts[i];
+    const [x1, y1] = pts[Math.min(pts.length - 1, i + 1)];
+    const [x0, y0] = pts[Math.max(0, i - 1)];
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const nx = (-(y1 - y0) / len) * 3;
+    const ny = ((x1 - x0) / len) * 3;
+    src.push([x, y], [x + nx, y + ny], [x - nx, y - ny]);
+  }
+  // Normal equations: (X'X) [a c e] = X' x', the same for y'.
+  const S = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (const [x, y] of src) {
+    const r = [x, y, 1];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[i * 3 + j] += r[i] * r[j];
+  }
+  const [a, b, c, d, f, g, h2, i2, j2] = S;
+  const det = a * (f * j2 - g * i2) - b * (d * j2 - g * h2) + c * (d * i2 - f * h2);
+  const inv = [f * j2 - g * i2, c * i2 - b * j2, b * g - c * f, g * h2 - d * j2, a * j2 - c * h2, c * d - a * g, d * i2 - f * h2, b * h2 - a * i2, a * f - b * d].map((v) => v / det);
+  return (M) => {
+    const bx = [0, 0, 0];
+    const by = [0, 0, 0];
+    for (const [x, y] of src) {
+      const [tx, ty] = M[name](x, y);
+      bx[0] += x * tx;
+      bx[1] += y * tx;
+      bx[2] += tx;
+      by[0] += x * ty;
+      by[1] += y * ty;
+      by[2] += ty;
+    }
+    const solve = (v) => [0, 1, 2].map((r) => inv[r * 3] * v[0] + inv[r * 3 + 1] * v[1] + inv[r * 3 + 2] * v[2]);
+    const [ax, cx, ex] = solve(bx);
+    const [ay, cy, ey] = solve(by);
+    return [ax, ay, cx, cy, ex, ey];
+  };
+}
+
+// Paths that bend with the heart: commands with a map name for their points,
+// any map from mapsFor (affine or point map).
 const parse = (d, map = 'P') => {
   const tok = d.match(/[MLCZ]|-?\d*\.?\d+/g);
   const out = [];
@@ -376,11 +464,53 @@ const parse = (d, map = 'P') => {
   }
   return out;
 };
+// Each curve split into n, so that its control points stay close to it and a
+// point map (which moves only the points given) bends it faithfully.
+function finer(segs, n = 4) {
+  const out = [];
+  let cur = [0, 0];
+  let start = cur;
+  for (const s of segs) {
+    const [c, map, ...v] = s;
+    if (c !== 'C') {
+      out.push(s);
+      if (c === 'M') start = cur = v;
+      else if (c === 'L') cur = v;
+      else cur = start;
+      continue;
+    }
+    const [x0, y0] = cur;
+    const [x1, y1, x2, y2, x3, y3] = v;
+    const at = (t) => {
+      const u = 1 - t;
+      return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3];
+    };
+    const slope = (t) => {
+      const u = 1 - t;
+      return [3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2), 3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2)];
+    };
+    for (let i = 0; i < n; i++) {
+      const a = i / n;
+      const b = (i + 1) / n;
+      const h = (b - a) / 3;
+      const [pa, qa] = at(a);
+      const [da, ea] = slope(a);
+      const [pb, qb] = i === n - 1 ? [x3, y3] : at(b);
+      const [db, eb] = slope(b);
+      out.push(['C', map, pa + h * da, qa + h * ea, pb - h * db, qb - h * eb, pb, qb]);
+    }
+    cur = [x3, y3];
+  }
+  return out;
+}
 const BEND = {
-  outline: parse(OUTLINE),
-  septum: [['M', 'P', -8, 1], ['L', 'rv', -8, 6], ['C', 'rv', -14, 50, -12, 100, -5, 136], ['L', 'lv', 26, 140], ['C', 'lv', 12, 110, 8, 56, 14, 6], ['L', 'P', 14, 1], ['Z']],
-  lv: [['M', 'P', 14, 1], ['L', 'lv', 14, 6], ['C', 'lv', 8, 56, 12, 110, 26, 140], ['L', 'rv', -5, 136], ['L', 'Vm', 8, 230], ['L', 'VL', 220, 230], ['L', 'VL', 220, 1], ['Z']],
-  rv: [['M', 'P', -8, 1], ['L', 'rv', -8, 6], ['C', 'rv', -14, 50, -12, 100, -5, 136], ['L', 'Vm', 8, 230], ['L', 'VR', -220, 230], ['L', 'VR', -220, 1], ['Z']],
+  outline: finer(parse(OUTLINE)),
+  septum: finer([['M', 'P', -8, 1], ['L', 'Crv', -8, 6], ['C', 'Crv', -14, 50, -12, 100, -5, 136], ['L', 'Clv', 26, 140], ['C', 'Clv', 12, 110, 8, 56, 14, 6], ['L', 'P', 14, 1], ['Z']]),
+  lv: finer([['M', 'P', 14, 1], ['L', 'Clv', 14, 6], ['C', 'Clv', 8, 56, 12, 110, 26, 140], ['L', 'Crv', -5, 136], ['L', 'Vm', 8, 230], ['L', 'VL', 220, 230], ['L', 'VL', 220, 1], ['Z']]),
+  rv: finer([['M', 'P', -8, 1], ['L', 'Crv', -8, 6], ['C', 'Crv', -14, 50, -12, 100, -5, 136], ['L', 'Vm', 8, 230], ['L', 'VR', -220, 230], ['L', 'VR', -220, 1], ['Z']]),
+  // The ventricular cavities.
+  cavrv: finer(parse(CAV.rv, 'Crv')),
+  cavlv: finer(parse(CAV.lv, 'Clv')),
   // The fibrous ring, as a band with enough points to follow the bend.
   ring: (() => {
     const xs = [];
@@ -393,7 +523,7 @@ function bent(segs, M) {
   for (const [c, map, ...n] of segs) {
     s += c;
     for (let i = 0; i < n.length; i += 2) {
-      const [x, y] = map === 'P' ? M.P(n[i], n[i + 1]) : apply(M[map], n[i], n[i + 1]);
+      const [x, y] = typeof M[map] === 'function' ? M[map](n[i], n[i + 1]) : apply(M[map], n[i], n[i + 1]);
       s += `${i ? ' ' : ''}${x.toFixed(1)},${y.toFixed(1)}`;
     }
   }
@@ -503,7 +633,8 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
 
   // Everything that moves is registered with the map it moves by (see
   // mapsFor): A atria, V outside of the ventricles, ra/la/rv/lv a cavity,
-  // his the septum between the cavities, bridge across the ring.
+  // rvRing/lvRing a valve ring, his the septum between the rings, bridge
+  // across the ring; or with a function giving its map (see fitter).
   const moving = [];
   const mv = (e, map) => {
     moving.push({ e, map });
@@ -511,10 +642,11 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   };
 
   // Paths rebuilt as the heart bends (see BEND): the outline (its clip and
-  // its edge), the ventricular region boundaries and the ring.
+  // its edge), the ventricular region boundaries and cavities, the ring, and
+  // the longer bundle-branch wires near the ring.
   const bending = [];
   const bend = (e, name) => {
-    bending.push({ e, name });
+    bending.push({ e, segs: BEND[name] });
     return e;
   };
 
@@ -576,11 +708,17 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   }
 
   // Cavities (the valves join each atrium to its ventricle), then the outline.
-  for (const [r, d] of Object.entries(CAV)) mv(el('path', { d, class: 'hv-cav' }, g), r);
-  // The openings reach up into the atria so that they still cover the
-  // atrial floor when the valve plane has moved down.
-  mv(el('rect', { x: -82, y: -11, width: 64, height: 18, class: 'hv-opening' }, g), 'rv');
-  mv(el('rect', { x: 22, y: -11, width: 46, height: 18, class: 'hv-opening' }, g), 'lv');
+  // The ventricular cavities are redrawn as they move (narrow at the apex
+  // end, as wide as the ring at the top).
+  for (const [r, d] of Object.entries(CAV)) {
+    const c = el('path', { d, class: 'hv-cav' }, g);
+    if (r === 'rv' || r === 'lv') bend(c, `cav${r}`);
+    else mv(c, r);
+  }
+  // The openings in the ring: they reach up into the atria so that they
+  // still cover the atrial floor when the valve plane has moved down.
+  mv(el('rect', { x: -82, y: -11, width: 64, height: 18, class: 'hv-opening' }, g), 'rvRing');
+  mv(el('rect', { x: 22, y: -11, width: 46, height: 18, class: 'hv-opening' }, g), 'lvRing');
   // Inlet valve leaflets, drawn lying across the opening and turned about
   // their hinges (open to start with).
   const leaflets = {};
@@ -608,8 +746,13 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   }
 
   // Wires: a rest line per piece plus two overlays (depolarised tint, front).
-  // Each moves with the wall it runs along.
+  // Each moves with the wall it runs along. A bundle-branch piece that comes
+  // up near the ring, where the cavity is tapered, follows the cavity's point
+  // map: a long one is redrawn (its pathLength kept, so the dashes that light
+  // it still fit), a short one gets an affine map fitted to it (see fitter).
   const wireHost = { avn: mv(el('g', {}, g), 'A'), his: mv(el('g', {}, g), 'his'), rbb: mv(el('g', {}, g), 'rv'), lbb: mv(el('g', {}, g), 'lv') };
+  const CAV_MAP = { rbb: 'Crv', lbb: 'Clv' };
+  const unmoved = el('g', {}, g);
   // The moderator band: a strap of muscle that carries the right bundle branch
   // across the cavity to the free wall. Drawn so the bundle is not left hanging.
   const MOD_BAND = WIRES.rbb[1].d;
@@ -617,11 +760,24 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   el('path', { d: MOD_BAND, class: 'hv-band' }, wireHost.rbb);
   const wires = {};
   for (const [wid, geo] of Object.entries(WIRE_GEO)) {
-    const host = wid === 'pathL' ? acc.left : wid === 'pathR' ? acc.right : wireHost[wid];
+    const host0 = wid === 'pathL' ? acc.left : wid === 'pathR' ? acc.right : wireHost[wid];
     wires[wid] = geo.pieces.map((p) => {
-      el('path', { d: p.d, class: `hv-w ${p.kind}` }, host);
-      const tint = el('path', { d: p.d, class: `hv-w ${p.kind} tint` }, host);
-      const front = el('path', { d: p.d, class: `hv-w ${p.kind} front` }, host);
+      const map = CAV_MAP[wid];
+      const tapered = map && p.pts.some(([, y]) => y < RING_Y + MOVE.taper);
+      const redrawn = tapered && p.len > 40;
+      const host = redrawn ? unmoved : tapered ? mv(el('g', {}, g), fitter(p.pts, map)) : host0;
+      const segs = redrawn && finer(parse(p.d, map));
+      const path = (cls) => {
+        const e = el('path', { d: p.d, class: cls }, host);
+        if (redrawn) {
+          e.setAttribute('pathLength', p.len.toFixed(2));
+          bending.push({ e, segs });
+        }
+        return e;
+      };
+      path(`hv-w ${p.kind}`);
+      const tint = path(`hv-w ${p.kind} tint`);
+      const front = path(`hv-w ${p.kind} front`);
       display(tint, false);
       display(front, false);
       return { p, tint, front };
@@ -631,12 +787,13 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
 
   // A cross on each bundle branch, shown when it is blocked.
   const cross = ([x, y], map) => {
-    const c = mv(el('g', { class: 'block' }, g), map);
+    const square = [[x - 5, y - 5], [x + 5, y - 5], [x + 5, y + 5], [x - 5, y + 5]];
+    const c = mv(el('g', { class: 'block' }, g), fitter(square, map));
     el('path', { d: `M ${x - 5},${y - 5} L ${x + 5},${y + 5} M ${x - 5},${y + 5} L ${x + 5},${y - 5}` }, c);
     display(c, false);
     return c;
   };
-  const blocks = { right: cross(BLOCK_AT.right, 'rv'), left: cross(BLOCK_AT.left, 'lv') };
+  const blocks = { right: cross(BLOCK_AT.right, 'Crv'), left: cross(BLOCK_AT.left, 'Clv') };
   const foci = mv(el('g', {}, g), 'A');
   const fociEntry = moving[moving.length - 1];
   const FOCUS_MAP = { junction: 'his', ventricle: 'Vm' };
@@ -679,9 +836,9 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
     const m = moveOn ? mech : null;
     const M = mapsFor(m);
     const str = {};
-    for (const k in M) if (k !== 'P') str[k] = matrix(M[k]);
-    for (const { e, map } of moving) put(e, 'transform', str[map]);
-    for (const { e, name } of bending) put(e, 'd', bent(BEND[name], M));
+    for (const k in M) if (typeof M[k] !== 'function') str[k] = matrix(M[k]);
+    for (const { e, map } of moving) put(e, 'transform', typeof map === 'function' ? matrix(map(M)) : str[map]);
+    for (const { e, segs } of bending) put(e, 'd', bent(segs, M));
     for (const { t, x, y, map } of labels) {
       const [sx, sy] = S(...apply(M[map], x, y));
       put(t, 'x', sx.toFixed(1));

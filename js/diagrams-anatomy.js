@@ -336,7 +336,9 @@ export function quickMethodDiagram(root) {
     text(svg, x, y, p, 'dga-pair', anchor).setAttribute('data-pair', p);
   }
   // Zone names. The thin 0° to −30° wedge is labelled outside, with a leader.
-  const inside = { normal: [45, 0.56], right: [135, 0.6], extreme: [-135, 0.6], left: [-63, 0.65] };
+  // The left axis label (three lines, hanging down from its point) sits high
+  // in its narrow wedge, clear of lead II's dividing line and of the vertical.
+  const inside = { normal: [45, 0.56], right: [135, 0.6], extreme: [-135, 0.6], left: [-65, 0.78] };
   for (const r of QUICK_ROWS) {
     if (r.from === II_SPLIT) {
       const [tx, ty] = [W - 6, 56];

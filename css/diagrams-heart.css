@@ -91,3 +91,25 @@
 .dh-strip-lead { fill: none; stroke: #64748b; stroke-width: 0.8; }
 .ecg-svg text.dh-strip-note { font-size: 10px; fill: #475569; font-style: italic; }
 .dh-strip-cap { margin: 0.2rem 0 0; font-size: 0.8rem; color: #64748b; }
+
+/* Re-entry, narrower than 640px: the contrast picture is small, so its own
+   labels (chamber and vessel names) are set larger to stay readable. */
+.dh-reentry .dh-pic.small { flex: 0 1 250px; max-width: 260px; }
+@container (max-width: 639.98px) {
+  .dh-reentry .dh-contrast .ecg-svg text.heart-label { font-size: 12.5px; }
+  .dh-reentry .dh-contrast .ecg-svg text.hv-vlabel { font-size: 12px; }
+}
+
+/* Re-entry, 640px and wider: the loop and its contrast side by side, each a
+   column of picture then text, so the two hearts can be compared at a glance. */
+@container (min-width: 640px) {
+  .dh-reentry .dh-figure { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+  .dh-reentry .dh-main,
+  .dh-reentry .dh-contrast { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0.6rem; }
+  .dh-reentry .dh-pic,
+  .dh-reentry .dh-pic.small { max-width: none; width: 100%; margin: 0; }
+  .dh-reentry .dh-side { min-width: 0; }
+  .dh-reentry .dh-contrast { margin-top: 0; padding: 0 0 0 1.25rem; border-top: 0; border-left: 1px solid #e2e8f0; }
+  .dh-reentry .dh-contrast .dh-pic { padding-bottom: 0.4rem; }
+  .dh-reentry .dh-caption { grid-column: 1 / -1; }
+}

@@ -14,8 +14,11 @@
 /* Layout: each panel is its own SVG, so panels sit side by side on a wide
    screen and stack on a narrow one without the text shrinking. */
 .dga-figure { margin: 0; }
+/* Two panels share a row once each can be 300px wide (a figure about 620px wide);
+   below that they stack. Each panel is a size container, so its labels can be
+   set larger when the panel, and with it the drawing, is narrow (end of file). */
 .dga-panels { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0.9rem 1.2rem; }
-.dga-panel { flex: 1 1 280px; max-width: 380px; min-width: 0; }
+.dga-panel { flex: 1 1 300px; max-width: 380px; min-width: 0; container: dga-panel / inline-size; }
 .dga-zones .dga-panel { flex-basis: 300px; max-width: 420px; }
 .dga-subrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0.8rem; flex: 1 1 100%; }
 .dga-quick .dga-panel.dga-small { flex: 1 1 190px; max-width: 250px; }
@@ -184,3 +187,41 @@
    matching the figure's other secondary labels. */
 .dga .dga-frontal .ecg-svg text.dga-chamber,
 .dga .dga-frontal .ecg-svg text.dga-small-label { font-size: 11px; }
+
+/* Narrow panels. A panel's SVG scales with the panel (viewBox about 340 to
+   360 units wide; the small circles of the quick method 230), and its text
+   with it. Below about 350px and again below 325px (225px for a small
+   circle) the secondary labels are set larger so they stay at least 10px on
+   screen, two panels side by side included; below 300px (195px), as on a
+   phone, everything is set larger again. The positions were checked for
+   collisions at each step. */
+@container dga-panel (max-width: 349.98px) {
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-side, .dga-deg, .dga-vessel, .dga-net-label, .dga-dead-label, .dga-q,
+    .dga-small-label, .dga-chamber, .dga-extra-label, .dga-ring-name),
+  .dga .dga-panel .ecg-svg .dga-electrode.posterior text { font-size: 11.5px; }
+  .dga .dga-panel .ecg-svg text.dga-inset-label { font-size: 11px; }
+}
+@container dga-panel (max-width: 324.98px) {
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-side, .dga-deg, .dga-vessel, .dga-net-label, .dga-dead-label, .dga-q,
+    .dga-small-label, .dga-chamber, .dga-extra-label, .dga-ring-name),
+  .dga .dga-panel .ecg-svg .dga-electrode.posterior text { font-size: 12px; }
+  .dga .dga-panel .ecg-svg text.dga-inset-label { font-size: 11.5px; }
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-electrode-name, .dga-wall-name) { font-size: 12.5px; }
+}
+@container dga-panel (max-width: 299.98px) {
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-side, .dga-deg, .dga-vessel, .dga-net-label, .dga-dead-label, .dga-q,
+    .dga-small-label, .dga-chamber, .dga-extra-label),
+  .dga .dga-panel .ecg-svg .dga-electrode.posterior text { font-size: 12.5px; }
+  .dga .dga-panel:not(.dga-small) .ecg-svg text.dga-ring-name { font-size: 12px; }
+  .dga .dga-panel .ecg-svg text.dga-inset-label { font-size: 12px; }
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-lead-name, .dga-electrode-name, .dga-cam-label, .cam-plus, .dga-sign) { font-size: 13px; }
+  .dga .dga-panel:not(.dga-small) .ecg-svg text:is(.dga-wall-name, .dga-inj-label) { font-size: 12.5px; }
+  .dga .dga-panel:not(.dga-small) .ecg-svg text.dga-pair { font-size: 14px; }
+  .dga-zones .dga-panel .ecg-svg text.dga-zone-label { font-size: 13.5px; } /* not in the quick method: its wedge labels sit tight against the lines */
+}
+@container dga-panel (max-width: 224.98px) {
+  .dga .dga-small .ecg-svg text:is(.dga-side, .dga-deg) { font-size: 11.5px; }
+}
+@container dga-panel (max-width: 194.98px) {
+  .dga .dga-small .ecg-svg text:is(.dga-side, .dga-deg) { font-size: 12.5px; }
+}
