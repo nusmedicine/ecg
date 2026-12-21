@@ -157,3 +157,6 @@
 .dgb-sw-wall.anterior { background: var(--t-ant-tint); border: 1.5px solid var(--t-ant); }
 .dgb-sw-wall.lateral { background: var(--t-lat-tint); border: 1.5px solid var(--t-lat); }
 .dgb-sw-wall.inferior { background: var(--t-inf-tint); border: 1.5px solid var(--t-inf); }
+
+/* The outlet valves in the anatomy figure: the inlet leaflets' colour, a little heavier. */
+.dgb .ecg-svg .dgb-cusp { fill: #ead0cb; stroke: #b48580; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }

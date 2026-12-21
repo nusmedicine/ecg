@@ -327,7 +327,7 @@ function relationQuestion(key, events) {
   } else if (key === 'mobitz2') {
     why =
       `The PR interval is ${pr} ms every time, yet ${words(dropped)} P waves have no QRS complex after them. ` +
-      'A constant PR with sudden dropped beats is second-degree AV block, Mobitz type II. The block is usually below the AV node, and it is more likely to progress to complete block.';
+      'A constant PR with sudden dropped beats is second-degree AV block, Mobitz type II. The block is usually below the AV node, and it is more likely to progress to complete block. In practice Mobitz type II often comes with a wide QRS complex from bundle branch block, because the block is below the AV node.';
   } else {
     const atria = atrialRate(events);
     const tv = qrsTimes(events);

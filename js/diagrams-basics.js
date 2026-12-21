@@ -80,9 +80,9 @@ function leader(parent, from, to, cls = '') {
 function badge(parent, p, n, { r = 7.6, to = null, size = 10.5, cls = '' } = {}) {
   if (to && dist(p, to) - r > 2.5) {
     const k = r / dist(p, to);
-    leader(parent, [p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k], to);
+    leader(parent, [p[0] + (to[0] - p[0]) * k, p[1] + (to[1] - p[1]) * k], to).setAttribute('data-for', n);
   }
-  const g = el('g', { class: `dgb-badge ${cls}`.trim() }, parent);
+  const g = el('g', { class: `dgb-badge ${cls}`.trim(), 'data-n': n }, parent);
   el('circle', { cx: f1(p[0]), cy: f1(p[1]), r }, g);
   // Baseline a third of the size below the centre: the digit sits in the middle.
   label(g, p[0], p[1] + size * 0.36, String(n), { size, anchor: 'middle', cls: 'dgb-badge-num' });
@@ -116,6 +116,44 @@ function hideParts(node, classes) {
     if (cl.some((k) => classes.includes(k))) c.setAttribute('display', 'none');
     else hideParts(c, classes);
   }
+}
+
+// Every descendant of node for which test(n) is true.
+function findAll(node, test, out = []) {
+  for (const c of node.children || []) {
+    if (test(c)) out.push(c);
+    findAll(c, test, out);
+  }
+  return out;
+}
+const hasClass = (n, c) => ((n.getAttribute && n.getAttribute('class')) || '').split(/\s+/).includes(c);
+
+// The points along a path made of absolute M, L and C commands.
+function pathPoints(d, steps = 48) {
+  const nums = (d.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number);
+  const cmds = d.match(/[MLC]/g) || [];
+  const pts = [];
+  let i = 0;
+  for (const c of cmds) {
+    if (c === 'M' || c === 'L') {
+      const p = [nums[i], nums[i + 1]];
+      i += 2;
+      if (c === 'L') {
+        const a = pts[pts.length - 1];
+        for (let k = 1; k <= steps; k++) pts.push([a[0] + ((p[0] - a[0]) * k) / steps, a[1] + ((p[1] - a[1]) * k) / steps]);
+      } else pts.push(p);
+    } else {
+      const a = pts[pts.length - 1];
+      const [b, c2, e] = [0, 2, 4].map((j) => [nums[i + j], nums[i + j + 1]]);
+      i += 6;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const u = 1 - t;
+        pts.push([0, 1].map((j) => u * u * u * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * c2[j] + t * t * t * e[j]));
+      }
+    }
+  }
+  return pts;
 }
 
 // Orientation words at the top of a front view.
@@ -179,7 +217,7 @@ export function heartAnatomyDiagram(root) {
   svg.setAttribute('class', 'ecg-svg dgb-svg');
   svg.setAttribute('aria-label', ANAT_LABEL);
   pic.appendChild(svg);
-  hideParts(svg, ['hv-w', 'hv-node', 'hv-band', 'heart-label', 'hv-vlabel']);
+  hideParts(svg, ['hv-w', 'hv-node', 'hv-band', 'heart-label', 'hv-vlabel', 'hv-cusps']);
 
   // Wall thickness: a calliper across each ventricle's free wall, at the same
   // height, from the cavity to the outside (drawn in the heart's own frame).
@@ -194,6 +232,7 @@ export function heartAnatomyDiagram(root) {
   calliper(across(CAV_LV, wallY, 1), across(OUT_LOCAL, wallY, 1), 'lv');
   calliper(across(CAV_RV, wallY, -1), across(OUT_LOCAL, wallY, -1), 'rv');
 
+  const cuspG = el('g', { class: 'dgb-cusps' }, svg); // the outlet valves, under the labels
   const g = el('g', { class: 'dgb-labels' }, svg);
   sides(g, ANAT_VB[0], ANAT_VB[0] + ANAT_VB[2]);
 
@@ -230,16 +269,70 @@ export function heartAnatomyDiagram(root) {
   const [ax, ay] = S(-4, -58);
   const [px, py] = S(16, -56);
   const [sx, sy] = S(-60, -72);
-  const archTop = ay - 64 + 3.5;
   badge(g, [sx, sy - 26], 1);
-  badge(g, [ax + 32, archTop], 2);
-  badge(g, [px + 8.6, py - 31.3], 3);
   badge(g, S(-50, 14), 4, { cls: 'valve' });
   badge(g, S(45, 14), 5, { cls: 'valve' });
-  const yP = topAt(px) - 7;
-  const yA = topAt(ax) - 7;
-  badge(g, [px + 27, yP + 6], 6, { cls: 'valve', to: [px + 4, yP + 1] });
-  badge(g, [ax - 26, yA - 2], 7, { cls: 'valve', to: [ax - 4, yA + 1] });
+  // The outlet valves, drawn here more boldly than heart.js draws them (its
+  // own small cusps are hidden): two cusps across each vessel,
+  // square to it, as low in its root as they can sit and still be clear of
+  // the top of the heart. The vessels' centre lines are read from the tubes
+  // heartView drew, so the cusps follow them. Shut, as there, the cusps meet
+  // in the middle and sag toward the ventricle. Each badge's stub ends on the
+  // middle of its outer cusp.
+  const tubes = findAll(svg, (n) => n.tagName === 'path' && hasClass(n, 'hv-tube'));
+  const tubeFrom = (x, y) =>
+    pathPoints(tubes.map((n) => n.getAttribute('d')).find((d) => {
+      const p = pathPoints(d, 1)[0];
+      return Math.abs(p[0] - x) < 0.6 && Math.abs(p[1] - y) < 0.6;
+    }));
+  const outlet = (name, line, w, side) => {
+    const hw = w / 2 - 1; // hinges on the inside of the vessel wall
+    // Up the vessel from its root, to where both hinges are 5 px above the heart.
+    for (let i = 1; i < line.length - 1; i++) {
+      const [x, y] = line[i];
+      const tx = line[i + 1][0] - line[i - 1][0];
+      const ty = line[i + 1][1] - line[i - 1][1];
+      const tl = Math.hypot(tx, ty);
+      const n = [-ty / tl, tx / tl]; // across the vessel, to the viewer's right
+      const dn = [tx / tl, ty / tl]; // up the vessel; the ventricle is the other way
+      const P = (u, v) => [x + u * n[0] - v * dn[0], y + u * n[1] - v * dn[1]]; // v: toward the ventricle
+      if (![-1, 1].every((sd) => topAt(P(sd * hw, 0)[0]) - P(sd * hw, 0)[1] >= 5)) continue;
+      const vg = el('g', { class: 'dgb-valve', 'data-valve': name, 'data-cx': f1(x), 'data-cy': f1(y) }, cuspG);
+      const rims = [-1, 1].map((sd) => {
+        const a = P(sd * hw, 0); // hinge on the wall
+        const k = P(sd * hw * 0.5, 9); // the pocket's belly, toward the ventricle
+        const c = P(sd * 0.3, 0); // where the two cusps meet, in the middle
+        el('path', { d: `M${f1(a[0])},${f1(a[1])} Q${f1(k[0])},${f1(k[1])} ${f1(c[0])},${f1(c[1])}Z`, class: 'dgb-cusp' }, vg);
+        // Points along the pocket's curved edge.
+        return Array.from({ length: 21 }, (_, m) => {
+          const t = m / 20;
+          return [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * k[j] + t * t * c[j]);
+        });
+      });
+      const rim = rims[side > 0 ? 1 : 0];
+      return { at: [x, y], belly: rim[10], rim };
+    }
+    return null;
+  };
+  const vA = outlet('aortic', tubeFrom(ax, ay + 10), 19, -1);
+  const vP = outlet('pulmonary', tubeFrom(px, py + 10), 18, 1);
+  // The pulmonary artery's badge, on the vessel above its valve.
+  const pLine = tubeFrom(px, py + 10);
+  const b3 = pLine[Math.round(pLine.length * 0.84)];
+  badge(g, b3, 3);
+  // The aorta's badge on the arch: at its top, or a little back toward the
+  // ascending aorta if that is too near the pulmonary artery's badge.
+  const aLine = tubeFrom(ax, ay + 10);
+  let i2 = aLine.reduce((b, p, i) => (p[1] < aLine[b][1] ? i : b), 0);
+  while (i2 > 0 && dist(aLine[i2], b3) < 2 * 7.6 + 8) i2--;
+  badge(g, [aLine[i2][0], aLine[i2][1] + 1], 2);
+  // Each valve's badge beside its outer cusp; the stub ends on the nearest
+  // point of that cusp's curved edge.
+  const onRim = (rim, p) => rim.slice(6, 15).reduce((b, q) => (dist(q, p) < dist(b, p) ? q : b));
+  const b6 = [vP.belly[0] + 20, vP.belly[1] + 7];
+  const b7 = [vA.belly[0] - 21, vA.belly[1] + 2];
+  badge(g, b6, 6, { cls: 'valve', to: onRim(vP.rim, b6) });
+  badge(g, b7, 7, { cls: 'valve', to: onRim(vA.rim, b7) });
 
   // The note about the walls, under the heart, in the callipers' colour.
   label(g, 150, ANAT_VB[3] - 7, 'The left ventricle has the thicker wall', { size: 11, anchor: 'middle', cls: 'dgb-wallnote' });
@@ -292,7 +385,7 @@ const fallAt = (v) => {
 };
 
 const CV_T1 = 0.72; // the time shown (s): 18 small squares
-const CV_SQ_MAX = 18; // px per small square, at most
+const CV_SQ_MAX = 26.5; // px per small square, at most (the figure is then about 520 px wide)
 const CV_MIN_W = 260;
 const CV_MAX_W = 760;
 const CV_V = { top: 30, bottom: -112 }; // mV shown in the cell's panel
@@ -361,6 +454,11 @@ function segHits(x1, y1, x2, y2, r) {
   }
   return true;
 }
+// Do segments a-b and c-d cross?
+function segCross(a, b, c, d) {
+  const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+}
 const polyHits = (pts, r) => pts.some((p, i) => i > 0 && segHits(pts[i - 1][0], pts[i - 1][1], p[0], p[1], r));
 const grow = (b, d) => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 const meet = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -384,77 +482,124 @@ function drawCell(svg, W, ecg, m) {
   const x1 = x0 + pw;
   const X = (t) => x0 + t * pxs;
   const xL = x0 - ml + 2; // left edge of the drawing
-  const ky = Math.min(1.5, Math.max(1, pw / 250)); // px per mV
+  const ky = Math.min(1.6, Math.max(1, pw / 250)); // px per mV
 
   // --- Placing the cell's labels, in a frame where 26 mV is at y = 0 ------
+  // Each phase label sits beside the part of the curve it names, or near it
+  // with a short leader that ends on it. A few arrangements are tried in
+  // turn, best first; the first in which every label finds a clear place wins.
   const Y0 = (v) => (26 - v) * ky;
   const apPts = [];
   for (let t = 0; t <= CV_T1 + 1e-9; t += 0.001) apPts.push([X(t), Y0(apVoltage(t))]);
-  const clear = (b, placed) => b.x0 >= x0 + 1 && b.x1 <= x1 - 1 && !polyHits(apPts, grow(b, 2)) && !placed.some((o) => meet(grow(b, 3), o.box));
-  const placed = [];
-  const put = (o) => (placed.push(o), o);
-  const spec = (x, y, lines, anchor, cls) => ({ x, y, lines, anchor, cls, box: tbox(x, y, lines, FS, anchor) });
+  const spec = (x, y, lines, anchor, cls, extra = {}) => ({ x, y, lines, anchor, cls, box: tbox(x, y, lines, FS, anchor), ...extra });
+  const axisX = x0 - 7;
+  // Things every label keeps clear of: the axis, its labels, and "resting"
+  // under the resting line, before and after.
+  const rest = [
+    spec(x0 + 3, Y0(-90) + 14, ['resting'], 'start', 'rest', { phase: 'rest' }),
+    spec(x1 - 3, Y0(-90) + 14, ['resting'], 'end', 'rest', { phase: 'rest' }),
+  ];
+  const fixed = [
+    { box: { x0: axisX - 1, x1: axisX + 1, y0: Y0(CV_V.top), y1: Y0(CV_V.bottom) } },
+    { box: tbox(axisX - 6, Y0(CV_V.top) + 9, ['mV'], 11, 'end') },
+    { box: tbox(axisX - 6, Y0(0) + 4, ['0'], 11, 'end') },
+    { box: tbox(axisX - 6, Y0(-90) + 4, ['−90'], 11, 'end') },
+    ...rest,
+  ];
+  // The parts of the curve the labels name. A label without a leader must be
+  // nearer its own part than any other.
+  const part = (t0, t1) => apPts.filter(([x]) => x >= X(t0) - 1e-6 && x <= X(t1) + 1e-6);
+  const parts = { dep: part(AP.up0, AP.up1), plat: part(AP.notch, AP.fall), rep: part(fallAt(-20), AP.end) };
+  const gap = (b, pts) => Math.min(...pts.map(([x, y]) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1))));
+  const nearest = (c) => {
+    const own = gap(c.box, parts[c.phase]);
+    return own <= 10 && Object.keys(parts).every((k) => k === c.phase || gap(c.box, parts[k]) > own + 1);
+  };
+  const crossesCurve = (a, b) => apPts.some((p, i) => i > 0 && segCross(a, b, apPts[i - 1], p));
+  const fits = (c, placed) => {
+    const b = c.box;
+    if (b.x0 < xL || b.x1 > W - 2 || polyHits(apPts, grow(b, 2)) || placed.some((o) => meet(grow(b, 3), o.box))) return false;
+    if (!c.leader) return nearest(c);
+    // A leader touches the curve only at its own end, and crosses no label.
+    const [a, z] = c.leader;
+    const L = dist(a, z);
+    const e = [a[0] + ((z[0] - a[0]) * (L - 4)) / L, a[1] + ((z[1] - a[1]) * (L - 4)) / L];
+    return L > 4 && !crossesCurve(a, e) && !polyHits([a, e], grow(b, -1.5)) && !placed.some((o) => segHits(a[0], a[1], e[0], e[1], grow(o.box, 1)));
+  };
+  const W_DEP = textW('depolarisation', FS);
+  const W_REP = textW('repolarisation', FS);
 
-  // Resting, under the resting line, before and after.
-  put(spec(x0 + 3, Y0(-90) + 14, ['resting'], 'start', 'rest'));
-  put(spec(x1 - 3, Y0(-90) + 14, ['resting'], 'end', 'rest'));
-  // Depolarisation beside the upstroke; repolarisation beside the fall,
-  // outside it if there is room, else inside. Where neither fits (a narrow
-  // figure), both go above the curve: depolarisation over the upstroke's
-  // peak, repolarisation over the start of the fall with a short leader.
-  const first = (cands, placedNow) => cands.find((c) => clear(c.box, placedNow));
-  const dep =
-    first([-30, -45, -60, -75].map((v) => spec(X(AP.up1) + 6, Y0(v) + 4, ['depolarisation'], 'start', 'qrs')), placed) ||
-    (() => {
-      const w = textW('depolarisation', FS);
-      const xe = Math.max(X(AP.up1) + 4, x0 + 2 + w);
-      return { ...spec(xe, baseFor(0, 1, FS), ['depolarisation'], 'end', 'qrs'), above: true };
-    })();
-  put(dep);
-  let rep = first(
-    [
-      ...[-50, -35, -65].map((v) => spec(X(fallAt(v)) + 6, Y0(v) + 4, ['repolarisation'], 'start', 't')),
-      ...[-50, -65, -78].map((v) => spec(X(fallAt(v)) - 6, Y0(v) + 4, ['repolarisation'], 'end', 't')),
-    ],
-    placed,
-  );
-  if (!rep) {
-    const w = textW('repolarisation', FS);
-    const lo = dep.above ? dep.box.x1 + 8 : x0 + 2;
-    const xs = Math.max(lo, Math.min(X(fallAt(-14)) - 10, x1 - 2 - w));
-    rep = { ...spec(xs, baseFor(0, 1, FS), ['repolarisation'], 'start', 't'), above: true };
-    // From above and to the right of the fall, where the curve has already passed.
-    const to = [X(fallAt(-40)), Y0(-40)];
-    rep.leader = [[Math.min(rep.box.x1 - 4, Math.max(rep.box.x0 + 4, to[0] + 10)), rep.box.y1 + 1.5], to];
-  }
-  put(rep);
-  // The plateau's label, above the plateau (and above the other two if they
-  // are up there too), with a leader down through the gap between them.
-  const platMid = (AP.up1 + AP.fall) / 2;
-  const platText = 'plateau: the cell stays depolarised and contracts';
-  const raised = placed.filter((o) => o.above);
-  const platBottom = raised.length ? Math.min(...raised.map((o) => o.box.y0)) - 3 : 0;
-  let plat = null;
-  // It may reach past the plot on either side (nothing else is up there).
-  for (const maxW of [Math.min(W - 8, 360), pw * 0.72, pw * 0.58]) {
-    const lines = wrapEven(platText, maxW, FS);
-    const w = Math.max(...lines.map((l) => textW(l, FS)));
-    const xc = Math.min(W - w / 2 - 3, Math.max(xL + w / 2, X(platMid)));
-    const c = spec(xc, baseFor(platBottom, lines.length, FS), lines, 'middle', 'st');
-    if (!placed.some((o) => meet(grow(c.box, 2), o.box))) {
-      plat = c;
-      break;
+  // Depolarisation: left of the upstroke; else right of it; else over its peak.
+  const depLeft = [-40, -55, -25, -70].map((v) => spec(X(AP.up0) - 5, Y0(v) + 4, ['depolarisation'], 'end', 'qrs'));
+  const depRight = [-35, -55, -75].map((v) => spec(X(AP.up1) + 6, Y0(v) + 4, ['depolarisation'], 'start', 'qrs'));
+  const depTop = [spec(Math.max(X(AP.up1) + 3, x0 + 2 + W_DEP), baseFor(Y0(23), 1, FS), ['depolarisation'], 'end', 'qrs')];
+  // Repolarisation: right of the falling limb (in the T band or just past
+  // it); else above it, with a leader down onto the limb from the right side,
+  // where the curve has already passed.
+  const repRight = [-45, -55, -35, -65, -25, -75].map((v) => spec(X(fallAt(v)) + 6, Y0(v) + 4, ['repolarisation'], 'start', 't'));
+  const repAbove = [];
+  for (let k = 0; k < 6; k++) {
+    for (const vt of [-28, -40, -55, -70]) {
+      const lx = X(fallAt(vt));
+      for (const s of [lx - 12, lx - W_REP / 2, lx - W_REP + 12]) {
+        const xs = Math.min(W - 2 - W_REP, Math.max(xL, s));
+        const c = spec(xs, baseFor(Y0(9) - k * 15, 1, FS), ['repolarisation'], 'start', 't');
+        c.leader = [[Math.min(c.box.x1 - 4, Math.max(c.box.x0 + 4, lx)), c.box.y1 + 1.5], [lx, Y0(vt)]];
+        repAbove.push(c);
+      }
     }
   }
-  if (!plat) plat = spec(X(platMid), baseFor(platBottom, 1, FS), [platText], 'middle', 'st');
-  put(plat);
-  if (raised.length) {
-    // Through the gap between the raised labels, onto the middle of the plateau.
-    const gapL = dep.above ? dep.box.x1 + 3 : x0;
-    const gapR = rep.above ? rep.box.x0 - 3 : x1;
-    const lx = Math.min(gapR - 2, Math.max(gapL + 2, X(platMid)));
-    plat.leader = [[lx, plat.box.y1 + 1.5], [lx, Y0(apVoltage((lx - x0) / pxs)) - 2.5]];
+  // The plateau: directly above it, on one line if that is not much wider
+  // than the plateau, else on two; just clear of the curve if it can start
+  // right of the upstroke's peak, else higher, with a leader down onto it.
+  const platText = 'plateau: the cell stays depolarised and contracts';
+  const platPx = X(AP.fall) - X(AP.notch);
+  const platLines = textW(platText, FS) <= 1.6 * platPx ? [platText] : wrapEven(platText, textW(platText, FS) / 2 + 30, FS);
+  const platW = Math.max(...platLines.map((l) => textW(l, FS)));
+  const platMid = (AP.notch + AP.fall) / 2;
+  const platOn = [0, 1, 2].map((i) => {
+    const xc = Math.max(X(platMid) + i * 12, X(AP.up1) + 6 + platW / 2);
+    return spec(xc, baseFor(Y0(9), platLines.length, FS), platLines, 'middle', 'st');
+  });
+  const platAbove = [];
+  for (let k = 0; k < 8; k++) {
+    for (const dx of [0, -20, 20, -40, 40]) {
+      const xc = Math.min(W - 2 - platW / 2, Math.max(xL + platW / 2, X(platMid) + dx));
+      const c = spec(xc, baseFor(Y0(24) - k * 15, platLines.length, FS), platLines, 'middle', 'st');
+      for (let j = 0; j <= 12; j++) {
+        // Leader x: from the middle of the plateau outward, inside the label.
+        const lx = X(platMid) + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 5;
+        if (lx < X(AP.notch) + 3 || lx > X(AP.fall) - 3 || lx < c.box.x0 + 4 || lx > c.box.x1 - 4) continue;
+        platAbove.push({ ...c, leader: [[lx, c.box.y1 + 1.5], [lx, Y0(apVoltage((lx - x0) / pxs)) - 2.5]] });
+      }
+    }
   }
+
+  const tag = (list, phase) => list.map((c) => ({ ...c, phase }));
+  const dep = { left: tag(depLeft, 'dep'), right: tag(depRight, 'dep'), top: tag(depTop, 'dep') };
+  const rep = { right: tag(repRight, 'rep'), above: tag(repAbove, 'rep') };
+  const plat = { on: tag(platOn, 'plat'), above: tag(platAbove, 'plat') };
+  const plans = [
+    [[...dep.left, ...dep.right], plat.on, rep.right],
+    [[...dep.left, ...dep.right], plat.on, rep.above],
+    [[...dep.left, ...dep.right, ...dep.top], rep.right, [...plat.on, ...plat.above]],
+    [[...dep.left, ...dep.right, ...dep.top], [...rep.right, ...rep.above], [...plat.on, ...plat.above]],
+  ];
+  let placed = null;
+  let plan = -1;
+  for (let i = 0; i < plans.length && !placed; i++) {
+    const got = [...fixed];
+    for (const cands of plans[i]) {
+      const c = cands.find((cc) => fits(cc, got));
+      if (!c) break;
+      got.push(c);
+    }
+    if (got.length === fixed.length + 3) {
+      placed = [...rest, ...got.slice(fixed.length)];
+      plan = i;
+    }
+  }
+  if (!placed) placed = [...rest, dep.top[0], rep.above[0], plat.above[0]]; // never reached at 260 to 760 px
 
   // --- Vertical layout -------------------------------------------------------
   const FH = 12.5;
@@ -479,13 +624,14 @@ function drawCell(svg, W, ecg, m) {
   el('line', { x1: f1(x0), x2: f1(x1), y1: f1(Y(0)), y2: f1(Y(0)), class: 'dgb-zero' }, layer);
   el('path', { d: pathD(apPts.map(([x, y]) => [x, y + off])), class: 'dgb-ap' }, layer);
   for (const o of placed) {
+    const pg = el('g', { class: 'dgb-phase', 'data-phase': o.phase }, layer);
     if (o.leader) {
       const [a, b] = o.leader;
-      const g = el('g', { class: 'dgb-leader' }, layer);
+      const g = el('g', { class: 'dgb-leader' }, pg);
       el('line', { x1: f1(a[0]), y1: f1(a[1] + off), x2: f1(b[0]), y2: f1(b[1] + off) }, g);
       el('circle', { cx: f1(b[0]), cy: f1(b[1] + off), r: 1.9, class: 'dgb-tip' }, g);
     }
-    label(layer, o.x, o.y + off, o.lines, { size: FS, anchor: o.anchor, cls: `dgb-ph ${o.cls}` });
+    label(pg, o.x, o.y + off, o.lines, { size: FS, anchor: o.anchor, cls: `dgb-ph ${o.cls}` });
   }
   const apBottom = Y(CV_V.bottom);
 
@@ -536,7 +682,7 @@ function drawCell(svg, W, ecg, m) {
     el('rect', { x: f1(X(b.a)), y: f1(bandTop), width: f1(X(b.b) - X(b.a)), height: f1(tickY - bandTop), class: `dgb-band ${b.key}`, 'data-t0': b.a, 'data-t1': b.b }, bandG);
   }
 
-  return { height: bottom, X, Y, EY, q, pw, x0, bands, ap: { ...AP }, layout: dep.above || rep.above ? 'raised' : 'inline' };
+  return { height: bottom, X, Y, EY, q, pw, x0, bands, ap: { ...AP }, plan };
 }
 
 // ---------------------------------------------------------------------------

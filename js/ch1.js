@@ -227,37 +227,19 @@ const PLACE_RULES = {
 const PLACE_ORDER = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
 const signedDeg = (d) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(Math.round(d))}°`;
 
-// Angles pushed apart, in order, until neighbours are at least `sep`
-// degrees apart, so that slots for close leads (V3 and V4) do not overlap.
-function spreadAngles(angles, sep) {
-  const keys = Object.keys(angles).sort((a, b) => angles[a] - angles[b]);
-  const pos = keys.map((k) => angles[k]);
-  for (let it = 0; it < 200; it++) {
-    let moved = false;
-    for (let i = 1; i < pos.length; i++) {
-      const gap = pos[i] - pos[i - 1];
-      if (gap < sep - 1e-6) {
-        pos[i - 1] -= (sep - gap) / 2;
-        pos[i] += (sep - gap) / 2;
-        moved = true;
-      }
-    }
-    if (!moved) break;
-  }
-  return Object.fromEntries(keys.map((k, i) => [k, pos[i]]));
-}
-
 // One circle with an empty slot at each lead position, and above it a tray
 // for the names of that plane's leads. The slot for a position is keyed by
-// the lead that belongs there; that key is never shown.
-function placementPlane(parent, { title, name, trayLabel, leads, labels, sideY, sep, describe, onSlot }) {
+// the lead that belongs there; that key is never shown. Every slot sits on
+// its lead's own spoke, at radius `ring`; a slot that would overlap a
+// neighbour (V3 and V4 are only 11° apart) moves outward along its spoke.
+function placementPlane(parent, { title, name, trayLabel, leads, labels, sideY, ring = 112, describe, onSlot }) {
   const W = 300;
   const TOP = 48; // the viewBox starts here: nothing is drawn above
   const H = 306;
   const c = 150;
   const R = 78; // the circle
-  const RS = 112; // centres of the slots
   const SR = 19; // slot radius: 38 units, 34 px across at the narrowest width
+  const GAP = 4; // smallest space between two slots
   const fig = h('figure', { className: 'ecg-plane lp-plane' }, parent);
   h('figcaption', { textContent: title }, fig);
   const tray = h('div', { className: 'lp-tray' }, fig);
@@ -273,32 +255,82 @@ function placementPlane(parent, { title, name, trayLabel, leads, labels, sideY, 
     [c, H - 4, 'middle'],
     [3, sideY, 'start'],
   ];
-  labels.forEach((text, i) => {
+  // Rough boxes round the orientation words (10.5-unit text), for placing badges.
+  const boxes = labels.map((text, i) => {
     const t = el('text', { x: at[i][0], y: at[i][1], class: 'side-label', 'text-anchor': at[i][2] }, svg);
     t.textContent = text;
+    const w = text.length * 5.8;
+    const x0 = at[i][2] === 'end' ? at[i][0] - w : at[i][2] === 'middle' ? at[i][0] - w / 2 : at[i][0];
+    return [x0, at[i][1] - 9, x0 + w, at[i][1] + 2];
   });
-  const shown = sep ? spreadAngles(leads, sep) : leads;
+  // Slot radii, placed from the largest angle down so that of two close
+  // neighbours the one nearer the patient's left (V4) moves out.
+  const radius = {};
+  const centre = (key, r) => [c + r * Math.cos(rad(leads[key])), c + r * Math.sin(rad(leads[key]))];
+  for (const key of Object.keys(leads).sort((p, q) => leads[q] - leads[p])) {
+    let r = ring;
+    const clash = () => {
+      const [x, y] = centre(key, r);
+      return Object.keys(radius).some((k) => {
+        const [u, v] = centre(k, radius[k]);
+        return Math.hypot(x - u, y - v) < 2 * SR + GAP;
+      });
+    };
+    while (clash()) r += 0.5;
+    radius[key] = r;
+  }
+  // Lines drawn for every lead: the spoke to the circle and its thinner
+  // continuation to the slot.
+  const segs = Object.keys(leads).map((k) => {
+    const a = rad(leads[k]);
+    return [c, c, c + (radius[k] - SR) * Math.cos(a), c + (radius[k] - SR) * Math.sin(a)];
+  });
+  // Where the tick or cross goes: on the slot's edge, at the place furthest
+  // from the other slots, the lines and the words (upper right if free).
+  const BR = 8;
+  const segDist = (x, y, [x1, y1, x2, y2]) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const f = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - x1 - f * dx, y - y1 - f * dy);
+  };
+  const boxDist = (x, y, [x0, y0, x1, y1]) => Math.hypot(x - Math.max(x0, Math.min(x, x1)), y - Math.max(y0, Math.min(y, y1)));
+  function badgeAt(key) {
+    const [sx, sy] = centre(key, radius[key]);
+    let best = null;
+    for (let d = -45; d < 315; d += 15) {
+      const x = sx + SR * Math.cos(rad(d));
+      const y = sy + SR * Math.sin(rad(d));
+      let room = Math.min(x - BR, W - BR - x, y - BR - TOP, H - BR - y);
+      for (const k of Object.keys(leads)) {
+        if (k !== key) room = Math.min(room, Math.hypot(x - centre(k, radius[k])[0], y - centre(k, radius[k])[1]) - SR - BR);
+      }
+      for (const sg of segs) room = Math.min(room, segDist(x, y, sg) - BR);
+      for (const b of boxes) room = Math.min(room, boxDist(x, y, b) - BR);
+      room = Math.min(room, boxDist(x, y, [sx - 13, sy - 5, sx + 13, sy + 5]) - BR + 6); // the slot's own name
+      const score = Math.min(room, 6) - 0.001 * Math.abs(d + 45); // enough room: keep to the upper right
+      if (!best || score > best.score) best = { score, x, y };
+    }
+    return [best.x, best.y];
+  }
   const slots = {};
   for (const [key, angle] of Object.entries(leads)) {
     const a = rad(angle);
-    const b = rad(shown[key]);
     const rimX = c + R * Math.cos(a);
     const rimY = c + R * Math.sin(a);
     setLine(el('line', { class: 'lp-spoke' }, svg), c, c, rimX, rimY);
-    const sx = c + RS * Math.cos(b);
-    const sy = c + RS * Math.sin(b);
-    // Leader from the true position on the circle to the edge of the slot.
-    const d = Math.hypot(sx - rimX, sy - rimY);
-    if (d > SR + 2) {
-      setLine(el('line', { class: 'lp-leader' }, svg), rimX, rimY, sx - ((sx - rimX) * SR) / d, sy - ((sy - rimY) * SR) / d);
+    const [sx, sy] = centre(key, radius[key]);
+    // The spoke carries on, thinner, from the circle to the edge of the slot.
+    if (radius[key] - SR > R + 2) {
+      const e = radius[key] - SR;
+      setLine(el('line', { class: 'lp-leader' }, svg), rimX, rimY, c + e * Math.cos(a), c + e * Math.sin(a));
     }
     el('circle', { cx: rimX, cy: rimY, r: 3, class: 'lp-dot' }, svg);
     const g = el('g', { class: 'lp-slot' }, svg);
     el('circle', { cx: sx, cy: sy, r: SR, class: 'lp-ring' }, g);
     const label = el('text', { x: sx, y: sy, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'lp-name' }, g);
     // Right or wrong, after Check: a tick or a cross on the slot's edge.
-    const bx = sx + SR * 0.72;
-    const by = sy - SR * 0.72;
+    const [bx, by] = badgeAt(key);
     const badge = el('g', { class: 'lp-badge' }, g);
     el('circle', { cx: bx, cy: by, r: 8 }, badge);
     const mark = el('text', { x: bx, y: by, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, badge);
@@ -351,7 +383,7 @@ export function leadPlacementIsland(root) {
     leads: CHEST_LEADS,
     labels: ['back', "patient's left", 'front of chest', "patient's right"],
     sideY: 110,
-    sep: 23,
+    ring: 118,
     describe: (a) => `at ${Math.round(a)}° from the patient's left toward the front`,
     onSlot,
   });

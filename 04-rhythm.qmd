@@ -180,7 +180,9 @@ Second-degree block has two forms. In the first (Mobitz type I, or Wenckebach)
 the PR interval lengthens beat by beat until one P wave is not conducted, and
 the cycle repeats. In the second (Mobitz type II) the PR interval is constant
 and a P wave is suddenly not conducted. The second form is more likely to
-progress to complete block.
+progress to complete block. Its block lies below the AV node, so in practice
+it often comes with a wide QRS complex from bundle branch block. The figure
+shows it with a narrow QRS complex to keep the two forms easy to compare.
 
 ::: {.try-this}
 **Try this.** Go back to the interactive figure above.

@@ -685,7 +685,7 @@ export const RHYTHMS = {
     read: [
       'Present, upright in II, and regular.',
       'The PR interval is the same every beat (160 ms), but now and then a P wave is suddenly not followed by a QRS complex.',
-      'Narrow.',
+      'Narrow here. In practice Mobitz type II often comes with a wide QRS complex from bundle branch block, because the block is below the AV node.',
     ],
   },
   chb: {
