@@ -365,7 +365,7 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   canvas.setAttribute('role', 'img');
   canvas.setAttribute(
     'aria-label',
-    'A see-through upper body with the heart at the centre, the heart arrow, the six limb-lead cameras on a ring in the frontal plane and V1 to V6 on the chest. Drag to turn it.',
+    'A see-through upper body with the heart at the centre, the vector drawn as an arrow from the heart, the six limb leads on a ring in the frontal plane and V1 to V6 on the chest. Drag to turn it.',
   );
   stage.appendChild(canvas);
   const labelLayer = h('div', { className: 't3d-labels' }, stage);

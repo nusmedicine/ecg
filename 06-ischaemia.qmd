@@ -1,33 +1,63 @@
-# Ischaemia and infarction: the injury arrow
+# Ischaemia and infarction
 
 In a normal beat the ST segment is flat. Every ventricular cell is depolarised
-and at the same voltage, so there is no difference between regions and no
-arrow.
+and at the same voltage, so no region differs from another and there is no
+vector.
 
-Acutely injured muscle cannot hold the same voltage as its healthy neighbours.
-That difference between injured and healthy muscle produces an arrow during the
-ST segment, where there should be none. It is called the **injury arrow**, and
-this chapter is about its direction.
+Acutely injured muscle cannot reach or hold the same voltage as its healthy
+neighbours. During the ST segment the healthy muscle is fully depolarised and
+the injured muscle is not. Chapter 1 defined the vector as pointing from
+muscle that has depolarised toward muscle that has not. So a vector appears
+during the ST segment, pointing from healthy muscle toward injured muscle.
+This is the **ST vector**, and this chapter is about its direction.
 
-## One rule
+## The direction of the ST vector
 
-**When the full thickness of the wall is injured, the injury arrow points
-toward the injured region.**
+**When the full thickness of the wall is injured, the ST vector points toward
+the injured region.** Full-thickness injury is called **transmural**. It is
+what happens when a coronary artery is blocked, and on the ECG it is called an
+ST-elevation myocardial infarction (STEMI).
 
-Everything else follows from chapter 1:
+The rest follows from chapter 1.
 
-- Cameras **facing** the injury see the arrow coming toward them: **ST
+- Leads **facing** the injury record the vector coming toward them: **ST
   elevation**.
-- Cameras **at right angles** to it see nothing: the ST segment is level.
-- Cameras on the **far side** see the arrow going away: **ST depression**.
+- Leads **at right angles** to it record no change: the ST segment is level.
+- Leads on the **far side** record the vector pointing away: **ST
+  depression**.
 
-The ST depression seen on the far side is called a **reciprocal change**. It is
-the same injury, viewed from behind. It does not mean there is a second
-problem.
+The ST depression on the far side is called a **reciprocal change**. It is the
+same injury recorded from behind. It does not mean there is a second problem.
 
-This is how an infarct can be located. You do not need a lead directly over
-it. The pattern of elevation, no change and depression across the twelve
-cameras fixes the direction of the arrow, and the arrow points at the injury.
+This is how an infarct is located. No lead needs to be directly over it. The
+pattern of elevation, no change and depression across the twelve leads fixes
+the direction of the vector, and the vector points at the injury.
+
+## The walls and the leads that face them
+
+Each coronary artery supplies a region of the left ventricle. The regions are
+named as walls, and each wall faces a group of leads. "Faces" has a precise
+meaning here: a vector pointing toward that wall points toward those leads.
+
+```{=html}
+<div id="island-territories"></div>
+<script type="module">
+  import { territoriesDiagram } from './js/diagrams-anatomy.js';
+  territoriesDiagram(document.getElementById('island-territories'));
+</script>
+```
+
+| Injured wall | ST vector points | ST elevation | Reciprocal ST depression | Usual artery |
+|---|---|---|---|---|
+| **Anterior** (front) | Forward | V1 to V4 | Sometimes II, III, aVF | Left anterior descending |
+| **Lateral** (left side) | To the patient's left | I, aVL, V5, V6 | III, aVF | Circumflex, or a branch of the left anterior descending |
+| **Inferior** (under-surface) | Toward the feet | II, III, aVF | aVL, often I | Right coronary, sometimes circumflex |
+| **Posterior** (back) | Backward | None on a standard ECG | V1 to V3 | Right coronary or circumflex |
+
+The table can be worked out from the positions of the leads in chapter 1. The
+lists are the core leads for each wall. A real infarct often extends into the
+neighbouring leads: an anterior infarct may reach V5, and a lateral one often
+gives some depression in V1 and V2.
 
 ```{=html}
 <div id="island-injury"></div>
@@ -38,37 +68,48 @@ cameras fixes the direction of the arrow, and the arrow points at the injury.
 ```
 
 ::: {.try-this}
-**Try this.** The purple arrow is the injury arrow. The coloured dots on the
-circles show which cameras see ST elevation and which see depression, and how
-much. The thin grey line in each lead is the normal beat, and the shading shows
-where the trace is above it (teal) or below it (red). Click a trace to see that
-lead enlarged under the grid.
+**Try this.** The purple arrow is the ST vector. The coloured dots on the
+circles show which leads record ST elevation and which record depression, and
+how much. The thin grey line in each lead is the normal beat, and the shading
+shows where the trace is above it (teal) or below it (red). Click a trace to
+see that lead enlarged under the grid.
 
-1. Choose **inferior**. The arrow points toward the feet. Which three leads
+1. Choose **Inferior**. The vector points toward the feet. Which three leads
    show elevation? Find aVL on the frontal circle and predict what it shows
    before you look.
 2. Move the frontal direction slider slowly from inferior round toward lateral.
-   Watch the ST segment in leads I, aVL, III and aVF shrink, pass through
-   level, and reverse as the arrow sweeps past right angles to each one.
-3. Choose **anterior**, then tilt the arrow backward with the front-to-back
+   Watch the ST segment in leads I, aVL, III and aVF. What happens as the
+   vector passes right angles to each one?
+3. Choose **Anterior**, then tilt the vector backward with the front-to-back
    slider until it points at the back of the heart. Watch V1 to V3.
-4. Choose **posterior**. No standard camera faces the back of the heart. What
-   is the only sign of this infarct on a standard ECG?
+4. Choose **Posterior**. No standard lead faces the back of the heart. What
+   does a standard ECG show?
 :::
 
-## The injury arrow inside a body
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. II, III and aVF show elevation. aVL looks from the left shoulder, on the
+   far side from the feet, and shows depression.
+2. In each lead the ST shift shrinks, passes through level and reverses.
+3. The elevation in V1 to V3 shrinks, passes through level and becomes
+   depression.
+4. ST depression in V1 to V3. The section on the posterior infarct below
+   explains it.
+:::
+
+## The ST vector in three dimensions
 
 The two circles show front and back poorly, and front and back are what
 separate an anterior infarct from a posterior one. The torso below is the one
-from chapter 1, with the injury arrow in it.
+from chapter 1, with the ST vector in it.
 
-Each camera is a dot coloured by what it records during the ST segment: teal
-for elevation, red for depression, and small and grey for no change. A larger
-dot means a larger shift. The line under the torso lists the same leads in
-words.
+Each lead is a dot coloured by what it records during the ST segment: teal for
+elevation, red for depression, and small and grey for no change. A larger dot
+means a larger shift. The line under the torso lists the same leads in words.
 
-Choosing a lead under **Show a lead's view** draws that camera's axis through
-the heart, with the arrow's shadow on it.
+Choosing a lead under **Show a lead's view** draws that lead's line of sight
+through the heart, with the vector's projection on it.
 
 ```{=html}
 <div id="island-torso-injury"></div>
@@ -81,83 +122,79 @@ the heart, with the arrow's shadow on it.
 ::: {.try-this}
 **Try this.**
 
-1. Choose **Inferior** and press **Front**. The arrow points at the feet. The
+1. Choose **Inferior** and press **Front**. The vector points at the feet. The
    teal dots are at the bottom of the ring and the red ones at the top. Most of
-   the chest leads are grey, because the arrow lies across their view.
+   the chest leads are grey, because the vector lies across their line of
+   sight.
 2. Choose **Anterior** and press **Left side**. The front of the chest is on
-   your left. The arrow points out through it, at the chest leads, and they
+   your left. The vector points out through it, at the chest leads, and they
    turn teal.
-3. Stay in the side view and choose **Posterior**. The arrow now points out
-   through the back, where there are no cameras. The chest leads on the front
-   turn red, because all they can see is the arrow leaving.
+3. Stay in the side view and choose **Posterior**. The vector now points out
+   through the back, where there are no leads. The chest leads on the front
+   turn red, because they record the vector pointing away.
 4. Still in the side view, drag the **Front to back** slider slowly from one
    end to the other. Watch each chest lead go from teal through grey to red as
-   the arrow swings past right angles to it.
-5. Choose **Inner layer**. The arrow points up and to the patient's right.
-   Find the one camera it points at.
+   the vector passes right angles to it.
 :::
-
-## Territories
-
-Each coronary artery supplies a region of the left ventricle, and each region
-faces a group of leads.
-
-| Injured wall | Arrow points | ST elevation | Reciprocal ST depression | Usual artery |
-|---|---|---|---|---|
-| **Anterior** | Forward | V1 to V4 | Often II, III, aVF | Left anterior descending |
-| **Lateral** | To the patient's left | I, aVL, V5, V6 | III, aVF | Circumflex, or a branch of the left anterior descending |
-| **Inferior** | Toward the feet | II, III, aVF | aVL, often I | Right coronary, sometimes circumflex |
-| **Posterior** | Backward | None on a standard ECG | V1 to V3 | Right coronary or circumflex |
-
-You do not have to memorise this table. Know where each camera sits, and the
-table can be worked out. The picture shows each wall with the cameras that
-face it.
-
-```{=html}
-<div id="island-territories"></div>
-<script type="module">
-  import { territoriesDiagram } from './js/diagrams-anatomy.js';
-  territoriesDiagram(document.getElementById('island-territories'));
-</script>
-```
-
-The lists are the core leads for each territory. A real infarct, and the
-figures above, often spill into the neighbouring leads: an anterior infarct
-may reach V5, and a lateral one often gives some depression in V1 and V2.
 
 ### The posterior infarct
 
-A posterior infarct produces an injury arrow pointing straight backward. The
-six chest leads are all on the front and left of the chest, so none of them
-faces it. V1 to V3 are on the opposite side and see the arrow going away, so
-they record ST depression.
+A posterior infarct produces an ST vector pointing straight backward. The six
+chest leads are all on the front and left of the chest, so none of them faces
+it. V1 to V3 are on the opposite side and record the vector pointing away, so
+they show ST depression. These leads record the back wall's changes upside
+down, so the R wave in them is also often taller than usual and the T wave
+upright.
 
-ST depression in V1 to V3 can therefore be the reciprocal view of a
-full-thickness infarct of the back wall. Placing extra leads on the back, V7
-to V9, shows the elevation directly.
+ST depression in V1 to V3 can therefore be the reciprocal view of a transmural
+infarct of the back wall. Extra leads placed on the back, V7 to V9, show the
+elevation directly. A posterior infarct usually accompanies an inferior or
+lateral one.
+
+### The right ventricle
+
+An inferior infarct can include the right ventricle, which no standard lead
+faces. Leads placed on the right side of the chest show it. It matters because
+these patients can become very hypotensive if given nitrates. An inferior
+infarct is a reason to record right-sided leads.
+
+### How much elevation counts
+
+ST elevation is measured at the point where the QRS complex ends, against the
+baseline before the P wave. It counts when it is at least 1 mm in two
+neighbouring leads. V2 and V3 are the exception: 1 to 2 mm of ST elevation
+there is common in healthy people, and the threshold is higher (2 mm in men of
+40 and over, 2.5 mm in younger men, 1.5 mm in women).
+
+**A normal ECG does not exclude an infarct.** Early on, or when the injured
+area faces no lead, the ECG may show little. If the history fits, the ECG is
+repeated and compared with an earlier one.
 
 ### Reciprocal change as confirmation
 
 ST elevation has causes other than infarction. Reciprocal depression makes
-infarction much more likely, because it shows the elevation comes from a
-single arrow pointing in one direction. Conditions that cause ST elevation
-everywhere, such as pericarditis, do not produce a matching pattern of
-reciprocal depression.
+infarction much more likely, because it shows that the elevation comes from a
+single vector pointing in one direction. Its absence does not exclude an
+infarct, and anterior infarcts often have none.
+
+Pericarditis is the usual contrast. It raises the ST segment in most leads,
+in a pattern that fits no single wall, and depresses it only in aVR and V1.
+The PR segment is often depressed as well.
 
 ## Injury limited to the inner layer
 
 The inner layer of the wall, next to the cavity, is the most vulnerable to a
-poor blood supply. If only that layer is injured, the injury arrow points from
-the outer wall toward the cavity.
+poor blood supply. Injury limited to it is called **subendocardial**. The ST
+vector then points from the healthy outer layer toward the injured inner
+layer, which is toward the cavity.
 
-When this happens around much of the ventricle, as in severe narrowing of
-several arteries or of the left main artery, the arrows from each part of the
-wall all point inward. Their sum points toward the base of the heart, up and
-to the patient's right. The result is:
+When this happens around much of the ventricle, the vectors from each part of
+the wall all point inward. Their sum points toward the base of the heart, up
+and to the patient's right. The result is:
 
-- **ST depression in many leads**, because nearly every camera sits outside
-  the wall and sees the arrow going away
-- **ST elevation in aVR**, the one camera that looks into the cavity from the
+- **ST depression in many leads**, because nearly every lead is outside the
+  wall and records the vector pointing away
+- **ST elevation in aVR**, the one lead that looks into the cavity from the
   right shoulder
 
 ```{=html}
@@ -168,17 +205,20 @@ to the patient's right. The result is:
 </script>
 ```
 
-This pattern does not locate a territory. Choose **inner layer** in either
-figure above to see it.
+This pattern does not locate a wall. It is seen with severe narrowing of
+several arteries or of the left main artery, and also whenever the heart's
+demand for oxygen greatly exceeds its supply, as in a very fast rhythm, severe
+anaemia or shock. Choose **Subendocardial** in either interactive figure above
+to see it.
 
 ## How an infarct changes with time
 
-A full-thickness infarct passes through stages. Use the stage control in the
-first figure of this chapter to see each one.
+A transmural infarct passes through stages. The stage control in the first
+interactive figure of this chapter shows each one in all twelve leads.
 
 | Stage | Time | What you see in the leads facing the infarct | Why |
 |---|---|---|---|
-| **Acute** | Minutes to hours | ST elevation, tall T wave | Injured muscle, injury arrow |
+| **Acute** | Minutes to hours | ST elevation, tall T wave | Injured muscle, ST vector |
 | **Evolving** | Hours to days | Q wave appears, ST elevation settling, T wave inverts | Muscle is dying, repolarisation is abnormal |
 | **Old** | Weeks onward | Q wave remains, ST level, T wave may recover | Scar |
 
@@ -190,13 +230,17 @@ first figure of this chapter to see each one.
 </script>
 ```
 
+The times vary. A tall T wave can be the only sign in the first minutes. Q
+waves can appear within an hour or two, and their presence does not mean it is
+too late to treat.
+
 ### Why dead muscle makes a Q wave
 
-Dead muscle does not depolarise, so it makes no arrow. Early in the QRS, the
-wall opposite the infarct is still depolarising normally, with nothing on the
-infarcted side to balance it. The net arrow therefore points **away** from the
-infarct. A camera facing the infarct sees the QRS begin with a downward
-deflection, a Q wave.
+Dead muscle does not depolarise, so it produces no vector. Early in the QRS
+complex the wall opposite the infarct depolarises normally, with nothing on
+the infarcted side to balance it. The net vector therefore points **away**
+from the infarct. A lead facing the infarct records the QRS complex beginning
+with a downward deflection, a Q wave.
 
 ```{=html}
 <div id="island-q-wave"></div>
@@ -207,27 +251,32 @@ deflection, a Q wave.
 ```
 
 A pathological Q wave is at least one small square wide (40 ms) and usually at
-least a quarter of the height of the R wave that follows it. The normal septal
-q wave from chapter 2 is narrower and shallower than that.
+least a quarter of the height of the R wave that follows it, and it is present
+in two or more neighbouring leads. The normal septal q wave from chapter 2 is
+narrower and shallower. A Q wave in lead III alone, or in aVR, is normal.
 
-The injury arrow points toward the infarct and the Q-wave arrow points away
-from it. Both locate the same territory, in the same leads.
+The ST vector points toward the infarct and the Q-wave vector points away from
+it. Both locate the same wall, in the same leads.
 
-## Before you read the ST segment
+## When the ST rule does not apply
 
-The rule above assumes that the ventricles were activated normally. Check
-these first.
+The rule assumes that the ventricles were activated normally. Check these
+before reading the ST segment.
 
-- **Left bundle branch block and ventricular rhythms** produce ST elevation
-  and depression of their own, as chapter 5 described.
-- **WPW** can produce downward delta waves that look like Q waves.
-- **A raised ST segment in every lead** with no reciprocal depression suggests
-  pericarditis or a normal variant.
+- **Left bundle branch block and ventricular rhythms** move the ST segment
+  themselves, opposite to the main direction of the QRS complex, as chapter 5
+  described. ST change in the same direction as the QRS complex is not
+  expected and suggests infarction. Right bundle branch block does not move
+  the ST segment.
+- **The WPW pattern** can produce downward delta waves that look like Q waves.
+- **ST elevation in most leads** with depression only in aVR and V1 suggests
+  pericarditis.
+- **Small ST elevation in V2 and V3** is often normal.
 
-This is one reason the systematic read in the next chapter looks at rhythm and
-conduction before it looks at the ST segment.
+This is why the method in chapter 7 looks at rhythm and conduction before it
+looks at the ST segment.
 
-## Practise
+## Practice questions
 
 ```{=html}
 <div id="island-territory-quiz"></div>
@@ -238,14 +287,27 @@ conduction before it looks at the ST segment.
 ```
 
 For each one, list the leads with elevation, then the leads with depression,
-and work out which way a single arrow would have to point to produce both.
+and work out which way a single vector would have to point to produce both.
 
-## What to take away
+## Summary
 
-- Full-thickness injury makes an arrow that points at the injury.
-- Elevation, no change and depression are three views of that one arrow.
-- Reciprocal depression confirms the direction.
-- ST depression in V1 to V3 may be a posterior infarct seen from the front.
-- Widespread depression with elevation in aVR means inner-layer injury around
-  much of the ventricle.
-- Q waves mark dead muscle and point to the same territory.
+- Transmural injury produces an ST vector that points at the injury.
+- Elevation, no change and depression are the same vector recorded from
+  different leads.
+- Reciprocal depression supports the diagnosis. Its absence does not exclude
+  it, and neither does a normal ECG.
+- ST depression in V1 to V3 may be a posterior infarct recorded from the
+  front.
+- Widespread depression with elevation in aVR means subendocardial injury
+  around much of the ventricle.
+- Q waves mark dead muscle and locate the same wall.
+
+Chapter 7 puts the chapters together into one sequence for reading any ECG.
+
+::: {.callout-note collapse="true"}
+## What this chapter leaves out
+
+T-wave changes without ST change, the other causes of ST elevation
+(ventricular hypertrophy, early repolarisation, an aneurysm after an old
+infarct), and the treatment of infarction.
+:::

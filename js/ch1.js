@@ -50,7 +50,7 @@ export function projectionIsland(root) {
   const row = h('div', { className: 'ecg-row' }, root);
   const svg = el('svg', { viewBox: `0 0 ${S} ${S}`, class: 'ecg-svg ecg-drag' }, row);
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'A heart arrow and a movable camera on a circle');
+  svg.setAttribute('aria-label', 'The cardiac vector (orange arrow) and a movable lead on a circle');
   el('circle', { cx: c, cy: c, r: R, class: 'rim' }, svg);
   const axis = el('line', { class: 'lead-axis' }, svg);
   const drop = el('line', { class: 'drop' }, svg);
@@ -73,8 +73,8 @@ export function projectionIsland(root) {
   readout.setAttribute('aria-live', 'polite');
 
   const controls = h('div', { className: 'ecg-controls' }, root);
-  const leadIn = slider(controls, 'Camera angle', st.lead, (v) => ((st.lead = v), draw()));
-  const vecIn = slider(controls, 'Arrow angle', st.vec, (v) => ((st.vec = v), draw()));
+  const leadIn = slider(controls, 'Lead angle', st.lead, (v) => ((st.lead = v), draw()));
+  const vecIn = slider(controls, 'Vector angle', st.vec, (v) => ((st.vec = v), draw()));
 
   function draw() {
     const a = rad(st.lead);
@@ -98,8 +98,8 @@ export function projectionIsland(root) {
     const between = Math.round(Math.abs(normDeg(st.vec - st.lead)));
     const verdict = { pos: 'an upward deflection', neg: 'a downward deflection', flat: 'an almost flat line' }[sign];
     readout.innerHTML =
-      `Angle between arrow and camera: <strong>${between}°</strong>.<br>` +
-      `The camera sees <strong>${Math.round(p * 100)}%</strong> of the arrow: ${verdict}.`;
+      `Angle between vector and lead: <strong>${between}°</strong>.<br>` +
+      `The lead records <strong>${Math.round(p * 100)}%</strong> of the vector: ${verdict}.`;
     leadIn.value = st.lead;
     vecIn.value = st.vec;
   }
@@ -134,7 +134,7 @@ export function movingArrowIsland(root) {
   const row = h('div', { className: 'ecg-row' }, root);
   const svg = el('svg', { viewBox: `0 0 ${S} ${S}`, class: 'ecg-svg ecg-drag' }, row);
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'The heart arrow moving through one beat, seen from the front');
+  svg.setAttribute('aria-label', 'The cardiac vector moving through one beat, seen from the front');
   el('circle', { cx: c, cy: c, r: R, class: 'rim' }, svg);
   const loop = el('path', { class: 'loop' }, svg);
   loop.setAttribute(
@@ -175,7 +175,7 @@ export function movingArrowIsland(root) {
     setLine(axis, c - R * Math.cos(a), c - R * Math.sin(a), c + R * Math.cos(a), c + R * Math.sin(a));
     const name = frontalName(angle);
     cam.set(c, R + 16, angle, name);
-    trace.setLabel(`Camera at ${name}`);
+    trace.setLabel(`Lead ${name}`);
     trace.setData(smp.t, traceFor(smp, frontalDir(angle)));
     trace.setTime(smp.t[st.i]);
     drawArrow();

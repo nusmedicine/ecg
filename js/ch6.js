@@ -12,7 +12,7 @@ export const INJURY_PRESETS = {
   inferior: { label: 'Inferior', frontal: 100, tilt: 0, mag: 0.3, points: 'down, toward the feet' },
   posterior: { label: 'Posterior', frontal: 90, tilt: -85, mag: 0.3, points: 'backward, toward the back of the chest' },
   inner: {
-    label: 'Inner layer',
+    label: 'Subendocardial',
     frontal: -150,
     tilt: -20,
     mag: 0.22,
@@ -99,7 +99,7 @@ function injuryPlanes(parent, pick) {
   ]) {
     p.vec.g.style.display = 'none'; // no heart arrow here
     p.svg.setAttribute('role', 'group');
-    p.svg.setAttribute('aria-label', `${name}: the injury arrow, and a dot at each lead sized by its ST shift`);
+    p.svg.setAttribute('aria-label', `${name}: the ST vector, and a dot at each lead sized by its ST shift`);
   }
   const k = (0.85 * frontal.R) / 0.3; // 0.30 mV reaches 85% of the radius
   return {
@@ -219,10 +219,10 @@ export function injuryIsland(root) {
     const parts = [];
     if (st.stage === 'old') {
       parts.push(
-        'Old infarct: the dead muscle is now scar, which makes no injury arrow (shown faded), so every ST segment is level.',
+        'Old infarct: the dead muscle is now scar, which makes no ST vector (shown faded), so every ST segment is level.',
       );
     } else {
-      if (st.stage === 'evolving') parts.push('Evolving: the injury arrow has shrunk to half its acute size.');
+      if (st.stage === 'evolving') parts.push('Evolving: the ST vector has shrunk to half its acute size.');
       parts.push(`<strong>ST elevation:</strong> ${list(f.elev, f.st)}.`);
       parts.push(`<strong>ST depression:</strong> ${list(f.dep, f.st)}.`);
     }
@@ -230,7 +230,7 @@ export function injuryIsland(root) {
       parts.push(`<strong>Q waves:</strong> ${list(f.qWave)}.`);
       parts.push(`<strong>T wave inverted:</strong> ${list(f.tInv)}.`);
     }
-    if (st.preset === 'inner') parts.push('Inner-layer injury does not make Q waves, so the stage control is off.');
+    if (st.preset === 'inner') parts.push('Subendocardial (inner-layer) injury does not make Q waves, so the stage control is off.');
     if (st.stage !== 'old') parts.push('<span class="ch56-note">(ST shifts in mV.)</span>');
     readout.innerHTML = parts.join(' ');
   }
@@ -262,9 +262,9 @@ const WHY = {
   lateral: 'I, aVL, V5 and V6 face it, and III and aVF sit on the far side.',
   inferior: 'II, III and aVF face it, and aVL sits on the far side.',
   posterior:
-    'No standard lead faces the back of the heart. V1 to V3 sit on the far side and see the arrow going away: ST depression is the only sign.',
+    'No standard lead faces the back of the heart. V1 to V3 sit on the far side and see the vector going away. ST depression in V1 to V3 is the main sign on a standard ECG; a tall R wave in the same leads supports it.',
   inner:
-    'Nearly every camera sits outside the wall and sees the arrow going away; only aVR looks into the cavity. This pattern does not point to one territory.',
+    'Nearly every lead sits outside the wall and sees the vector going away; only aVR looks into the cavity. This pattern does not point to one territory.',
 };
 
 export function territoryQuizIsland(root) {
@@ -317,13 +317,13 @@ export function territoryQuizIsland(root) {
         ['lateral', 'Lateral'],
         ['inferior', 'Inferior'],
         ['posterior', 'Posterior'],
-        ['inner', 'Inner layer (widespread)'],
+        ['inner', 'Subendocardial (inner layer, widespread)'],
       ],
       answer: key,
       explain:
         `${f.elev.length ? `ST elevation in <strong>${list(f.elev)}</strong>` : 'No ST elevation in any lead'}; ` +
         `${f.dep.length ? `ST depression in <strong>${list(f.dep)}</strong>` : 'no ST depression'}. ` +
-        `${f.elev.length && f.dep.length ? 'Both fit' : 'This fits'} one arrow pointing ${p.points}. ${WHY[key]}`,
+        `${f.elev.length && f.dep.length ? 'Both fit' : 'This fits'} one ST vector pointing ${p.points}. ${WHY[key]}`,
       onDone(ok) {
         total++;
         if (ok) right++;

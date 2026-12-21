@@ -1,0 +1,160 @@
+# A method for reading an ECG
+
+An experienced reader appears to recognise the diagnosis at a glance. In fact
+they are working through a fixed sequence of checks quickly, after long
+practice. A beginner can work through the same sequence slowly. Each step is
+something already covered in this book, and the sequence gets faster with
+repetition.
+
+The rule that matters most is: **do every step, in order, every time.** Many
+missed findings come from going straight to the abnormality that stands out
+and stopping there.
+
+## The steps
+
+| Step | Question | Covered in |
+|---|---|---|
+| **Check the recording** | Is it the right patient, date and time? Is the speed and calibration standard? | Below |
+| **1. Rate** | How fast are the ventricles beating, and are the beats regular? | Chapter 2 |
+| **2. Rhythm** | Where do the beats start? | Chapter 4 |
+| **3. Axis** | Which way does the QRS vector point in the frontal plane? | Chapter 3 |
+| **4. PR interval** | How long does the signal take to reach the ventricles? | Chapters 2, 4 and 5 |
+| **5. QRS width and shape** | Were the ventricles activated through the conduction system? Are there Q waves? | Chapters 2, 5 and 6 |
+| **6. ST segment and T wave** | Is there an ST vector? Are the T waves and the QT interval normal? | Chapters 2 and 6 |
+| **7. Synthesis** | What single explanation fits all of the above, and fits the patient? | Below |
+
+The order has a reason. Each step tells you whether the next can be trusted.
+
+- The rhythm tells you whether there is a PR interval to measure.
+- The width of the QRS complex tells you whether the ventricles were activated
+  normally. If they were not, the ST segment may be shifted for that reason,
+  and step 6 has to be read differently.
+
+### Check the recording
+
+Confirm the patient's name, the date and the time. Standard settings are a
+paper speed of 25 mm a second and a calibration of 10 mm to 1 mV; they are
+printed on the ECG. A mostly positive aVR or an unexpected axis suggests that
+the limb leads were attached to the wrong limbs.
+
+### Step 1: rate
+
+Count the large squares between two neighbouring R waves and divide 300 by
+that number, or count along the heavy lines: 300, 150, 100, 75, 60, 50.
+Between 60 and 100 is normal. If the rhythm is irregular, count the QRS
+complexes in six seconds and multiply by ten.
+
+### Step 2: rhythm
+
+Ask the three questions from chapter 4, and one more.
+
+1. Are there P waves, and are they upright in lead II?
+2. Is there a P wave before every QRS complex, with a constant PR interval?
+3. Is the QRS complex narrow or wide?
+4. Is there a QRS complex after every P wave?
+
+### Step 3: axis
+
+Look at leads I and aVF. If lead I is positive and aVF is negative, look at
+lead II.
+
+### Step 4: PR interval
+
+Measure from the start of the P wave to the start of the QRS complex. Normal
+is three to five small squares, 120 to 200 ms.
+
+- **Short**: consider pre-excitation, or a beat starting in the AV junction.
+- **Long and constant**: first-degree AV block.
+- **Varying, or P waves without QRS complexes**: second- or third-degree AV
+  block. Go back to step 2.
+
+### Step 5: QRS width and shape
+
+Under three small squares, 120 ms, is narrow.
+
+If the QRS complex is wide, ask which part of it is abnormal.
+
+- Slurred **start** with a short PR interval: pre-excitation.
+- Abnormal **end**, with a P wave in front: bundle branch block. Look at V1 to
+  see which side.
+- Wide throughout with **no P wave in front**: the beat most likely started in
+  the ventricles. A fast, regular rhythm of this kind is treated as
+  ventricular tachycardia until shown to be something else.
+
+Then look for pathological Q waves, and note which leads have them.
+
+### Step 6: ST segment and T wave
+
+Compare the ST segment with the baseline in every lead. List the leads with
+elevation and the leads with depression. Then ask whether one vector explains
+both lists, and which way it points.
+
+If step 5 found left bundle branch block or a ventricular rhythm, expect the
+ST segment and T wave to point opposite to the main direction of the QRS
+complex. ST change in the same direction as the QRS complex is not expected.
+Right bundle branch block does not move the ST segment.
+
+Then look at the T waves. They are normally upright in I, II and V3 to V6.
+Note any lead where they are inverted, and whether those leads belong to one
+wall. Last, read the corrected QT interval printed by the machine and note it
+if it is long.
+
+### Step 7: synthesis
+
+State your findings in one or two sentences, in the order you found them. Then
+look for the one explanation that accounts for all of them. For example:
+
+> Sinus rhythm at 70 a minute, normal axis, normal PR interval and QRS
+> complex. ST elevation in II, III and aVF with ST depression in aVL. This is
+> an acute inferior infarct.
+
+If one finding does not fit the explanation, go back to the step it came from.
+
+Then set the ECG beside the patient. Compare it with an earlier ECG if there is
+one, because a change matters more than a long-standing abnormality. An ECG
+that looks normal does not exclude an infarct in someone whose history
+suggests one.
+
+## Practice cases
+
+Each case below is a twelve-lead ECG with a rhythm strip of lead II underneath.
+Work through the steps in order. You have to commit to an answer at each step
+before you see whether it was right.
+
+```{=html}
+<div id="island-trainer"></div>
+<script type="module">
+  import { caseTrainerIsland } from './js/ch7.js';
+  caseTrainerIsland(document.getElementById('island-trainer'));
+</script>
+```
+
+::: {.callout-note}
+## About these cases
+
+The cases are produced by the same simulator used in the rest of the book.
+They are clean and each one shows a single abnormality, which makes them
+suitable for learning the sequence. Real ECGs have noise, a wandering
+baseline, more than one abnormality at once and normal variation between
+people. The cases do not include first- or second-degree AV block, a long QT
+interval or isolated T-wave changes, so those parts of the steps are not
+tested here.
+:::
+
+## Summary
+
+- Reading an ECG is a fixed sequence: check the recording, rate, rhythm, axis,
+  PR interval, QRS complex, ST segment and T wave, synthesis.
+- Do every step, in the same order, every time.
+- Each step is a question about where a vector points, or where a beat started
+  and how it travelled.
+- Compare the result with the patient and with earlier ECGs.
+
+::: {.callout-note collapse="true"}
+## What this method does not cover
+
+The preface lists what the book leaves out. In particular, the method as
+taught here will not recognise ventricular hypertrophy, the effects of
+potassium and drugs, or paced rhythms. A wide QRS complex with tall, pointed T
+waves can be caused by a high potassium level, which is an emergency.
+:::

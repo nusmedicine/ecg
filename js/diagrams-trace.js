@@ -3,8 +3,10 @@
 //   intervalsDiagram      chapter 2, the intervals
 //   infarctStagesDiagram  chapter 6, how an infarct changes with time
 //   rateRulerDiagram      chapter 7, step 1: rate
-//   earlyBeatsDiagram     chapter 4, early beats and pauses
+//   earlyBeatsDiagram     chapter 4, premature beats and pauses
 //   v1CompareDiagram      chapter 5, telling the bundle branch blocks apart
+//   labelledBeatDiagram   chapter 1, one beat with its waves and the paper's scale
+//   qrsNamingDiagram      chapter 1, naming the parts of the QRS
 //
 // Each figure is one SVG whose viewBox is as wide as its container (up to
 // MAX_W), so one viewBox unit is one CSS pixel and the text keeps its size on
@@ -802,10 +804,10 @@ export function earlyBeatsDiagram(root) {
   return figure(root, 'dtr-early', {
     label:
       'Two lead II strips, each with its ladder diagram. ' +
-      `(a) An early atrial beat: an early P of a different shape and a narrow QRS. The sinus node is reset, so the next P comes one sinus cycle (${ms(CYCLE)} ms) after the early P, ` +
-      `and the interval across the early beat, ${fmtS(facts.pac.span)}, is less than two cycles (${fmtS(2 * CYCLE)}). ` +
-      '(b) An early ventricular beat: a wide QRS with no P in front. The sinus P waves keep their schedule; the one just after the early beat is not conducted. ' +
-      `The interval across the early beat is ${fmtS(facts.pvc.span)}, exactly two sinus cycles: a compensatory pause.`,
+      `(a) A premature atrial beat: an early P of a different shape and a narrow QRS. The sinus node is reset, so the next P comes one sinus cycle (${ms(CYCLE)} ms) after the early P, ` +
+      `and the interval across the premature beat, ${fmtS(facts.pac.span)}, is less than two cycles (${fmtS(2 * CYCLE)}). ` +
+      '(b) A premature ventricular beat: a wide QRS with no P in front. The sinus P waves keep their schedule; the one just after the premature beat is not conducted. ' +
+      `The interval across the premature beat is ${fmtS(facts.pvc.span)}, exactly two sinus cycles: a compensatory pause.`,
     caption: `Each calliper is one sinus cycle (${ms(CYCLE)} ms), set on the P waves at the same points as the atrial lines of the ladder.`,
     draw(svg, W, ctx) {
       const pad = 6;
@@ -834,7 +836,7 @@ export function earlyBeatsDiagram(root) {
         let y = cols > 1 ? 0 : bottom;
         const g = el('g', { class: `dtr-row ${row.key}` }, svg);
         // Heading.
-        text(g, L, y + 2, pac ? '(a) Early atrial beat' : '(b) Early ventricular beat', { size: 14, bold: true, cls: 'dtr-head' });
+        text(g, L, y + 2, pac ? '(a) Premature atrial beat' : '(b) Premature ventricular beat', { size: 14, bold: true, cls: 'dtr-head' });
         y += 22;
         // Side by side, row (b) has no "2 cycles" lane: line its strip up with (a)'s.
         if (cols > 1 && !pac) y += 28;
@@ -1085,14 +1087,14 @@ const V1_PANELS = [
       ['R2', 'R′', 1],
     ],
     last: 'pos',
-    text: 'Last part upright (R′): late arrow points forward and right, toward the right ventricle.',
+    text: 'Last part upright (R′): late vector points forward and right, toward the right ventricle.',
   },
   {
     key: 'lbbb',
     title: 'Left bundle branch block',
     labels: [['S', 'deep wide S', -1]],
     last: 'neg',
-    text: 'Last part downward (deep wide S): late arrow points backward and left, toward the left ventricle.',
+    text: 'Last part downward (deep wide S): late vector points backward and left, toward the left ventricle.',
   },
 ];
 const LAST = 0.06; // the "last part" of the QRS that is shaded, s
@@ -1119,8 +1121,8 @@ export function v1CompareDiagram(root) {
     label:
       'Lead V1 in three panels on the same scale: normal, right bundle branch block and left bundle branch block. ' +
       `Normal: small r and deep S, QRS ${panels[0].qrs} ms. ` +
-      `Right bundle branch block: r, S, then an upright R′ at the end, QRS ${panels[1].qrs} ms; the last part is upright because the late arrow points forward and right, toward the right ventricle. ` +
-      `Left bundle branch block: a deep wide S, QRS ${panels[2].qrs} ms; the last part is downward because the late arrow points backward and left, toward the left ventricle.`,
+      `Right bundle branch block: r, S, then an upright R′ at the end, QRS ${panels[1].qrs} ms; the last part is upright because the late vector points forward and right, toward the right ventricle. ` +
+      `Left bundle branch block: a deep wide S, QRS ${panels[2].qrs} ms; the last part is downward because the late vector points backward and left, toward the left ventricle.`,
     caption: 'Lead V1 from the simulator, all three on the same scale. Look at the last part of the QRS: the shaded stretch at the end of each block.',
     draw(svg, W, ctx) {
       const G = panelGrid(W, 3, V1_MIN_PW);
@@ -1208,6 +1210,243 @@ export function v1CompareDiagram(root) {
       });
       const rows = Math.ceil(panels.length / G.cols);
       return { height: rows * panelH - 10, info };
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 6. One labelled beat (chapter 1)
+// ---------------------------------------------------------------------------
+// The squares are drawn square here (one small square is 1 mm by 1 mm), so
+// the scale mark really is ten small squares tall. The beat is placed BEAT_AT
+// seconds in, after the scale mark; flat baseline fills the rest of the paper.
+const BEAT_AT = 0.16;
+const SCALE_AT = 0.04; // the 1 mV scale mark, on a grid line
+const BEAT_SQ_MAX = 22; // px per small square, at most
+const BEAT_SQUARES = 24; // small squares across the paper, at least
+
+export function labelledBeatDiagram(root) {
+  const beat = beatTrace(NORMAL_BEAT, 'II');
+  const bm = beat.marks;
+  return figure(root, 'dtr-beat', {
+    label:
+      'One normal beat in lead II on ECG paper. From left to right: the P wave, the QRS complex and the T wave, each labelled. ' +
+      'The flat line between beats is labelled as the baseline. One small square is marked 40 ms and one large square 200 ms. ' +
+      'A vertical scale mark ten small squares tall is labelled 10 mm = 1 mV.',
+    caption: 'One beat in lead II. Time runs left to right; voltage is up and down.',
+    draw(svg, W, ctx) {
+      const pad = 8;
+      const pw = W - 2 * pad;
+      const q = Math.min(BEAT_SQ_MAX, pw / BEAT_SQUARES); // px per small square, both ways
+      const pxs = q / 0.04;
+      const pxmv = q / 0.1;
+      const t0 = 0;
+      const t1 = pw / pxs;
+      const v0 = -0.4;
+      const v1 = 1.5;
+      const top = 4;
+      const ph = (v1 - v0) * pxmv;
+      const X = (t) => pad + (t - t0) * pxs;
+      const Y = (v) => top + (v1 - v) * pxmv;
+
+      // The beat, with flat baseline before and after it.
+      const dt = beat.dt;
+      const n = Math.round(t1 / dt) + 1;
+      const n0 = Math.round(BEAT_AT / dt);
+      const v = new Float64Array(n);
+      for (let i = 0; i < n; i++) v[i] = i >= n0 && i - n0 < beat.v.length ? beat.v[i - n0] : 0;
+      const tr = { v, dt };
+      const m = Object.fromEntries(Object.entries(bm).map(([k, x]) => [k, x + BEAT_AT]));
+      const pEnd = m.pOn + 0.1; // the P wave lasts 100 ms (as in phaseAt)
+
+      const P = placer({ x0: pad, y0: top, x1: pad + pw, y1: top + ph }, ctx.issues);
+      paper(svg, { x0: pad, y0: top, w: pw, h: ph, X, Y, t0, t1, v0, v1 }).classList.add('strong');
+      // The baseline, picked out under the trace.
+      el('line', { x1: pad, x2: pad + pw, y1: Y(0), y2: Y(0), class: 'dtr-baseline' }, svg);
+
+      // One large square with one small square in its corner, top right of the beat, on grid lines.
+      const ts = Math.ceil((m.qOn + 0.2) / 0.2 - 1e-6) * 0.2;
+      const sq = el('g', { class: 'dtr-squares' }, svg);
+      el('rect', { x: X(ts), y: Y(1.5), width: X(ts + 0.2) - X(ts), height: Y(1.0) - Y(1.5), class: 'dtr-sq-large', 'data-role': 'large square', 'data-t0': ts }, sq);
+      el('rect', { x: X(ts), y: Y(1.5), width: X(ts + 0.04) - X(ts), height: Y(1.4) - Y(1.5), class: 'dtr-sq-small', 'data-role': 'small square', 'data-t0': ts }, sq);
+      P.addBox({ x0: X(ts), y0: Y(1.5), x1: X(ts + 0.2), y1: Y(1.0) }, 'large square');
+
+      // The 1 mV scale mark: a vertical bar with end ticks, ten small squares tall.
+      const xs = X(SCALE_AT);
+      const scale = el('g', { class: 'dtr-scale', 'data-v0': 0, 'data-v1': 1, 'data-y0': Y(0), 'data-y1': Y(1) }, svg);
+      el('path', { d: `M${xs - 5},${Y(1)}H${xs + 5}M${xs},${Y(1)}V${Y(0)}M${xs - 5},${Y(0)}H${xs + 5}` }, scale);
+      P.addPoly([[xs, Y(1)], [xs, Y(0)]], 'scale', 'line');
+
+      const pts = tracePoints(tr, X, Y, t0, t1);
+      el('path', { d: pathD(pts), class: 'dtr-trace' }, svg);
+      P.addPoly(pts, 'II', 'trace');
+      text(svg, X(t1) - 6, top + 3, 'II', { size: 12, bold: true, anchor: 'end', cls: 'dtr-lead' });
+      P.addBox({ x0: X(t1) - 24, y0: top + 2, x1: X(t1) - 4, y1: top + 18 }, 'lead');
+
+      const lay = el('g', { class: 'dtr-layer' }, svg);
+      // The three waves: a bracket over each, its name above.
+      const waves = [
+        ['P', 'P wave', m.pOn, pEnd, 0.25],
+        ['QRS', 'QRS complex', m.qOn, m.qOff, 1.22],
+        ['T', 'T wave', m.tOn, m.tOff, 0.42],
+      ];
+      for (const [k, name, a, b, h] of waves) {
+        const y = Y(h);
+        bracket(lay, P, { x0: X(a), x1: X(b), y, dir: 1, cls: 'wave', name: `${k} bracket`, attrs: { 'data-wave': k, 'data-t0': a, 'data-t1': b } });
+        note(lay, P, {
+          x: (X(a) + X(b)) / 2,
+          y,
+          lines: [name],
+          name: `${k} label`,
+          bold: true,
+          size: 13,
+          cls: 'dtr-label dtr-wave-name',
+          leader: false,
+          cands: around('N', [3, 6], [0, 8, -8, 16, -16]),
+        });
+      }
+
+      // The scale mark's label, beside the middle of the bar.
+      note(lay, P, {
+        x: xs,
+        y: Y(0.5),
+        lines: ['10 mm = 1 mV'],
+        name: 'scale label',
+        cls: 'dtr-label sq',
+        leader: false,
+        knock: true,
+        cands: [{ dx: 7, dy: 0, ax: 0, ay: 0.5 }, { dx: 7, dy: -10, ax: 0, ay: 0.5 }, { dx: 7, dy: 10, ax: 0, ay: 0.5 }],
+      });
+      // The squares, as in the intervals figure.
+      note(lay, P, {
+        x: X(ts + 0.04),
+        y: Y(1.5),
+        lines: ['40 ms'],
+        name: 'small square',
+        cls: 'dtr-label sq',
+        leader: false,
+        ignore: ['large square'],
+        cands: [{ dx: 4, dy: 1, ax: 0, ay: 0 }, { dx: 4, dy: 3, ax: 0, ay: 0 }],
+      });
+      note(lay, P, {
+        x: X(ts + 0.1),
+        y: Y(1.18),
+        lines: ['200 ms'],
+        name: 'large square label',
+        cls: 'dtr-label sq',
+        leader: false,
+        ignore: ['large square'],
+        cands: [{ dx: 0, dy: 0, ax: 0.5, ay: 0.5 }, ...around('S N', [4, 8])],
+      });
+
+      // The baseline's label: after the T wave if there is room, else before the P wave.
+      const bw = textW('baseline');
+      const after = X(t1) - X(m.tOff + 0.03) >= bw + 24;
+      const tB = after ? (m.tOff + 0.03 + t1) / 2 : (SCALE_AT + m.pOn) / 2;
+      note(lay, P, {
+        x: X(tB),
+        y: Y(0),
+        lines: ['baseline'],
+        name: 'baseline label',
+        cls: 'dtr-label dtr-base-label',
+        ignore: ['scale'],
+        cands: around(after ? 'S SE SW' : 'SE S SW', [16, 22, 30], [0, 10, -10]),
+        attrs: { 'data-feature': 'baseline', 'data-t': tB.toFixed(3) },
+      });
+
+      return { height: top + ph + 2, info: { X, Y, q, t1, beatAt: BEAT_AT, marks: m, squareAt: ts, tr } };
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 7. Naming the parts of the QRS (chapter 1)
+// ---------------------------------------------------------------------------
+// Schematic complexes, not simulator traces. x runs 0 to 1 across the panel;
+// y is the height of the deflection, 1 = a tall wave. Each label sits at a
+// corner of the polyline.
+const QRS_SHAPES = [
+  {
+    key: 'qR',
+    name: 'qR',
+    desc: 'a small q, then a tall R',
+    pts: [[0, 0], [0.3, 0], [0.37, -0.18], [0.5, 1], [0.62, 0], [1, 0]],
+    labels: [['q', 2, -1], ['R', 3, 1]],
+  },
+  {
+    key: 'rS',
+    name: 'rS',
+    desc: 'a small r, then a deep S',
+    pts: [[0, 0], [0.28, 0], [0.36, 0.3], [0.5, -1], [0.63, 0], [1, 0]],
+    labels: [['r', 2, 1], ['S', 3, -1]],
+  },
+  {
+    key: 'rSR',
+    name: 'rSR′',
+    desc: 'a small r, an S, then a second, taller upward wave R′',
+    pts: [[0, 0], [0.2, 0], [0.28, 0.34], [0.4, -0.55], [0.55, 0.9], [0.68, 0], [1, 0]],
+    labels: [['r', 2, 1], ['S', 3, -1], ['R′', 4, 1]],
+  },
+  {
+    key: 'QS',
+    name: 'QS',
+    desc: 'a single downward wave',
+    pts: [[0, 0], [0.32, 0], [0.47, -1], [0.62, 0], [1, 0]],
+    labels: [['QS', 2, -1]],
+  },
+];
+const QRS_MIN_PW = 130; // four panels in a row when each is at least this wide; else two by two
+
+export function qrsNamingDiagram(root) {
+  return figure(root, 'dtr-qrs', {
+    label:
+      'Four schematic QRS complexes, each deflection labelled with its letter. ' +
+      QRS_SHAPES.map((s) => `${s.name}: ${s.desc}.`).join(' '),
+    caption: 'Upward is R. Downward before an R is Q; downward after an R is S. Lower case means small. A second upward wave is R′.',
+    draw(svg, W, ctx) {
+      const gap = 14;
+      const cols = (W - gap * 3) / 4 >= QRS_MIN_PW ? 4 : 2;
+      const pw = (W - gap * (cols - 1)) / cols;
+      const amp = 46; // px for a deflection of 1
+      const lab = 24; // room for the letters above and below
+      const nameH = 26;
+      const plotH = 2 * (amp + lab);
+      const panelH = plotH + nameH;
+      const rowGap = 12;
+      const info = [];
+      QRS_SHAPES.forEach((s, i) => {
+        const ox = (i % cols) * (pw + gap);
+        const oy = Math.floor(i / cols) * (panelH + rowGap);
+        const g = el('g', { class: `dtr-panel dtr-qrs-panel ${s.key}`, 'data-shape': s.key }, svg);
+        el('rect', { x: ox + 0.5, y: oy + 0.5, width: pw - 1, height: plotH - 1, rx: 4, class: 'dtr-qrs-box' }, g);
+        const base = oy + plotH / 2;
+        const X = (x) => ox + 10 + x * (pw - 20);
+        const Y = (y) => base - y * amp;
+        el('line', { x1: ox + 4, x2: ox + pw - 4, y1: base, y2: base, class: 'dtr-qrs-base' }, g);
+        const pts = s.pts.map(([x, y]) => [X(x), Y(y)]);
+        el('path', { d: pathD(pts), class: 'dtr-trace dtr-qrs-line' }, g);
+        const P = placer({ x0: ox, y0: oy, x1: ox + pw, y1: oy + plotH }, ctx.issues);
+        P.addPoly(pts, s.key, 'trace');
+        for (const [letter, k, sign] of s.labels) {
+          const [x, y] = pts[k];
+          note(g, P, {
+            x,
+            y,
+            lines: [letter],
+            name: `${s.key} ${letter}`,
+            bold: true,
+            size: 15,
+            cls: 'dtr-wave',
+            leader: false,
+            cands: around(sign > 0 ? 'N NE NW' : 'S SE SW', [4, 8, 12], [0, 6, -6]),
+            attrs: { 'data-wave': letter, 'data-sign': sign },
+          });
+        }
+        text(g, ox + pw / 2, oy + plotH + 5, s.name, { size: 15, bold: true, anchor: 'middle', cls: 'dtr-head dtr-qrs-name' });
+        info.push({ key: s.key, name: s.name, pts, base, ox, oy, pw });
+      });
+      const rows = Math.ceil(QRS_SHAPES.length / cols);
+      return { height: rows * panelH + (rows - 1) * rowGap, info: { cols, panels: info } };
     },
   });
 }

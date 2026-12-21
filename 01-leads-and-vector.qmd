@@ -1,0 +1,290 @@
+# Leads and the cardiac vector
+
+The same heartbeat looks different in each of the twelve leads of an ECG. This
+chapter explains why. The rest of the book depends on it, so take it slowly.
+
+## The trace
+
+An ECG is a graph of voltage against time. One heartbeat looks like this in
+lead II.
+
+```{=html}
+<div id="island-labelled-beat"></div>
+<script type="module">
+  import { labelledBeatDiagram } from './js/diagrams-trace.js';
+  labelledBeatDiagram(document.getElementById('island-labelled-beat'));
+</script>
+```
+
+- The **P wave** is the atria depolarising.
+- The **QRS complex** is the ventricles depolarising.
+- The **T wave** is the ventricles repolarising, which means returning to their
+  resting state.
+- The flat line between beats is the **baseline**.
+
+The parts of a QRS complex have names. An upward deflection is an **R wave**.
+A downward deflection before an R wave is a **Q wave**, and a downward
+deflection after one is an **S wave**. Small waves are written in lower case
+(q, r, s). A second upward wave is written R′.
+
+```{=html}
+<div id="island-qrs-naming"></div>
+<script type="module">
+  import { qrsNamingDiagram } from './js/diagrams-trace.js';
+  qrsNamingDiagram(document.getElementById('island-qrs-naming'));
+</script>
+```
+
+The paper moves at 25 mm a second, so one small square is 40 ms wide and one
+large square is 200 ms. Ten millimetres upward is one millivolt.
+
+## The cardiac vector
+
+While heart muscle is depolarising, part of it has depolarised and the rest has
+not. The two parts are at different voltages. That difference has a size and a
+direction, so it can be drawn as an arrow. Add up the whole heart at one
+instant and you get a single arrow, the **cardiac vector**:
+
+- its **direction** runs from the muscle that has depolarised toward the
+  muscle that has not, which is the direction the wave of depolarisation is
+  travelling
+- its **length** is how much muscle is involved at that moment
+
+When every part of the heart is at the same voltage, there is no vector. That
+is the case when the heart is at rest. It is also the case when the whole of
+the ventricles has depolarised and has not yet started to recover.
+
+## What one lead records
+
+A **lead** looks at the heart from one fixed direction. It cannot see the whole
+vector. It records a single number: **how much of the vector points toward
+it**. This is the vector's **projection** onto the lead.
+
+A useful picture is a camera that can only see movement toward or away from
+itself.
+
+- Vector pointing straight at the lead: the trace moves up by the full amount.
+- Vector pointing away from the lead: the trace moves down.
+- Vector pointing across the lead's line of sight: the trace does not move.
+
+```{=html}
+<div id="island-projection"></div>
+<script type="module">
+  import { projectionIsland } from './js/ch1.js';
+  projectionIsland(document.getElementById('island-projection'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Drag the blue lead (**+**) around the circle. You can also drag
+the tip of the orange vector.
+
+1. Put the lead directly in line with the vector. How much does it record?
+2. Move the lead slowly away from the vector. Watch the projection shrink.
+3. Find the two lead positions where the trace does not move at all. What
+   angle are they at, relative to the vector?
+4. Keep going past that point. What happens to the deflection?
+:::
+
+What you should have found:
+
+| Angle between vector and lead | What the lead records |
+|---|---|
+| 0° | full upward deflection |
+| 60° | half of it, still upward |
+| 90° | nothing |
+| more than 90° | downward, growing to full size at 180° |
+
+The vector did not change while you moved the lead. One vector gave an upward
+deflection, a flat line and a downward deflection, depending only on where it
+was recorded from.
+
+::: {.callout-note}
+## Where this is used later
+
+The same reasoning explains ST elevation and reciprocal ST depression in a
+myocardial infarct. Full-thickness injury produces a vector that points toward
+the injured muscle. Leads facing the injury record elevation, leads at right
+angles to it record no change, and leads on the far side record depression.
+Chapter 6 works through it.
+:::
+
+## The vector during one beat
+
+During a heartbeat the vector is not fixed. It appears, turns, grows, shrinks
+and disappears several times as different parts of the heart depolarise and
+repolarise in turn. A lead records the projection the whole time, and the
+record of that projection against time is the trace.
+
+The figure shows the vector during one normal beat, seen from the front and
+slowed down about eight times. The faint orange outline is the path traced by
+the vector's tip.
+
+```{=html}
+<div id="island-moving"></div>
+<script type="module">
+  import { movingArrowIsland } from './js/ch1.js';
+  movingArrowIsland(document.getElementById('island-moving'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Press Play, or drag the slider to move through the beat by hand.
+
+1. With the lead at **II**, move slowly through the QRS complex. Where does
+   the largest vector point, relative to the lead? What does the trace do?
+2. Click **aVR** and repeat. What has changed, and why?
+3. Drag the lead until the QRS complex is as small as you can make it, with
+   roughly equal parts above and below the baseline. Note where the lead is.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The largest vector points down and to the patient's left, almost straight
+   at lead II, so the QRS complex is tall and upright.
+2. aVR looks from the opposite side, so the same beat is recorded upside down.
+   A mostly negative aVR is normal.
+3. The largest vector is at right angles to the lead you found. This is how
+   the heart's **axis** is worked out from a real ECG, and chapter 3 covers it.
+:::
+
+## The twelve leads
+
+One lead cannot tell you the direction of the vector. A standard ECG uses
+twelve, arranged in two planes.
+
+- **Six limb leads** (I, II, III, aVR, aVL, aVF) lie in the **frontal plane**,
+  the plane of the front of the chest. They record up, down, left and right,
+  and nothing of front and back.
+- **Six chest leads** (V1 to V6), also called precordial leads, lie in the
+  **horizontal plane**, a slice through the chest at the level of the heart.
+  They record front, back, left and right, and nothing of up and down.
+
+Between them the two planes capture the vector in three dimensions.
+
+Each lead looks at the heart from a fixed direction. In the frontal plane the
+direction is given as an angle, measured from the patient's left and increasing
+toward the feet.
+
+| Lead | Looks at the heart from | Angle |
+|---|---|---|
+| I | the patient's left | 0° |
+| II | below and to the patient's left | +60° |
+| aVF | the feet | +90° |
+| III | below and to the patient's right | +120° |
+| aVR | the right shoulder | −150° |
+| aVL | the left shoulder | −30° |
+| V1, V2 | the front of the chest, either side of the breastbone | |
+| V3, V4 | the front of the chest, further to the left | |
+| V5, V6 | the left side of the chest | |
+
+These positions are used in every later chapter. It is worth being able to
+sketch both circles from memory.
+
+```{=html}
+<div id="island-twelve"></div>
+<script type="module">
+  import { twelveLeadIsland } from './js/ch1.js';
+  twelveLeadIsland(document.getElementById('island-twelve'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Click any trace, or any lead name on the circles, to highlight
+that lead. The highlighted lead is also shown enlarged under the grid, with a
+time scale. Move through the QRS complex.
+
+1. Compare **II** and **aVR**. Where do they sit on the frontal circle, and
+   how do their traces compare?
+2. Look at the chest leads from **V1** to **V6**. In the horizontal plane the
+   largest QRS vector points to the patient's left and slightly backward.
+   Predict which of these leads records a deep S wave and which a tall R wave,
+   then check.
+3. Find the very start of the QRS complex, at about 230 ms. The first small
+   vector points to the patient's right and forward. Which leads record it as
+   a small upward wave, and which as a small downward one?
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. II and aVR sit on nearly opposite sides of the circle, so their traces are
+   close to mirror images.
+2. The vector points away from V1, which records a deep S wave, and toward V6,
+   which records a tall R wave. The leads between them change over gradually.
+   This gradual change is called **R wave progression**. The vector is the same
+   throughout; only the position of the lead changes.
+3. V1 and V2 record a small r wave. Leads I, aVL, V5 and V6 record a small q
+   wave. Chapter 2 explains where this first vector comes from.
+:::
+
+## The leads in three dimensions
+
+The two circles are two flat slices through one body, and the vector exists in
+three dimensions. The figure below puts the slices back together.
+
+The torso is see-through, with the heart at its centre. The six limb leads sit
+on the upright ring, which is the frontal circle. The six chest leads sit on
+the skin around the level disc, which is the horizontal circle. The vector is
+the same one as before, now free to point forward and backward as well as up,
+down, left and right.
+
+One lead is selected at a time. The line through the heart is that lead's line
+of sight, and the coloured band lying along it is the vector's projection. The
+trace underneath is that projection recorded through the beat.
+
+You are facing the patient, so the patient's left is on your right.
+
+```{=html}
+<div id="island-torso-beat"></div>
+<script type="module">
+  import { torsoBeatIsland } from './js/torso3d.js';
+  torsoBeatIsland(document.getElementById('island-torso-beat'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Use the view buttons, or drag the torso to turn it.
+
+1. Press **Front**. The ring is face-on, and this is the frontal circle you
+   have already used. The disc is edge-on, so the chest leads fall into a
+   line. From here you cannot tell whether the vector points forward or
+   backward.
+2. Press **Above**. You are looking down from the head. Now the disc is
+   face-on and the ring has become a line. From here you cannot tell up from
+   down.
+3. Press **Left side**. Neither group of leads looks from here, so this is a
+   view the ECG never shows directly. Move through the QRS complex and watch
+   the largest vector lean down and slightly toward the back.
+4. Go back to **Above**. Choose **V1**, then **V6**, and move through the QRS
+   complex each time. On which side of the heart does the projection fall for
+   each lead?
+5. Turn the torso to any angle and press Play.
+:::
+
+## Summary
+
+- At each instant the heart's electrical activity can be summarised as one
+  vector.
+- A lead records how much of that vector points toward it: toward is up, away
+  is down, across is nothing.
+- A trace is that measurement repeated through time.
+- Twelve leads are twelve directions from which the same vector is recorded.
+  When two leads differ, the reason is where they are.
+
+Chapter 2 explains where the vector comes from: the order in which the heart
+depolarises.
+
+::: {.callout-note collapse="true"}
+## What this model leaves out
+
+- The heart's activity is not a single vector at a point. Chest leads sit
+  close to the heart and are more sensitive to the muscle directly beneath
+  them than the model suggests.
+- The vector lengths in the figures are compressed so that the small P and T
+  vectors are visible beside the QRS vector. Their directions are accurate to
+  the model.
+- The chest leads are drawn in one flat plane. In reality they sit at slightly
+  different heights.
+:::

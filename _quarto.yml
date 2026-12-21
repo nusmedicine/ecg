@@ -6,17 +6,17 @@ project:
     - "js/vendor/three/*"
 
 book:
-  title: "One Arrow, Twelve Cameras"
-  subtitle: "Reading the ECG from first principles"
+  title: "Understanding the ECG"
+  subtitle: "Vectors, leads and a method for reading"
   chapters:
     - index.qmd
-    - 01-lead-as-camera.qmd
+    - 01-leads-and-vector.qmd
     - 02-normal-beat.qmd
     - 03-axis.qmd
     - 04-rhythm.qmd
     - 05-conduction.qmd
     - 06-ischaemia.qmd
-    - 07-systematic-read.qmd
+    - 07-reading-method.qmd
 
 format:
   html:

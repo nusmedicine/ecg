@@ -1,26 +1,30 @@
-# Conduction: bundle branch blocks and pre-excitation
+# Conduction: bundle branch block and pre-excitation
 
-Chapter 2 made one claim that this chapter depends on: **the QRS is narrow
-because the wiring delivers the signal to both ventricles at once.**
+Chapter 2 stated that the QRS complex is narrow because the conduction system
+delivers the signal to both ventricles at once. This chapter covers two ways
+in which that fails while the beat still starts above the ventricles.
 
-Bundle branch block and Wolff-Parkinson-White (WPW) syndrome are the two ways
-that can go wrong. In a bundle branch block, one ventricle gets its signal
-late. In WPW, part of one ventricle gets its signal early. Both widen the QRS,
-and in both the extra part of the QRS points toward the muscle that was
-activated out of turn.
+- In **bundle branch block**, one ventricle gets its signal late. The last
+  part of the QRS complex is abnormal, and its vector points toward the late
+  ventricle.
+- In **pre-excitation**, part of one ventricle gets its signal early. The
+  first part of the QRS complex is abnormal, and its vector points away from
+  the place where the early signal entered.
+
+Both widen the QRS complex.
 
 ## Bundle branch block
 
 The bundle of His divides into a right and a left bundle branch. If one is
-blocked, the ventricle on that side is not left without a signal. It receives
-it from the other ventricle, spreading slowly from cell to cell through muscle.
+blocked, the ventricle on that side still receives the signal. It arrives from
+the other ventricle, spreading slowly from cell to cell through muscle.
 
-Two things follow:
+Two things follow.
 
-1. The QRS is **wide** (120 ms or more), because the blocked ventricle finishes
-   late.
-2. The **last part** of the QRS is a slow arrow pointing **toward the blocked
-   ventricle**, because that is the only muscle still depolarising.
+1. The QRS complex is **wide** (120 ms or more), because the blocked ventricle
+   finishes late.
+2. The **last part** of the QRS complex is a slow vector pointing **toward the
+   blocked ventricle**, because that is the only muscle still depolarising.
 
 The delay is mechanical as well as electrical. Muscle contracts only after it
 has depolarised, so the blocked ventricle also starts to contract a little
@@ -38,49 +42,54 @@ after the other one. The heart picture below shows both.
 **Try this.** Switch between normal, right bundle branch block and left bundle
 branch block. The thin grey line in each lead is the normal beat. Shading
 shows where the beat is above normal (teal) or below it (red). Click a trace to
-see that lead enlarged under the grid. Use the step buttons, then scrub through
-the QRS slowly.
+see that lead enlarged under the grid. Use the step buttons, then move slowly
+through the QRS complex.
 
-1. In **right bundle branch block**, compare the first half of the QRS with the
-   normal beat. What has changed? Then look at the second half. Which way does
-   the late arrow point, and which leads see it coming toward them?
-2. In **left bundle branch block**, look at the very start of the QRS in leads
-   I and V6. The small septal q wave has gone. Why?
+1. In **right bundle branch block**, compare the first half of the QRS complex
+   with the normal beat. What has changed? Then look at the second half. Which
+   way does the late vector point, and which leads record it coming toward
+   them?
+2. In **left bundle branch block**, look at the very start of the QRS complex
+   in leads I and V6. The small septal q wave has gone. Why?
 3. In both, look at V1 and V6. These two leads are enough to tell the blocks
    apart.
-4. In either block, scrub slowly from the start of the QRS and watch the two
-   ventricles in the heart picture. Which one starts to contract first?
+4. In either block, move slowly from the start of the QRS complex and watch
+   the two ventricles in the heart picture. Which one starts to contract
+   first?
 :::
+
+The next three sections give the answers.
 
 ### Right bundle branch block
 
-The left bundle still works, so the septum and the left ventricle are
-activated normally. **The first part of the QRS is normal.** Then the right
-ventricle depolarises late and slowly. The right ventricle lies to the right
-and in front, so the late arrow points right and forward.
+The left bundle branch still works, so the septum and the left ventricle are
+activated normally. **The first part of the QRS complex is normal.** Then the
+right ventricle depolarises late and slowly. The right ventricle lies to the
+right and in front, so the late vector points right and forward.
 
-- **V1** faces the right ventricle. It records the normal small r and S, then a
-  second upright wave, R′. The pattern is written rSR′.
+- **V1** is in front of the right ventricle. It records the normal small r and
+  S, then a second upright wave, R′. The pattern is written rSR′.
 - **Leads I and V6** look from the left. They record a normal start, then a
-  wide, slurred S wave as the late arrow moves away.
+  wide, slurred S wave as the late vector points away from them.
 
 ### Left bundle branch block
 
-The left bundle normally activates the septum, so here **the QRS is abnormal
-from its first moment**. The septum is activated from the right instead, which
-reverses its arrow. The left ventricle is then activated slowly through
-muscle. Because the left ventricle is the bulk of the heart, the whole QRS
-becomes one broad arrow pointing left and backward.
+The left bundle branch normally activates the septum, so here **the QRS
+complex is abnormal from its first moment**. The septum is activated from the
+right instead, which reverses its vector, and the septal q wave is lost. The
+left ventricle is then activated slowly through muscle. Because the left
+ventricle is most of the heart's muscle, the whole QRS complex becomes one
+broad vector pointing left and backward.
 
 - **Leads I, aVL, V5 and V6** record a broad, often notched R wave with no
-  septal q.
-- **V1** records a deep, wide S wave, with little or no r in front of it.
+  septal q wave.
+- **V1** records a deep, wide S wave, with little or no r wave in front of it.
 
 ### Telling them apart
 
-In a wide QRS that came from above, look at V1.
+When a wide QRS complex follows a P wave, look at V1.
 
-| Last part of the QRS in V1 | Late arrow points | Block |
+| Last part of the QRS in V1 | Late vector points | Block |
 |---|---|---|
 | Upright | Forward and right, toward the right ventricle | Right bundle branch block |
 | Downward | Backward and left, toward the left ventricle | Left bundle branch block |
@@ -95,34 +104,42 @@ In a wide QRS that came from above, look at V1.
 
 ### The ST segment and T wave in bundle branch block
 
-When depolarisation follows an abnormal route, repolarisation does too. In
-bundle branch block the ST segment and T wave point in the opposite direction
-to the last part of the QRS. These are called secondary changes. They are
-expected and do not indicate ischaemia.
+When depolarisation follows an abnormal route, repolarisation does too. These
+are called secondary changes. They are expected and do not by themselves
+indicate ischaemia.
 
-This matters most in left bundle branch block, where the secondary changes
-include ST elevation in V1 to V3. The usual rules for reading infarction from
-the ST segment, covered in the next chapter, do not apply in the ordinary way.
+- In **right bundle branch block** the T wave is inverted in V1 to V3, opposite
+  to the R′ wave. The ST segment is not moved, so ST elevation is read in the
+  usual way.
+- In **left bundle branch block** the ST segment and T wave point opposite to
+  the main direction of the QRS complex. That includes ST elevation in V1 to
+  V3, where the QRS complex is downward. ST change in the *same* direction as
+  the QRS complex is not expected and suggests infarction.
+
+Left bundle branch block makes an infarct hard to see on the ECG. A patient
+with chest pain and left bundle branch block needs urgent senior review
+whatever the ST segment shows. Chapter 6 returns to this.
 
 ## Pre-excitation: Wolff-Parkinson-White
 
-Normally the AV node is the only electrical connection between the atria and
-the ventricles, and it delays the signal. In WPW there is a second connection,
-an **accessory pathway**. It is a strand of ordinary muscle that bridges the
-atria and ventricles somewhere around the edge of the heart, and it does not
-delay the signal.
+Normally the AV node and bundle of His are the only electrical connection
+between the atria and the ventricles, and the AV node delays the signal. In
+the Wolff-Parkinson-White (WPW) pattern there is a second connection, an
+**accessory pathway**. It is a strand of ordinary muscle that bridges the atria
+and ventricles somewhere around the edge of the heart, and it does not delay
+the signal.
 
-So each atrial impulse travels down two routes at once:
+So each atrial impulse travels down two routes at once.
 
 - Through the **accessory pathway**, it arrives early but enters ordinary
   ventricular muscle, where it spreads slowly.
 - Through the **AV node**, it arrives late but enters the bundle branches,
   where it spreads fast.
 
-The QRS is a **fusion** of the two. It begins early with a slow, slurred
-upstroke as muscle near the pathway is activated. This is the **delta wave**.
-Then the normal impulse arrives through the wiring and activates the rest of
-the ventricles quickly.
+The QRS complex is a **fusion** of the two. It begins early with a slow,
+slurred upstroke as muscle near the pathway is activated. This is the **delta
+wave**. Then the normal impulse arrives through the conduction system and
+activates the rest of the ventricles quickly.
 
 ```{=html}
 <div id="island-wpw"></div>
@@ -134,12 +151,12 @@ the ventricles quickly.
 
 ::: {.try-this}
 **Try this.** Start with the slider at zero, which is a normal beat. Move it up
-slowly and watch the start of the QRS in each lead against the grey normal
-trace. The shading that grows at the start of the QRS is the delta wave. Choose
-**QRS and ST** in the enlarged view to see it close up.
+slowly and watch the start of the QRS complex in each lead against the grey
+normal trace. The shading that grows at the start of the QRS complex is the
+delta wave. Choose **QRS and ST** in the enlarged view to see it close up.
 
 1. Watch the PR interval and QRS duration readouts. As one falls the other
-   rises. Does the *end* of the QRS move?
+   rises. Does the *end* of the QRS complex move?
 2. With a **left-sided** pathway, look at V1. Is the delta wave upright or
    downward? Now switch to a **right-sided** pathway.
 3. Find a lead where the delta wave is downward and looks like a Q wave.
@@ -151,38 +168,47 @@ trace. The shading that grows at the start of the QRS is the delta wave. Choose
 |---|---|
 | **Short PR interval** (under 120 ms) | The ventricles start early, through the pathway that has no delay |
 | **Delta wave** | The early part spreads slowly through muscle |
-| **Wide QRS** | It starts early but ends at the usual time |
+| **Wide QRS complex** | It starts early but ends at the usual time |
 
-The time from the start of the P wave to the *end* of the QRS is about normal.
-The QRS has widened by starting earlier and using up part of the PR interval.
+The time from the start of the P wave to the *end* of the QRS complex is about
+normal. The QRS complex has widened by starting earlier and taking up part of
+the PR interval.
+
+These signs on the ECG are the WPW pattern. WPW syndrome means the pattern
+together with episodes of tachycardia.
 
 ### Where the pathway is
 
-The delta wave is an arrow, and it points away from the pathway, because
+The delta wave has a vector, and it points away from the pathway, because
 activation spreads away from the point where it enters the ventricle.
 
-- A pathway on the **left** side makes a delta arrow pointing right and
+- A pathway on the **left** side gives a delta vector pointing right and
   forward. The delta wave is upright in V1 and downward in I and aVL.
-- A pathway on the **right** side makes a delta arrow pointing left and
+- A pathway on the **right** side gives a delta vector pointing left and
   backward. The delta wave is downward in V1 and upright in I and aVL.
 
-### Two traps
+Pathways near the septum give other patterns, and locating a pathway from the
+ECG is approximate.
 
-**A downward delta wave looks like a Q wave.** WPW can imitate an old infarct.
-Check the PR interval before accepting a Q wave.
+### Pitfalls in WPW
+
+**A downward delta wave looks like a Q wave.** The WPW pattern can imitate an
+old infarct. Check the PR interval before accepting a Q wave.
 
 **The amount of pre-excitation varies.** It depends on how fast the AV node is
-conducting at the time. When the AV node is quick, the normal route wins and
-the delta wave shrinks or disappears. The same person can have an obvious
-delta wave on one ECG and almost none on another.
+conducting at the time. When the AV node conducts quickly, the normal route
+arrives sooner and the delta wave shrinks or disappears. The same person can
+have an obvious delta wave on one ECG and almost none on another.
 
-## Why WPW matters
+## Tachycardia in WPW
 
 The accessory pathway and the AV node together form a loop. An impulse can
-travel down one and back up the other, and keep circulating. This causes
-sudden episodes of fast, regular tachycardia. During the commonest type the
-impulse goes down the AV node and back up the pathway, so the QRS is narrow
-and the delta wave is absent.
+travel down one and back up the other, and keep circulating. This is a
+**re-entrant tachycardia**, and it causes sudden episodes of fast, regular
+palpitation. In the commonest type the impulse goes down the AV node and back
+up the pathway, so the QRS complex is narrow and the delta wave is absent.
+Less often it travels the other way round, down the pathway and up the AV
+node, and the QRS complex is wide.
 
 ```{=html}
 <div id="island-reentry"></div>
@@ -192,7 +218,14 @@ and the delta wave is absent.
 </script>
 ```
 
-## Practise
+There is a second, more dangerous rhythm. If the atria fibrillate, the
+accessory pathway can carry impulses to the ventricles far faster than the AV
+node would allow. The ECG shows a fast, irregular rhythm with wide QRS
+complexes that vary in shape from beat to beat. Drugs that slow the AV node
+(adenosine, verapamil, diltiazem, digoxin and beta-blockers) can make this
+worse and must not be given. It needs urgent senior help.
+
+## Practice questions
 
 ```{=html}
 <div id="island-conduction-quiz"></div>
@@ -202,22 +235,28 @@ and the delta wave is absent.
 </script>
 ```
 
-For each one, check the PR interval first, then the QRS width, then V1.
+For each one, check the PR interval first, then the width of the QRS complex,
+then V1.
 
-## What to take away
+## Summary
 
-- A wide QRS means part of the ventricles was activated through muscle instead
-  of wiring.
-- In bundle branch block the abnormal part is at the **end** of the QRS and
-  points toward the blocked ventricle. V1 tells you which side.
-- In WPW the abnormal part is at the **start** of the QRS, and the PR interval
-  is short.
-- In left bundle branch block the first part of the QRS is abnormal too, and
-  ST changes are expected.
+- A wide QRS complex means part of the ventricles was activated through muscle
+  and not through the conduction system.
+- In bundle branch block the abnormal part is at the **end** of the QRS
+  complex and points toward the blocked ventricle. V1 shows which side.
+- In the WPW pattern the abnormal part is at the **start** of the QRS complex,
+  and the PR interval is short.
+- In left bundle branch block the first part of the QRS complex is abnormal
+  too, and ST changes opposite to the QRS complex are expected.
+- A fast, irregular, wide rhythm in someone with WPW must not be treated with
+  drugs that slow the AV node.
+
+Chapter 6 turns to the ST segment, which is read only after the rhythm and the
+QRS complex have been checked.
 
 ::: {.callout-note collapse="true"}
 ## What this chapter leaves out
 
-The two divisions of the left bundle (fascicular blocks), incomplete bundle
-branch block, and the degrees of AV block.
+The two divisions of the left bundle branch (fascicular blocks) and incomplete
+bundle branch block.
 :::

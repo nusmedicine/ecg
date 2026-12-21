@@ -110,10 +110,10 @@ function key(parent, items) {
 const WIRING_LIST = [
   { n: '1', title: 'SA node', text: 'high in the right atrium; fires first' },
   { n: '2', title: 'Atrial muscle', text: 'the wave spreads through it, cell to cell' },
-  { n: '3', title: 'AV node', text: 'the only electrical connection between atria and ventricles; holds the signal briefly' },
+  { n: '3', title: 'AV node', text: 'with the bundle of His, the normal electrical connection between atria and ventricles; holds the signal briefly' },
   { n: '4', title: 'Bundle of His and the left and right bundle branches', text: 'carry it fast down the septum' },
   { n: '5', title: 'Ventricular muscle', text: 'depolarises, then repolarises' },
-  { n: 'a', minor: true, title: 'Purkinje fibres', text: 'the fine endings of the bundle branches' },
+  { n: 'a', minor: true, title: 'Purkinje fibres', text: 'a fine network at the ends of the bundle branches, spreading the signal through the ventricular wall' },
   {
     n: 'b',
     minor: true,
@@ -149,10 +149,10 @@ const WIRING_MARKS = () => {
 
 const WIRING_LABEL =
   "The heart's conduction system, seen from the front with the heart cut open. " +
-  '1, the SA node, high in the right atrium. 2, atrial muscle. 3, the AV node, the only electrical connection ' +
-  'between atria and ventricles, which holds the signal briefly. 4, the bundle of His and the left and right ' +
-  'bundle branches running down the septum. 5, ventricular muscle. Also shown: the Purkinje fibres, the fine ' +
-  'endings of the bundle branches; the moderator band, a strap of muscle carrying the right bundle branch across ' +
+  '1, the SA node, high in the right atrium. 2, atrial muscle. 3, the AV node, which with the bundle of His is the normal electrical connection ' +
+  'between atria and ventricles, and holds the signal briefly. 4, the bundle of His and the left and right ' +
+  'bundle branches running down the septum. 5, ventricular muscle. Also shown: the Purkinje fibres, a fine ' +
+  'network at the ends of the bundle branches; the moderator band, a strap of muscle carrying the right bundle branch across ' +
   'the right ventricle; and the fibrous ring that insulates the atria from the ventricles.';
 
 // Thicker conducting tissue and a larger SA node (the muscle is quietened in CSS).
@@ -186,15 +186,15 @@ export function wiringDiagram(root) {
   badgeList(side, WIRING_LIST.filter((i) => i.minor), 'dh-minor-list');
 
   key(fig, [
-    ['muscle', 'Ordinary muscle', 'conducts slowly, has bulk, makes the arrow'],
-    ['wire', 'Conducting tissue', 'conducts fast, almost no bulk, no visible arrow of its own'],
+    ['muscle', 'Ordinary muscle', 'conducts slowly, has bulk, makes the vector'],
+    ['wire', 'Conducting tissue', 'conducts fast, almost no bulk, no visible vector of its own'],
   ]);
   h(
     'figcaption',
     {
       className: 'dh-caption',
       textContent:
-        'The wiring, numbered in the order a normal beat uses it. The heart is seen from the front, so the ' +
+        'The conduction system, numbered in the order a normal beat uses it. The heart is seen from the front, so the ' +
         "patient's left is on your right.",
     },
     fig,
@@ -406,7 +406,7 @@ function miniStrip(parent, kind, label) {
 }
 
 const LEGS = [
-  { n: '1', text: 'Down the AV node, the bundle of His and the bundle branches into the ventricles: the normal wiring' },
+  { n: '1', text: 'Down the AV node, the bundle of His and the bundle branches into the ventricles: the normal conduction system' },
   { n: '2', text: 'Through ventricular muscle to the accessory pathway' },
   { n: '3', text: 'Back up the pathway into the atria' },
   { n: '4', text: 'Across atrial muscle to the AV node, and round again' },
@@ -417,12 +417,12 @@ const REENTRY_LABEL =
   "atrium and ventricle on the patient's left. A loop of arrows: 1, down the AV node, bundle of His and bundle " +
   'branches into the ventricles; 2, through ventricular muscle to the pathway; 3, back up the pathway into the ' +
   'atria; 4, across atrial muscle back to the AV node, and round again. The ventricles are activated through ' +
-  'the normal wiring, so the QRS is narrow and there is no delta wave.';
+  'the normal conduction system, so the QRS is narrow and there is no delta wave.';
 
 const SINUS_LABEL =
   'For contrast, sinus rhythm with pre-excitation: from the SA node across the atria, then down both routes at ' +
   'once. Down the accessory pathway the impulse arrives early and spreads slowly through muscle, making the ' +
-  'delta wave; down the AV node it arrives later but spreads fast through the wiring.';
+  'delta wave; down the AV node it arrives later but spreads fast through the conduction system.';
 
 export function reentryDiagram(root) {
   root.classList.add('ecg-island', 'dh-island', 'dh-reentry');
@@ -490,7 +490,7 @@ export function reentryDiagram(root) {
       className: 'dh-caption',
       textContent:
         'Re-entry in WPW. The impulse goes down the AV node and back up the accessory pathway, round and round. ' +
-        'The ventricles are activated through the normal wiring, so the QRS is narrow and there is no delta wave.',
+        'The ventricles are activated through the normal conduction system, so the QRS is narrow and there is no delta wave.',
     },
     fig,
   );

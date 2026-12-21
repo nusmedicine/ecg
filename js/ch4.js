@@ -14,12 +14,12 @@ const esc = (s) =>
 // What the marker on the heart picture shows, rhythm by rhythm.
 const SITE_NOTE = {
   sinus: 'Marker: the sinus node, where every beat starts.',
-  pac: 'Marker: where the early beat started, elsewhere in the atria. The other beats start in the sinus node.',
+  pac: 'Marker: where the premature beat started, elsewhere in the atria. The other beats start in the sinus node.',
   lowAtrial: 'Marker: a focus low in the atria. It takes over from the sinus node.',
   af: 'Markers: many points in the atria firing chaotically. There is no single starting point.',
   juncHidden: 'Marker: the AV junction. The impulse travels up to the atria and down to the ventricles at once.',
   juncAfter: 'Marker: the AV junction. The impulse travels up to the atria and down to the ventricles at once.',
-  pvc: 'Marker: where the early beat started, in the ventricles. The other beats start in the sinus node.',
+  pvc: 'Marker: where the premature beat started, in the ventricles. The other beats start in the sinus node.',
   chb: 'Marker: the ventricular escape pacemaker. The sinus node still drives the atria, but nothing gets through to the ventricles.',
   vt: 'Marker: a focus in the ventricles driving every beat.',
 };
@@ -28,13 +28,13 @@ const SITE_NOTE = {
 const CONCLUDE = {
   sinus: 'An upright P before every narrow QRS, with the same PR interval each time: the sinus node.',
   lowAtrial:
-    'An inverted P before every narrow QRS, with a PR interval of at least 120 ms: the atria are activated from below by a focus in the atria, not the sinus node.',
+    'An inverted P before every narrow QRS, with a PR interval of at least 120 ms (by convention, an atrial rather than junctional origin): the atria are activated from below by a focus in the atria, not the sinus node.',
   af: 'No P waves, a wobbling baseline and an irregular narrow QRS: the atria are fibrillating.',
   juncHidden:
     'A slow, regular, narrow rhythm with no P in front of the QRS: the AV junction, which reached the atria at the same moment as the ventricles.',
   juncAfter:
     'An inverted P just after each narrow QRS: the AV junction. The impulse reached the ventricles before it reached the atria.',
-  vt: 'Fast, regular and wide, with no P waves linked to the QRS complexes: the ventricles.',
+  vt: 'Fast, regular and wide, and any P waves are not linked to the QRS complexes, so the beats are not coming from above: the ventricles.',
 };
 
 // Quiz answers, from each rhythm's `origin`.

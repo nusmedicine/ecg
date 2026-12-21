@@ -80,16 +80,16 @@ function explain(angle, net) {
   const leads = `Lead I is <strong>${sI}</strong> and aVF is <strong>${sF}</strong>`;
   let why;
   if (sI === 'positive' && sF === 'positive') {
-    why = `${leads}, so the arrow points into the lower left quadrant, which is entirely normal.`;
+    why = `${leads}, so the vector points into the lower left quadrant, which is entirely normal.`;
   } else if (sI === 'positive' && sF === 'negative') {
     why =
-      `${leads}, so the arrow is in the upper left quadrant, which is split at −30°. ` +
+      `${leads}, so the vector is in the upper left quadrant, which is split at −30°. ` +
       `Lead II is <strong>${sII}</strong>, so the axis is ` +
       (sII === 'positive' ? 'on the normal side of −30°.' : 'beyond −30°: left axis deviation.');
   } else if (sI === 'negative' && sF === 'positive') {
-    why = `${leads}, so the arrow points into the lower right quadrant: right axis deviation.`;
+    why = `${leads}, so the vector points into the lower right quadrant: right axis deviation.`;
   } else if (sI === 'negative' && sF === 'negative') {
-    why = `${leads}, so the arrow points into the upper right quadrant: extreme axis deviation.`;
+    why = `${leads}, so the vector points into the upper right quadrant: extreme axis deviation.`;
   } else {
     // Not produced by mysteryAngle, but kept honest for any angle.
     why = `${leads}, and lead II is <strong>${sII}</strong>.`;
@@ -181,8 +181,8 @@ export function axisIsland(root) {
   h('span', { textContent: 'QRS axis' }, sliderWrap);
   const slider = h('input', { type: 'range', min: -180, max: 180, step: 1, value: st.angle }, sliderWrap);
   const btns = h('div', { className: 'ecg-buttons' }, controls);
-  const mysteryBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Mystery axis' }, btns);
-  const backBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Show the arrow again' }, btns);
+  const mysteryBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Hidden axis' }, btns);
+  const backBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Show the vector again' }, btns);
 
   const grid = leadGrid(root, { leads: LIMB_LEADS, cols: 3, fixed: true });
 
@@ -207,19 +207,19 @@ export function axisIsland(root) {
     show(backBtn, st.mode === 'mystery');
     show(quizHost, st.mode === 'mystery');
     show(readout, !hidden);
-    mysteryBtn.textContent = st.mode === 'mystery' ? 'Another mystery axis' : 'Mystery axis';
+    mysteryBtn.textContent = st.mode === 'mystery' ? 'Another hidden axis' : 'Hidden axis';
     slider.value = angle;
     slider.setAttribute('aria-valuetext', fmtDeg(angle));
 
     if (hidden) {
-      svg.setAttribute('aria-label', 'Frontal-plane compass. The QRS axis arrow is hidden.');
+      svg.setAttribute('aria-label', 'Frontal-plane axis circle. The QRS axis vector is hidden.');
       highlight(null);
       return;
     }
     const net = netByLead(beat);
     const z = zoneText(angle);
     const small = smallest(net, angle);
-    svg.setAttribute('aria-label', `Frontal-plane compass with the QRS axis arrow at ${fmtDeg(angle)}, ${ZONES[z.zone].name.toLowerCase()}`);
+    svg.setAttribute('aria-label', `Frontal-plane axis circle with the QRS axis vector at ${fmtDeg(angle)}, ${ZONES[z.zone].name.toLowerCase()}`);
     highlight(small.name);
     readout.innerHTML =
       `Axis <strong>${fmtDeg(angle)}</strong>: ${z.text}.<br>` +

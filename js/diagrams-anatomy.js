@@ -240,7 +240,7 @@ function halfCircle(panels, { lead, title, note: s, extra }) {
     w: W,
     ht: H,
     cls: 'dga-small',
-    label: `Frontal circle: lead ${lead} is positive wherever the arrow points into the shaded half, from ${fmtDeg(a - 90)} to ${fmtDeg(a + 90)}.`,
+    label: `Frontal circle: lead ${lead} is positive wherever the QRS vector points into the shaded half, from ${fmtDeg(a - 90)} to ${fmtDeg(a + 90)}.`,
   });
   el('circle', { cx, cy, r: R, class: 'dga-rim' }, svg);
   el('path', { d: sector(cx, cy, R, a - 90, a + 90), class: 'dga-poshalf', 'data-from': a - 90, 'data-to': a + 90 }, svg);
@@ -262,7 +262,7 @@ export function quickMethodDiagram(root) {
   const { panels, finish } = figure(
     root,
     'dga-quick',
-    "Each lead is positive when the arrow points into its half of the circle. Leads I and aVF pick the quadrant; lead II splits the patient's upper-left quadrant at −30°.",
+    "Each lead is positive when the QRS vector points into its half of the circle. Leads I and aVF pick the quadrant; lead II splits the patient's upper-left quadrant at −30°.",
   );
   const row = h('div', { className: 'dga-subrow' }, panels);
   halfCircle(row, {
@@ -795,7 +795,7 @@ export function innerLayerDiagram(root) {
   const { panels, finish } = figure(
     root,
     'dga-inner',
-    'Long-axis section of the left ventricle, apex down and to the patient\'s left. Injured muscle is shaded; the purple arrows are injury arrows.',
+    'Long-axis section of the left ventricle, apex down and to the patient\'s left. Injured muscle is shaded; the purple arrows are ST vectors.',
   );
   const W = 340;
   const H = 318;
@@ -816,8 +816,8 @@ export function innerLayerDiagram(root) {
   // (a) Full thickness, one region.
   {
     const { box, svg, cup } = make(
-      '(a) Full thickness, one region',
-      'Left ventricle with one region of its wall injured through its full thickness. The injury arrow points out of that region, toward lead III, ' +
+      '(a) Transmural (full-thickness), one region',
+      'Left ventricle with one region of its wall injured through its full thickness (transmural injury). The ST vector points out of that region, toward lead III, ' +
         'which sees ST elevation. aVL, on the opposite side, sees ST depression.',
     );
     const shade = drawCup(svg, cup);
@@ -826,21 +826,21 @@ export function innerLayerDiagram(root) {
     const dir = cup.normal(sMid);
     const start = cup.at(sMid, 0.5);
     arrowLine(svg, start, pol(start[0], start[1], 62, dir), 'inj dga-inj-arrow', 11).setAttribute('data-angle', f1(dir));
-    text(svg, ...pol(start[0], start[1], 46, dir - 62), ['injury', 'arrow'], 'dga-inj-label', 'middle', true);
+    text(svg, ...pol(start[0], start[1], 46, dir - 62), ['ST', 'vector'], 'dga-inj-label', 'middle', true);
     cam(svg, 'III', { finding: 'ST elevation', tone: 'elev', at: 'right', dy: 6 });
     cam(svg, 'aVL', { finding: 'ST depression', tone: 'dep', at: 'below', dx: -8 });
     text(svg, 6, 15, "← patient's right", 'dga-side', 'start');
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
     text(svg, ...cup.P(0, -cup.base - 14), 'base', 'dga-small-label', 'middle');
     text(svg, ...cup.P(0, 128), 'apex', 'dga-small-label', 'middle');
-    note(box, 'The arrow points at the injured region. The camera facing it sees ST elevation; the camera opposite sees ST depression.');
+    note(box, 'The ST vector points at the injured region. The lead facing it sees ST elevation; the lead opposite sees ST depression.');
   }
 
   // (b) Inner layer, all round.
   {
     const { box, svg, cup } = make(
-      '(b) Inner layer, all round',
-      'Left ventricle with the inner layer of the whole wall injured. Small injury arrows in each part of the wall point inward, toward the cavity. ' +
+      '(b) Subendocardial (inner-layer), all round',
+      'Left ventricle with the inner layer of the whole wall injured (subendocardial injury). Small ST vectors in each part of the wall point inward, toward the cavity. ' +
         "The sideways parts cancel and the sum points out of the open base, up and to the patient's right, toward the right shoulder where aVR looks from; aVR sees ST elevation. " +
         'Leads I and II, outside the wall, see ST depression.',
     );
@@ -865,7 +865,7 @@ export function innerLayerDiagram(root) {
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
     note(
       box,
-      "The arrows on the two sides cancel; the rest add up and point out of the open base, up and to the patient's right: toward the right shoulder, where aVR looks from. Cameras outside the wall see ST depression.",
+      "The vectors on the two sides cancel; the rest add up and point out of the open base, up and to the patient's right: toward the right shoulder, where aVR looks from. Leads outside the wall see ST depression.",
     );
   }
   finish();
@@ -963,7 +963,7 @@ export function qWaveDiagram(root) {
   {
     const { box, svg, cup } = make(
       '(a) Normal',
-      'Left ventricle at the start of the QRS. Small depolarisation arrows in every part of the wall point outward, and opposite walls largely cancel each other. ' +
+      'Left ventricle at the start of the QRS. Small depolarisation vectors in every part of the wall point outward, and opposite walls largely cancel each other. ' +
         'Lead III, below, records a QRS that starts upward.',
     );
     drawCup(svg, cup);
@@ -977,15 +977,15 @@ export function qWaveDiagram(root) {
     insetTrace(svg, [pos[0] + 22, pos[1] - 10], { t: tr.t, v: tr.normal, marks: NORMAL_BEAT.marks, label: 'III, normal' });
     text(svg, 6, 15, "← patient's right", 'dga-side', 'start');
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
-    note(box, 'Every wall depolarises from the inside out. Arrows in opposite walls point in opposite directions, so each wall cancels much of the wall facing it.');
+    note(box, 'Every wall depolarises from the inside out. Vectors in opposite walls point in opposite directions, so each wall cancels much of the wall facing it.');
   }
 
   // (b) With dead muscle.
   {
     const { box, svg, cup } = make(
       '(b) Dead muscle in one wall',
-      'Left ventricle with a patch of dead muscle, shown grey, in the wall facing lead III. The dead muscle makes no arrow, so the arrow from the ' +
-        'opposite wall is unopposed and the net early arrow points away from the dead patch. Lead III, facing the patch, records a QRS that starts ' +
+      'Left ventricle with a patch of dead muscle, shown grey, in the wall facing lead III. The dead muscle makes no vector, so the vector from the ' +
+        'opposite wall is unopposed and the net initial vector points away from the dead patch. Lead III, facing the patch, records a QRS that starts ' +
         'downward: a Q wave.',
     );
     const shade = drawCup(svg, cup);
@@ -998,11 +998,11 @@ export function qWaveDiagram(root) {
     const tip = pol(c[0], c[1], 72, netDir);
     arrowLine(svg, c, tip, 'vec dga-net-arrow', 12).setAttribute('data-angle', f1(netDir));
     el('circle', { cx: f1(c[0]), cy: f1(c[1]), r: 3, class: 'origin' }, svg);
-    text(svg, tip[0] + 6, tip[1] - 14, ['net early', 'arrow'], 'dga-net-label', 'start');
+    text(svg, tip[0] + 6, tip[1] - 14, ['net initial', 'vector'], 'dga-net-label', 'start');
     const sMid = (DEAD_SEGMENT[0] + DEAD_SEGMENT[1]) / 2;
     const dp = cup.at(sMid, 0.5);
     line(svg, [dp[0] - 36, dp[1] + 26], dp, 'dga-leader');
-    text(svg, dp[0] - 38, dp[1] + 34, ['dead muscle:', 'no arrow'], 'dga-dead-label', 'end');
+    text(svg, dp[0] - 38, dp[1] + 34, ['dead muscle:', 'no vector'], 'dga-dead-label', 'end');
     const pos = camIII(svg);
     insetTrace(svg, [pos[0] + 22, pos[1] - 10], {
       t: tr.t,
@@ -1015,7 +1015,7 @@ export function qWaveDiagram(root) {
     text(svg, W - 6, 15, "patient's left →", 'dga-side', 'end');
     note(
       box,
-      'The dead patch makes no arrow, so the opposite wall is unopposed: the net early arrow points away from the dead muscle. III faces the patch and sees the QRS start downward, a Q wave. (Grey line: the normal beat.)',
+      'The dead patch makes no vector, so the opposite wall is unopposed: the net initial vector points away from the dead muscle. III faces the patch and sees the QRS start downward, a Q wave. (Grey line: the normal beat.)',
     );
   }
   finish();

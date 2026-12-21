@@ -100,3 +100,15 @@
 /* The intervals figure is about the squares: make the small ones easier to see. */
 .dtr-paper.strong line.minor { stroke: #f4cccc; }
 .dtr-paper.strong line.major { stroke: #e9a9a9; stroke-width: 1.2; }
+
+/* One labelled beat (chapter 1) */
+.dtr-baseline { stroke: #64748b; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.dtr-bracket.wave path { stroke: var(--ink); }
+.dtr-svg text.dtr-wave-name { fill: var(--ink); }
+.dtr-svg text.dtr-base-label { fill: #475569; font-weight: 600; }
+.dtr-scale path { fill: none; stroke: var(--lead); stroke-width: 2; stroke-linecap: round; }
+
+/* Naming the parts of the QRS (chapter 1) */
+.dtr-qrs-box { fill: #fffafa; stroke: #f1d5d5; }
+.dtr-qrs-base { stroke: #d98c8c; stroke-width: 1; stroke-dasharray: 4 3; }
+.dtr-svg .dtr-qrs-line { stroke-width: 2.2; }

@@ -1,38 +1,70 @@
 # Preface {.unnumbered}
 
-Reading an ECG can look like magic when an expert does it. It isn't. Almost
-everything on the page follows from one idea:
+This book is for readers who find ECGs confusing. It deals with four common
+difficulties:
 
-> **A lead is a camera. Its trace shows how much of the heart's electrical
-> arrow is pointing toward it at each instant.**
+- picturing how the heart's electrical activity becomes twelve different traces
+- telling atrial, junctional and ventricular rhythms apart
+- understanding bundle branch block and pre-excitation
+- reading an ECG in a fixed order
 
-This book builds everything on that sentence. Every chapter uses the same small
-heart simulator: an activation sequence produces a moving arrow, the arrow is
-projected onto twelve cameras, and the twelve traces appear. Each new topic is
-the same simulator with one thing changed.
+It rests on one idea. At each instant the heart's electrical activity can be
+summarised as a single **vector**, and each **lead** records how much of that
+vector points toward it.
+
+Every chapter uses the same small heart simulator. An activation sequence
+produces a vector that changes through the beat, the vector is projected onto
+twelve leads, and the twelve traces appear. Each new topic is the same
+simulator with one thing changed.
+
+You need to know the chambers of the heart and what depolarisation means.
+Nothing else is assumed.
 
 ## How to use it
 
-Each chapter has interactive figures. Don't just look at them. Each one comes
-with a short list of things to try, and the point of the chapter is what you
-see when you try them.
+Each chapter has interactive figures, and each figure comes with a short list
+of things to try. Most of what a chapter teaches is in what you see when you
+try them, so work through the lists.
+
+Standard terms are used throughout so that you can move to other textbooks.
+Each is explained in plain words where it first appears.
 
 ## The chapters
 
-1. **The lead as a camera.** One arrow, one camera, then twelve.
-2. **The normal beat, frame by frame.** Where the arrow comes from.
-3. **Axis.** Working out the arrow's direction from the limb leads.
-4. **Rhythm.** Where did the beat start?
-5. **Conduction.** Bundle branch blocks and pre-excitation.
-6. **Ischaemia and infarction.** The injury arrow.
-7. **The systematic read.** A checklist, with practice cases.
+1. **Leads and the cardiac vector.** What the trace is, and what one lead
+   records.
+2. **The normal beat.** Where the vector comes from, and how to measure the
+   trace.
+3. **Axis.** Working out the vector's direction from the limb leads.
+4. **Rhythm.** Working out where a beat started.
+5. **Conduction.** Bundle branch block and pre-excitation.
+6. **Ischaemia and infarction.** Why the ST segment rises in some leads and
+   falls in others.
+7. **A method for reading an ECG.** A fixed sequence of steps, with practice
+   cases.
 
 Read them in order. Each one uses the chapters before it.
 
-## A note on the simulator
+## The simulator
 
-The simulator treats the heart's electrical activity as a single arrow at the
-centre of the chest. This is a simplification, and real ECGs are messier. It is
-used here because it is the simplest model that explains why the traces look
-the way they do. The practice cases in the last chapter also come from the
+The simulator treats the heart's electrical activity as a single vector at the
+centre of the chest. This is a simplification, and real ECGs are less tidy. It
+is used because it is the simplest model that explains why the traces look the
+way they do. The practice cases in the last chapter also come from the
 simulator, so they are cleaner than real recordings.
+
+## What this book leaves out
+
+The book explains mechanisms. It is not a clinical guideline and does not cover
+everything an ECG can show. It leaves out, or only touches on:
+
+- atrial flutter and the re-entrant supraventricular tachycardias
+- ventricular hypertrophy and atrial enlargement
+- the effects of potassium, calcium and drugs, including a long QT interval
+- paced rhythms
+- pulmonary embolism, Brugada pattern and other less common patterns
+- conditions other than infarction that raise the ST segment
+- ECGs in children
+
+Decisions about patients need the patient, earlier ECGs and senior advice as
+well as the trace.

@@ -260,15 +260,15 @@ export function vectorAt(beat, t) {
 export function phaseAt(beat, t) {
   const m = beat.marks;
   if (m.pOn !== null) {
-    if (t < m.pOn) return 'Resting: no arrow';
+    if (t < m.pOn) return 'Resting: no vector';
     // With pre-excitation the QRS can start before the P wave has finished.
     if (t < Math.min(m.pOn + 0.1, m.qOn)) return 'P wave: the atria are depolarising';
-    if (t < m.qOn) return 'PR segment: the signal is held up in the AV node, no arrow';
-  } else if (t < m.qOn) return 'Resting: no arrow';
+    if (t < m.qOn) return 'PR segment: the signal is held up in the AV node, no vector';
+  } else if (t < m.qOn) return 'Resting: no vector';
   if (t < m.qOff) return 'QRS: the ventricles are depolarising';
   if (t < m.tOn) return 'ST segment: the ventricles are all depolarised';
   if (t < m.tOff) return 'T wave: the ventricles are repolarising';
-  return 'Resting: no arrow';
+  return 'Resting: no vector';
 }
 
 // The heart picture at time t:
@@ -545,7 +545,7 @@ export const RHYTHMS = {
     read: ['Present, upright in II, all the same shape.', 'One P before every QRS, with the same PR interval each time.', 'Narrow.'],
   },
   pac: {
-    label: 'Sinus rhythm with one early atrial beat',
+    label: 'Sinus rhythm with one premature atrial beat',
     site: 'atrium',
     origin: 'sinus',
     make: (d) => ({
@@ -558,7 +558,7 @@ export const RHYTHMS = {
     read: [
       'The fourth P comes early and has a different shape: it started somewhere else in the atria.',
       'It is still followed by a QRS, so it was conducted normally.',
-      'Narrow, because the ventricles were still activated through the normal wiring.',
+      'Narrow, because the ventricles were still activated through the normal conduction system.',
     ],
   },
   lowAtrial: {
@@ -569,7 +569,7 @@ export const RHYTHMS = {
     make: (d) => ({ events: every(0.3, 0.86, d, (t) => ({ tA: t, p: 'low', tV: t + 0.16, link: 'av' })) }),
     read: [
       'Present but upside down in II: the atria are being activated from the bottom up.',
-      'One P before every QRS, with a PR interval of at least 120 ms.',
+      'One P before every QRS, with a PR interval of at least 120 ms (by convention, the cut-off between low atrial and junctional).',
       'Narrow.',
     ],
   },
@@ -615,7 +615,7 @@ export const RHYTHMS = {
     ],
   },
   pvc: {
-    label: 'Sinus rhythm with one ventricular beat',
+    label: 'Sinus rhythm with one premature ventricular beat',
     site: 'ventricle',
     origin: 'sinus',
     make: (d) => ({
@@ -628,13 +628,13 @@ export const RHYTHMS = {
       ],
     }),
     read: [
-      'Normal sinus P waves throughout. The sinus node is not disturbed by the early beat.',
-      'The early beat has no P in front of it.',
-      'The early beat is wide and looks nothing like the others: it spread through muscle, not wiring.',
+      'Normal sinus P waves throughout. The sinus node is not disturbed by the premature beat.',
+      'The premature beat has no P in front of it.',
+      'The premature beat is wide and looks nothing like the others: it spread through muscle, not the conduction system.',
     ],
   },
   chb: {
-    label: 'Complete heart block, ventricular escape',
+    label: 'Complete heart block with ventricular escape',
     site: 'ventricle',
     origin: 'both',
     make: (d) => ({
@@ -662,7 +662,7 @@ export const RHYTHMS = {
     read: [
       'Not reliably visible. They are still there but lost among the big complexes.',
       'None.',
-      'Wide, fast (about 170 a minute) and regular.',
+      'Wide, fast (about 170 a minute) and regular. A regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
     ],
   },
 };

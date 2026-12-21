@@ -1,15 +1,17 @@
 # Axis
 
-The **axis** is the average direction of the QRS arrow in the frontal plane.
-It is a single angle, and it summarises which way the bulk of ventricular
+The **axis** is the average direction of the QRS vector in the frontal plane.
+It is a single angle, and it summarises which way most of the ventricular
 depolarisation was heading.
 
-You already know how to find it. In chapter 1 you dragged a camera until the
-QRS was as small as possible, and the arrow was at right angles to that
-camera. Finding the axis on a real ECG is the same exercise run backwards: the
-cameras are fixed and you work out where the arrow must be.
+It is worth finding for two reasons. An axis outside the normal range is a
+clue that part of the ventricles is thicker than usual, activated late, or
+not contributing. And finding it is direct practice of chapter 1: there you
+moved a lead until the QRS complex was as small as possible, and the vector
+was at right angles to that lead. On a real ECG the leads are fixed and you
+work out where the vector must be.
 
-## The compass
+## Axis angles and the normal range
 
 Angles are measured on the frontal circle, starting from lead I:
 
@@ -34,9 +36,9 @@ Angles are measured on the frontal circle, starting from lead I:
 ```
 
 The normal range is tilted down and to the left because that is where the
-thick left ventricle sits.
+thick left ventricle lies.
 
-## Finding it
+## How the limb leads change with axis
 
 ```{=html}
 <div id="island-axis"></div>
@@ -47,20 +49,33 @@ thick left ventricle sits.
 ```
 
 ::: {.try-this}
-**Try this.** Drag the arrow round the circle and watch the six limb leads.
+**Try this.** Drag the vector round the circle and watch the six limb leads.
 
-1. Point the arrow at +60°. Which leads have an upright QRS? Which is tallest?
-2. Rotate the arrow slowly upward, toward −30° and beyond. Watch lead I, lead
-   II and aVF. In what order do they turn negative?
+1. Point the vector at +60°. Which leads have an upright QRS complex? Which is
+   tallest?
+2. Rotate the vector slowly upward, toward −30° and beyond. Watch aVF, lead II
+   and lead I. In what order do they turn negative?
 3. Go back to +60° and rotate the other way, past +90°. Watch lead I. At what
    angle does it turn negative?
-4. At any position, find the lead with the smallest, most evenly split QRS.
-   Check that the arrow is at right angles to that lead.
+4. At any position, find the lead with the smallest, most evenly split QRS
+   complex. Check that the vector is at right angles to that lead.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. Leads I, II, III and aVF are upright. Lead II is tallest, because the
+   vector points straight at it. aVL is flat, because it is at right angles to
+   +60°. aVR is negative.
+2. aVF turns negative as the vector passes 0°, lead II as it passes −30°, and
+   lead I as it passes −90°. Each lead turns negative when the vector passes
+   the point at right angles to it.
+3. Lead I turns negative at +90°.
 :::
 
 ## The quick method
 
-You rarely need the exact angle. You need to know which zone the axis is in,
+The exact angle is rarely needed. What matters is which range the axis is in,
 and three leads are enough.
 
 | Lead I | aVF | Lead II | Axis |
@@ -71,19 +86,20 @@ and three leads are enough.
 | Negative | Positive | | Right axis deviation |
 | Negative | Negative | | Extreme axis deviation |
 
-"Positive" means the QRS has more area above the baseline than below it.
+"Positive" means the QRS complex has more area above the baseline than below
+it.
 
-The reasoning follows directly from chapter 1:
+The reasoning comes from chapter 1.
 
-- Lead I is positive when the arrow points anywhere into the patient's left
+- Lead I is positive when the vector points anywhere into the patient's left
   half.
-- aVF is positive when the arrow points anywhere into the lower half.
-- If both are positive, the arrow is in the lower left quadrant, which is
+- aVF is positive when the vector points anywhere into the lower half.
+- If both are positive, the vector is in the lower left quadrant, which is
   entirely normal.
-- If I is positive and aVF is negative, the arrow is in the upper left
+- If lead I is positive and aVF is negative, the vector is in the upper left
   quadrant. Part of that quadrant is normal and part is not, and the boundary
-  is at −30°. Lead II sits at +60°, exactly at right angles to −30°. So lead II
-  is positive on the normal side of the boundary and negative beyond it.
+  is at −30°. Lead II looks from +60°, exactly at right angles to −30°. So lead
+  II is positive on the normal side of the boundary and negative beyond it.
 
 The picture shows the same reasoning. Each lead divides the circle into a half
 where it is positive and a half where it is negative.
@@ -100,34 +116,45 @@ where it is positive and a half where it is negative.
 
 When you want the angle itself:
 
-1. Find the limb lead where the QRS is smallest and most evenly split above and
-   below the line. The axis is at right angles to that lead.
+1. Find the limb lead where the QRS complex is smallest and most evenly split
+   above and below the baseline. The axis is at right angles to that lead.
 2. That leaves two possible directions, 180° apart. Look at any lead that lies
    along one of them. If it is positive, the axis points toward it. If it is
    negative, the axis points the other way.
 
-## Practise
+## Practice
 
-Use the mystery mode in the figure above. It hides the arrow and picks a random
-axis. Decide which zone it is in using leads I, aVF and II, then check your
-answer.
+In the interactive figure in this chapter, press **Hidden axis**. The vector
+is hidden and a random axis is chosen. Decide which range it is in using leads
+I, aVF and II, then check your answer.
 
 ## What axis deviation means
 
 The axis shifts toward muscle that is thicker or that is activated late, and
-away from muscle that is dead.
+away from muscle that has died.
 
-| Finding | Common reasons |
-|---|---|
-| Left axis deviation | Block in the front division of the left bundle (left anterior fascicular block), old inferior infarct, left ventricular hypertrophy |
-| Right axis deviation | Right ventricular hypertrophy or strain, block in the back division of the left bundle, old lateral infarct, normal in children and tall thin adults |
-| Extreme axis deviation | Rhythms that start in the ventricle, or limb leads attached to the wrong limbs |
+- **Left axis deviation** is most often caused by delayed activation of the
+  upper front part of the left ventricle (left anterior fascicular block). An
+  old infarct of the lower wall is
+  another cause.
+- **Right axis deviation** is seen when the right ventricle is thickened or
+  under strain, for example from lung disease or a pulmonary embolus. It can
+  be normal in children and in tall, thin adults.
+- **Extreme axis deviation** suggests a rhythm that starts in the ventricles.
+
+Limb leads attached to the wrong limbs also change the apparent axis, so an
+unexpected axis is a reason to check the recording.
 
 Axis is one finding among several. On its own it rarely makes a diagnosis.
+Chapters 4 to 6 cover the conditions named here.
 
-## What to take away
+## Summary
 
-- The axis is the average direction of the QRS arrow in the frontal plane.
-- Leads I and aVF sort it into a quadrant. Lead II settles the one ambiguous
-  quadrant.
-- The smallest, most evenly split lead is at right angles to the axis.
+- The axis is the average direction of the QRS vector in the frontal plane.
+- Leads I and aVF place it in a quadrant. Lead II settles the one quadrant
+  that is partly normal.
+- The lead with the smallest, most evenly split QRS complex is at right angles
+  to the axis.
+
+So far every beat has started in the sinus node. Chapter 4 looks at beats that
+start elsewhere.

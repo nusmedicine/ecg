@@ -1,27 +1,29 @@
-# The normal beat, frame by frame
+# The normal beat
 
-Chapter 1 showed that a trace is the heart's arrow seen from one camera. This
-chapter explains where the arrow comes from. Once you know the order in which
-the heart activates, you can predict the shape of every wave in every lead
-without memorising any of them.
+Chapter 1 showed that a trace is the cardiac vector recorded from one lead.
+This chapter explains where the vector comes from. The heart depolarises in a
+fixed order, and each wave on the trace is the vector from one stage of that
+order. Knowing the order lets you work out the shape of each wave in each lead.
 
-## The wiring
+## The conduction system
 
-The heart has two kinds of tissue that matter here:
+Two kinds of tissue matter here.
 
-- **Ordinary muscle** conducts slowly, cell to cell. It has bulk, so when it
-  depolarises it makes a large arrow.
-- **Conducting tissue** (the bundle of His, the bundle branches and their fine
-  endings) conducts fast and has almost no bulk. It makes no visible arrow of
-  its own. Its job is to deliver the signal to all of the ventricular muscle at
-  nearly the same moment.
+- **Ordinary muscle** conducts slowly, from cell to cell. It has bulk, so when
+  it depolarises it produces a large vector.
+- **Conducting tissue** conducts fast and has almost no bulk. It produces no
+  visible vector of its own. It consists of the bundle of His, the left and
+  right bundle branches and their fine endings, the Purkinje fibres. Together
+  these are the **conduction system**. Its function is to deliver the signal
+  to all of the ventricular muscle at nearly the same moment.
 
 The normal sequence is:
 
-1. The **SA node**, high in the right atrium, fires.
+1. The **SA node** (sinoatrial or sinus node), high in the right atrium, fires.
 2. The wave spreads through **atrial muscle**.
-3. It reaches the **AV node**, the only electrical connection between atria and
-   ventricles, and is held there briefly.
+3. It reaches the **AV node** (atrioventricular node) and is held there
+   briefly. The AV node and the bundle of His below it are the only electrical
+   connection between the atria and the ventricles.
 4. It runs down the **bundle of His** and the **left and right bundle
    branches**.
 5. **Ventricular muscle** depolarises, then repolarises.
@@ -36,28 +38,20 @@ The picture shows where each of these is. The numbers match the list.
 </script>
 ```
 
-The right bundle branch does not stay in the septum. It crosses the cavity of
-the right ventricle inside a strap of muscle, the moderator band, to reach the
-far wall.
+The right bundle branch crosses the cavity of the right ventricle inside a
+strap of muscle, the moderator band, to reach the far wall. It is drawn in the
+heart pictures throughout the book.
 
-## Step through it
+## The activation sequence
 
 In the figure below the heart picture shows the wave of activation moving
 through the muscle. Muscle is amber where it is depolarising, pale amber once
 it has depolarised, and blue where it is repolarising. The two circles show the
-arrow that results, and the twelve traces show what each camera records.
+vector that results, and the twelve traces show what each lead records.
 
-The atria repolarise too. Their blue wave passes during the QRS, which hides it
-on the trace.
-
-The picture also shows the heart pumping. Each part of the muscle starts to
-shorten a few hundredths of a second after the wave reaches it, and relaxes
-after the blue wave has passed. Four valves open and close as it does so: the
-tricuspid and mitral valves between the atria and the ventricles, and the
-pulmonary and aortic valves where the great vessels leave. The line under the
-traces that starts "Pump:" names what the heart is doing mechanically. Untick
-**Show contraction** to hold the picture still and watch the electrical wave
-alone.
+The picture also shows the heart contracting and its valves moving. That is
+covered in the last section of this chapter. For now, untick **Show
+contraction** to hold the picture still and follow the electrical wave alone.
 
 ```{=html}
 <div id="island-normal"></div>
@@ -70,70 +64,54 @@ alone.
 ::: {.try-this}
 **Try this.** Click each step button in turn and read the text under it. For
 each step, look at three things in this order: where the wave is in the heart,
-which way the arrow points, and which leads go up or down as a result. Then
-look at which valves are open.
+which way the vector points, and which leads go up or down as a result.
 
 Then press Play and watch the whole beat without stopping.
 :::
 
-## Electrical first, then mechanical
-
-The ECG records electricity. It does not record contraction. The two are
-linked, with the electrical event always coming first.
-
-| On the ECG | What the heart does mechanically |
-|---|---|
-| **P wave** | The atria contract as the P wave ends |
-| **PR segment** | Atrial contraction tops up the ventricles through the open tricuspid and mitral valves |
-| **QRS** | The ventricles start to contract as the QRS ends. The tricuspid and mitral valves shut |
-| **ST segment** | The aortic and pulmonary valves open and blood is ejected |
-| **T wave** | The ventricles relax. The aortic and pulmonary valves shut at about the end of the T wave |
-| **After the T wave** | The tricuspid and mitral valves reopen and the ventricles refill |
-
-Scrub slowly through the end of the QRS in the figure above. There is a short
-period when the ventricles are squeezing but all four valves are shut, because
-the pressure has not yet risen enough to open the aortic and pulmonary valves.
-The same thing happens in reverse at the end of the T wave.
-
-Two consequences are worth remembering:
-
-- A normal-looking ECG shows that the electrical sequence is normal. It does
-  not show that the heart is pumping well.
-- When the electrical sequence is abnormal, the contraction is too. In a bundle
-  branch block (chapter 5) the blocked ventricle is activated late, so it also
-  contracts late.
-
 ## What each wave is
 
-| Wave | What is happening | Where the arrow points | What you see |
+| Wave | What is happening | Where the vector points | What you see |
 |---|---|---|---|
-| **P** | Atria depolarise, right then left | Down and to the patient's left | Small upright P in II, inverted in aVR |
-| **PR segment** | Signal held in the AV node | No arrow | Flat line |
+| **P wave** | Atria depolarise, right then left | Down and to the patient's left | Small upright P in II, inverted in aVR |
+| **PR segment** | Signal held in the AV node | No vector | Flat line |
 | **Start of QRS** | Septum depolarises from left to right | To the patient's right and forward, briefly | Small r in V1, small q in I, aVL, V5 and V6 |
 | **Main QRS** | Both ventricles depolarise, dominated by the thick left ventricle | Left, down and slightly backward | Tall R in II, V5, V6. Deep S in V1, V2 |
 | **End of QRS** | The last parts of the ventricles, near the base | Up and backward, briefly | Small s in I, II, V5, V6 |
-| **ST segment** | All ventricular muscle is depolarised | No arrow | Flat line, level with the baseline |
-| **T** | Ventricles repolarise | Roughly the same direction as the main QRS | Upright T wherever the QRS is upright |
+| **ST segment** | All ventricular muscle is depolarised | No vector | Flat line, level with the baseline |
+| **T wave** | Ventricles repolarise | Roughly the same direction as the main QRS | Upright T in most leads where the QRS is upright |
 
-Three points from this table come up again and again.
+The atria repolarise too. Their repolarisation falls during the QRS complex,
+which hides it on the trace.
+
+Four points from this table are used in later chapters.
 
 **The septal q wave is normal.** The small downward deflection that starts the
-QRS in the left-sided leads is the septum depolarising away from them. It is
-narrow and shallow. A pathological Q wave, which is covered in chapter 6, is
-wider and deeper and has a different cause.
+QRS complex in the left-sided leads is the septum depolarising away from them.
+It is narrow and shallow. A pathological Q wave, covered in chapter 6, is wider
+and deeper and has a different cause.
 
-**The QRS is narrow because of the wiring.** The bundle branches deliver the
-signal to both ventricles almost at once, so all the muscle is depolarised
-within about 100 ms. If the signal has to travel through muscle instead, it
-takes longer and the QRS widens. This single fact explains bundle branch
-blocks, ventricular beats and pre-excitation, which are covered in chapters 4
-and 5.
+**The QRS complex is narrow because of the conduction system.** The bundle
+branches deliver the signal to both ventricles almost at once, so all the
+muscle has depolarised within about 100 ms. If the signal has to travel through
+muscle instead, it takes longer and the QRS complex widens. This explains
+ventricular beats, bundle branch block and pre-excitation, covered in chapters
+4 and 5.
 
-**The ST segment is flat because nothing is different.** During the ST segment
-every ventricular cell is at the same voltage. An arrow needs a difference
-between one region and another. If one region is injured and sits at a
-different voltage from its neighbours, an arrow appears where there should be
-none. That is ST elevation or depression, and it is covered in chapter 6.
+**The ST segment is flat because no region differs from another.** During the
+ST segment every ventricular cell is depolarised and at the same voltage. A
+vector needs a difference between one region and another. If one region is
+injured and sits at a different voltage from its neighbours, a vector appears
+where there should be none. That is ST elevation or depression, covered in
+chapter 6.
+
+**The T wave points the same way as the QRS complex.** Repolarisation is the
+electrical opposite of depolarisation, so the T wave might be expected to point
+the opposite way. It does not, because the ventricles repolarise in roughly the
+reverse order to the order in which they depolarised. The two reversals cancel.
+In real ECGs there are normal exceptions: the T wave is upright in V2 and V3
+although the QRS complex there is mostly downward, and it may be inverted in
+III, aVR and V1.
 
 ## The intervals
 
@@ -142,7 +120,7 @@ The times between these events are measured on the trace.
 | Interval | Measured from | Normal | What it tells you |
 |---|---|---|---|
 | **PR interval** | Start of P to start of QRS | 120 to 200 ms | How long the signal took to get from atria to ventricles |
-| **QRS duration** | Start to end of QRS | Under 120 ms | Whether the ventricles were activated through the wiring |
+| **QRS duration** | Start to end of QRS | Under 120 ms | Whether the ventricles were activated through the conduction system |
 | **QT interval** | Start of QRS to end of T | Depends on heart rate | How long the ventricles took to depolarise and recover |
 
 The picture shows the same measurements on one beat in lead II. An
@@ -157,16 +135,92 @@ between two waves.
 </script>
 ```
 
-On standard ECG paper one small square is 40 ms and one large square is 200 ms.
-So a normal PR interval is three to five small squares, and a normal QRS is
-less than three.
+One small square is 40 ms and one large square is 200 ms. So a normal PR
+interval is three to five small squares, and a normal QRS complex is less than
+three.
 
-## What to take away
+The QT interval shortens as the heart speeds up, so it is corrected for rate
+before it is judged. ECG machines print the corrected value as QTc. A QTc above
+about 450 ms in men or 460 ms in women is long. This book does not go further
+into the QT interval.
 
-- The order of activation is fixed: SA node, atria, AV node, bundles, septum,
-  main ventricular mass, base.
-- Each wave is the arrow from one stage of that sequence.
-- The two flat segments, PR and ST, are flat for different reasons. In the PR
-  segment almost nothing is active. In the ST segment everything is active
-  equally.
-- A narrow QRS means the ventricles were activated through the normal wiring.
+## Rate
+
+The heart rate is read from the distance between neighbouring R waves. Count
+the large squares between two R waves and divide 300 by that number.
+
+| Large squares between R waves | Rate per minute |
+|---|---|
+| 1 | 300 |
+| 2 | 150 |
+| 3 | 100 |
+| 4 | 75 |
+| 5 | 60 |
+| 6 | 50 |
+
+In practice you count along the heavy lines from one R wave to the next:
+300, 150, 100, 75, 60, 50.
+
+```{=html}
+<div id="island-rate"></div>
+<script type="module">
+  import { rateRulerDiagram } from './js/diagrams-trace.js';
+  rateRulerDiagram(document.getElementById('island-rate'));
+</script>
+```
+
+Between 60 and 100 a minute is normal. Slower is a **bradycardia** and faster
+is a **tachycardia**. If the beats are not evenly spaced, count the QRS
+complexes in six seconds (30 large squares) and multiply by ten.
+
+In the figures in this book, the vertical grid lines are one large square
+apart.
+
+## How the ECG relates to contraction
+
+The ECG records electrical events. It does not record contraction. The two are
+linked, and the electrical event always comes first: each part of the muscle
+starts to shorten a few hundredths of a second after it depolarises.
+
+Tick **Show contraction** in the figure above and step through the beat again.
+The four valves open and close as the chambers contract: the tricuspid and
+mitral valves between the atria and the ventricles, and the pulmonary and
+aortic valves where the great vessels leave. The line under the traces that
+starts "Pump:" names the mechanical phase.
+
+| On the ECG | What the heart does mechanically |
+|---|---|
+| **P wave** | The atria contract as the P wave ends |
+| **PR segment** | Atrial contraction tops up the ventricles through the open tricuspid and mitral valves |
+| **QRS complex** | The ventricles start to contract as the QRS complex ends. The tricuspid and mitral valves shut |
+| **ST segment** | The aortic and pulmonary valves open and blood is ejected |
+| **T wave** | Ejection continues and tails off. The aortic and pulmonary valves shut at about the end of the T wave |
+| **After the T wave** | The ventricles relax. The tricuspid and mitral valves reopen and the ventricles refill |
+
+Move slowly through the end of the QRS complex in the figure. There is a short
+period when the ventricles are contracting but all four valves are shut,
+because the pressure has not yet risen enough to open the aortic and pulmonary
+valves. The same happens in reverse after the T wave.
+
+Two consequences follow.
+
+- A normal ECG shows that the electrical sequence is normal. It does not show
+  that the heart is pumping well.
+- When the electrical sequence is abnormal, the contraction is too. In bundle
+  branch block (chapter 5) one ventricle is activated late, so it also
+  contracts late.
+
+## Summary
+
+- The order of activation is fixed: SA node, atria, AV node, bundle of His and
+  bundle branches, septum, the main mass of the ventricles, the base.
+- Each wave is the vector from one stage of that sequence.
+- The PR and ST segments are flat for different reasons. In the PR segment
+  almost no muscle is active. In the ST segment all ventricular muscle is
+  depolarised equally.
+- A narrow QRS complex means the ventricles were activated through the normal
+  conduction system.
+- Rate is 300 divided by the number of large squares between R waves.
+
+The largest QRS vector has a direction. Chapter 3 shows how to find it from
+the limb leads.

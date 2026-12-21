@@ -41,7 +41,7 @@ export const STEPS = [
       ['af', 'Atria, fibrillating', 'Atria, fibrillating'],
       ['junction', 'AV junction', 'AV junction'],
       ['ventricle', 'Ventricles', 'Ventricles'],
-      ['chb', 'Atria and ventricles independently (complete heart block)', 'Atria and ventricles independently'],
+      ['chb', 'Atria and ventricles independently: complete (third-degree) heart block', 'Atria and ventricles independently'],
     ],
   },
   {
@@ -90,7 +90,8 @@ export const STEPS = [
     short: 'ST and T',
     look:
       'Compare the ST segment with the baseline in every lead. List the leads with elevation and the ' +
-      'leads with depression. If the QRS was wide, expect changes opposite to the QRS.',
+      'leads with depression. In left bundle branch block and ventricular rhythms the ST segment and T wave normally ' +
+      'point opposite to the main QRS. Right bundle branch block does not move the ST segment.',
     question: 'What does the ST segment show?',
     options: [
       ['level', 'Level', 'Level'],
@@ -114,7 +115,7 @@ const QUESTIONS = STEPS.length - 1;
 // ---------------------------------------------------------------------------
 // Explanations shared by several cases.
 // ---------------------------------------------------------------------------
-// The same injury arrows as the chapter 6 figures, so the book is consistent.
+// The same ST vectors as the chapter 6 figures, so the book is consistent.
 const injury = (key, stage = 'acute') => {
   const p = INJURY_PRESETS[key];
   return { v: injuryVector(p.frontal, p.tilt, p.mag), stage };
@@ -129,7 +130,7 @@ const SINUS_WIDE =
   'Every QRS has an upright P wave in II in front of it, the same distance away each time. The QRS is wide, but a P ' +
   'before every one shows the impulse came from above: this is still sinus rhythm.';
 const AXIS_50 =
-  'The QRS is mainly upright in both lead I and aVF, so the arrow points into the lower left quadrant. ' +
+  'The QRS is mainly upright in both lead I and aVF, so the vector points into the lower left quadrant. ' +
   'Normal axis, about +50°.';
 const PR_160 =
   'From the start of the P wave to the start of the QRS is 160 ms: four small squares, a little under one large square. Normal.';
@@ -138,14 +139,14 @@ const QRS_NORMAL =
   'septal q waves, less than a small square wide and less than 0.1 mV deep.';
 const QRS_ACUTE =
   'The QRS lasts about 90 ms, under half a large square: narrow, with no pathological Q waves. ' +
-  'In the first hours of an infarct the muscle is injured but not yet dead, so Q waves have not formed.';
+  'Q waves have not formed yet; they can appear within an hour or two of the start of an infarct.';
 const VENT = {
   axis:
-    'Lead I is upright and aVF is downward, so look at lead II: it is downward too, a deep QS. The arrow points up ' +
+    'Lead I is upright and aVF is downward, so look at lead II: it is downward too, a deep QS. The vector points up ' +
     'and to the left, beyond −30°. Left axis deviation, about −74°.',
   qrs:
     'The QRS lasts about 160 ms, nearly a large square: wide. It is abnormal from start to finish and there is no ' +
-    'P wave in front of it. The beat started in the ventricles.',
+    'P wave in front of it that could have conducted it. That fits a beat that started in the ventricles.',
 };
 
 // ---------------------------------------------------------------------------
@@ -164,8 +165,8 @@ export const CASES = [
       AXIS_50,
       PR_160,
       QRS_NORMAL,
-      'The ST segment sits on the baseline in all twelve leads. The T waves follow the QRS: upright where the QRS is ' +
-        'upright, inverted in aVR.',
+      'The ST segment sits on the baseline in all twelve leads. In this model the T waves follow the QRS: upright ' +
+        'where the QRS is upright, inverted in aVR.',
     ],
     report: 'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. No ST segment or T wave changes. This is a normal ECG.',
     diagnosis: 'Normal ECG',
@@ -181,8 +182,8 @@ export const CASES = [
       AXIS_50,
       PR_160,
       QRS_ACUTE,
-      'ST elevation in II (0.22 mV), III (0.27) and aVF (0.29), the three cameras looking up from the feet. ST ' +
-        'depression in aVL (0.19) and aVR (0.10) is the reciprocal view. One injury arrow pointing toward the feet ' +
+      'ST elevation in II (0.22 mV), III (0.27) and aVF (0.29), the three leads looking up from the feet. ST ' +
+        'depression in aVL (0.19) and aVR (0.10) is the reciprocal view. One ST vector pointing toward the feet ' +
         'explains both lists.',
     ],
     report:
@@ -202,7 +203,7 @@ export const CASES = [
       PR_160,
       QRS_ACUTE,
       'ST elevation in V1 (0.25 mV), V2 (0.27), V3 (0.23) and V4 (0.20); V5 only just reaches 0.1. II, III and aVF ' +
-        'show slight reciprocal depression (about 0.08 mV). I and V6 are level. The injury arrow points forward: ' +
+        'show slight reciprocal depression (about 0.08 mV). I and V6 are level. The ST vector points forward: ' +
         'anterior.',
     ],
     report:
@@ -223,7 +224,7 @@ export const CASES = [
       QRS_ACUTE,
       'ST elevation in I (0.22 mV), aVL (0.25), V5 (0.15) and V6 (0.22); V3 and V4 are level. ST depression in III ' +
         '(0.22), aVF (0.12) and aVR (0.13) is the reciprocal view. V1 (0.22) and V2 (0.16) are depressed too, ' +
-        "because the arrow also tilts toward the back. The injury arrow points to the patient's left: lateral.",
+        "because the vector also tilts toward the back. The ST vector points to the patient's left: lateral.",
     ],
     report:
       'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST elevation in I, aVL, V5 and V6 with ST ' +
@@ -247,7 +248,8 @@ export const CASES = [
       'The QRS is wide, so read this step differently. The ST segment and T wave point opposite to the QRS. In V1 ' +
         'and V2, where the QRS is deep, the ST is raised (about 0.1 mV) and the T is upright. In I and V6, where the ' +
         'QRS is tall, the ST dips slightly (about 0.06 mV), and the T is inverted in I, aVL, V5 and V6. These are ' +
-        'secondary changes, not ischaemia.',
+        'the expected secondary changes of left bundle branch block. ST change in the same direction as the QRS ' +
+        'would not be expected and would suggest infarction.',
     ],
     report:
       'Sinus rhythm at 70 a minute, normal axis, normal PR. Wide QRS (150 ms) with a deep S in V1 and a broad R ' +
@@ -268,7 +270,8 @@ export const CASES = [
       'The QRS lasts about 140 ms: wide. A P comes before each one and the start of the QRS is normal, so look at ' +
         'V1: it ends upright, rSR′. I and V6 end in a wide, slurred S wave. Right bundle branch block.',
       'The QRS is wide, so read this step differently. The T waves in V1 and V2 are inverted, opposite to the late ' +
-        'upright R′. These are secondary changes, not ischaemia. The ST segment itself is level.',
+        'upright R′. These are secondary changes. The ST segment itself is level: right bundle branch block does not ' +
+        'move the ST segment, so ST elevation here would be read in the usual way.',
     ],
     report:
       'Sinus rhythm at 70 a minute, normal axis, normal PR. Wide QRS (140 ms) with rSR′ in V1 and a wide S in I and ' +
@@ -288,7 +291,7 @@ export const CASES = [
       'Every QRS has an upright P wave in II in front of it, the same distance away each time. The beats start in ' +
         'the sinus node. The P is unusually close to the QRS, but that is a question for step 4.',
       'Lead I is almost exactly evenly split, as much of its QRS below the line as above, and aVF is clearly upright. ' +
-        'So the arrow is at right angles to lead I and points down: about +90°. The simulator puts it at +91.5°, on ' +
+        'So the vector is at right angles to lead I and points down: about +90°. The simulator puts it at +91.5°, on ' +
         'the border between normal and right axis deviation. This one is borderline, so both answers are accepted.',
       'From the start of the P wave to the start of the QRS is only about 100 ms, half a large square: short. The ' +
         'ventricles start early, through a pathway with no delay.',
@@ -365,15 +368,16 @@ export const CASES = [
       'The distance from a P wave to the next QRS is different every time, from about a third of a second to over ' +
         'a second. The PR interval varies: no P wave is being conducted.',
       VENT.qrs,
-      'The QRS is wide and started in the ventricles, so read this step differently. The T waves point opposite to ' +
-        'the QRS: upright in II, III, aVF and V1 to V3, where the QRS is deep, and inverted in I and aVL, where it is ' +
-        'upright. These are secondary changes, not ischaemia.',
+      'The QRS is wide and comes from a ventricular escape rhythm, so read this step differently: in ventricular ' +
+        'rhythms the ST segment and T wave normally point opposite to the main QRS. The T waves are upright in II, ' +
+        'III, aVF and V1 to V3, where the QRS is deep, and inverted in I and aVL, where it is upright. These are the ' +
+        'expected secondary changes.',
     ],
     report:
       'Ventricular rate about 40 a minute, with P waves at about 77 a minute that bear no relation to the QRS. Wide ' +
-      'QRS (160 ms), axis about −74°, T waves opposite to the QRS. This is complete heart block with a ventricular ' +
-      'escape rhythm.',
-    diagnosis: 'Complete heart block with a ventricular escape rhythm',
+      'QRS (160 ms), axis about −74°, T waves opposite to the QRS. This is complete (third-degree) heart block with ' +
+      'a ventricular escape rhythm.',
+    diagnosis: 'Complete (third-degree) heart block with a ventricular escape rhythm',
   },
   {
     rhythm: 'vt',
@@ -384,16 +388,17 @@ export const CASES = [
       'The R waves are less than two large squares apart (1.8 squares, 0.36 s). 300 ÷ 1.8 is about 167, roughly 170 ' +
         'a minute: fast. Counting agrees: 16 complexes on the 6-second strip, about 160 a minute.',
       'There is no P wave in front of the QRS complexes, which are wide, fast and regular. Any P waves are lost ' +
-        'among them. A wide, fast rhythm with no P in front started in the ventricles.',
+        'among them. A regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
       VENT.axis,
       'There is no P wave in front of the QRS complexes, so the PR interval is absent.',
       VENT.qrs,
-      'The QRS is wide and started in the ventricles, so the ST segment and T wave are abnormal for that reason ' +
-        'alone and cannot be read for ischaemia. At this rate each T wave runs into the next QRS.',
+      'The QRS is wide and abnormal throughout. In ventricular rhythms the ST segment and T wave normally point ' +
+        'opposite to the main QRS, so this step cannot be read in the usual way. At this rate each T wave runs into ' +
+        'the next QRS.',
     ],
     report:
       'Regular wide-complex rhythm at about 170 a minute with no P waves in front of the QRS. QRS 160 ms, axis about ' +
-      '−74°. This is ventricular tachycardia.',
+      '−74°. A regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
     diagnosis: 'Ventricular tachycardia',
   },
   {
@@ -406,12 +411,12 @@ export const CASES = [
       SINUS,
       'Lead I is upright. aVF is almost evenly split, a deep Q wave followed by an R wave of similar size. If you ' +
         'call aVF negative, lead II is still upright, so either way the axis is normal, about 0°. The Q waves have ' +
-        'pulled the arrow up, away from the feet.',
+        'pulled the vector up, away from the feet.',
       PR_160,
       'The QRS is narrow, about 100 ms. II, III and aVF start with Q waves more than a small square wide (about ' +
         '50 ms) and 0.5 to 0.6 mV deep, at least half the height of the R wave after them. These are pathological ' +
         'Q waves: dead inferior muscle.',
-      'The ST segment is level in every lead: there is no injury arrow any more. The T waves in III and aVF are flat, ' +
+      'The ST segment is level in every lead: there is no ST vector any more. The T waves in III and aVF are flat, ' +
         'a leftover of the infarct.',
     ],
     report:
@@ -431,13 +436,13 @@ export const CASES = [
       PR_160,
       'The QRS lasts about 90 ms, under half a large square: narrow, with no pathological Q waves.',
       'ST depression in I (0.17 mV), II (0.17) and V3 to V6 (0.15 to 0.19), smaller in aVL and aVF (0.10), with ST ' +
-        'elevation in aVR (0.20). No territory fits. The arrow points up and to the right, toward the cavity, as it ' +
-        'does when the inner layer is injured around much of the ventricle.',
+        'elevation in aVR (0.20). No territory fits. The ST vector points up and to the right, toward the cavity, as ' +
+        'it does in subendocardial (inner-layer) injury around much of the ventricle.',
     ],
     report:
       'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST depression in I, II, aVL, aVF and V3 to V6, ' +
-      'with ST elevation in aVR. This is inner-layer injury around much of the ventricle.',
-    diagnosis: 'Widespread inner-layer ischaemia (as in left main or several-vessel disease)',
+      'with ST elevation in aVR. This is subendocardial injury around much of the ventricle.',
+    diagnosis: 'Widespread subendocardial ischaemia (as in left main or multi-vessel disease, or any severe mismatch between supply and demand)',
   },
 ];
 

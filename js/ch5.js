@@ -39,7 +39,7 @@ const BBB_STEPS = {
       at: (m) => m.qNode + 0.045,
       text:
         'Both bundle branches deliver the signal at once, so the bulk of both ventricles depolarises together. ' +
-        "The arrow points down and to the patient's left, a little backward. " +
+        "The vector points down and to the patient's left, a little backward. " +
         'Leads I, II, V5 and V6 see it coming and record tall R waves; V1 sees it leave and records a deep S.',
     },
   ],
@@ -49,7 +49,7 @@ const BBB_STEPS = {
       at: (m) => m.qNode + 0.03,
       text:
         'The left bundle still works, so the septum and the left ventricle fire normally. ' +
-        "The arrow points left and down, just as in the normal beat. " +
+        "The vector points left and down, just as in the normal beat. " +
         'The first part of the QRS matches the grey normal trace in every lead, so it is not shaded.',
     },
     {
@@ -57,7 +57,7 @@ const BBB_STEPS = {
       at: (m) => m.qNode + 0.105,
       text:
         'The right ventricle is activated late and slowly, cell to cell through muscle from the left side. ' +
-        "The last arrow points to the patient's right and forward, toward the right ventricle. " +
+        "The late vector points to the patient's right and forward, toward the right ventricle. " +
         'V1 sees it coming and records a second upright wave, R′ (rSR′). Leads I and V6 see it leave and record a wide, slurred S wave.',
     },
     {
@@ -66,7 +66,7 @@ const BBB_STEPS = {
       text:
         'Repolarisation follows the abnormal route too, so the T wave points opposite to the last part of the QRS. ' +
         'In V1, where the QRS ends upright, the T wave is inverted; in I and V6, where it ends with an S, the T wave is upright. ' +
-        'These secondary changes are expected in bundle branch block.',
+        'These secondary changes are expected in bundle branch block. Right bundle branch block does not move the ST segment, so ST elevation is read in the usual way.',
     },
   ],
   lbbb: [
@@ -74,7 +74,7 @@ const BBB_STEPS = {
       label: 'Septum reversed',
       at: (m) => m.qNode + 0.02,
       text:
-        "With the left bundle blocked, the septum is activated from the right side, so its arrow points to the patient's left instead of the right. " +
+        "With the left bundle blocked, the septum is activated from the right side, so its vector points to the patient's left instead of the right. " +
         'Leads I and V6 see it coming: the small septal q wave is gone and the QRS starts upward. ' +
         'V1 sees it leave: the small r is lost and the QRS starts downward.',
     },
@@ -83,7 +83,7 @@ const BBB_STEPS = {
       at: (m) => m.qNode + 0.085,
       text:
         'The left ventricle is activated slowly, cell to cell through muscle. ' +
-        'It is the bulk of the heart, so for a long time there is one broad arrow pointing left and backward. ' +
+        'It is the bulk of the heart, so for a long time there is one broad vector pointing left and backward. ' +
         'Leads I, aVL, V5 and V6 record a broad R wave with a flat, slurred top; V1 records a deep, wide S wave.',
     },
     {
@@ -92,7 +92,7 @@ const BBB_STEPS = {
       text:
         'Repolarisation follows the abnormal route too, so the ST segment and T wave point opposite to the QRS. ' +
         'They point upward in V1 to V3, where the QRS is mostly downward, and downward in I, aVL, V5 and V6. ' +
-        'These secondary changes are expected in left bundle branch block and do not mean ischaemia.',
+        'These secondary changes are expected in left bundle branch block. ST change in the same direction as the QRS is not expected and suggests infarction.',
     },
   ],
 };
@@ -182,28 +182,28 @@ const CASES = [
     opts: { qrs: 'rbbb' },
     v1: () =>
       'In V1 the QRS ends upright, with a second R wave (rSR′), and I and V6 end with a wide S. ' +
-      'The late arrow points right and forward, toward the right ventricle: right bundle branch block.',
+      'The late vector points right and forward, toward the right ventricle: right bundle branch block.',
   },
   {
     answer: 'lbbb',
     opts: { qrs: 'lbbb' },
     v1: () =>
       'V1 shows a deep, wide S wave with almost no r in front of it, and I and V6 show a broad R with no septal q. ' +
-      'The late arrow points left and backward: left bundle branch block.',
+      'The late vector points left and backward: left bundle branch block.',
   },
   {
     answer: 'wpw',
     opts: { wpw: { degree: 0.9, side: 'left' } },
     v1: () =>
       'The QRS starts early with a slurred delta wave. It is upright in V1 and downward in I and aVL, ' +
-      'so the delta arrow points right and forward and the pathway is on the left.',
+      'so the delta vector points right and forward and the pathway is on the left.',
   },
   {
     answer: 'wpw',
     opts: { wpw: { degree: 0.9, side: 'right' } },
     v1: () =>
       'The QRS starts early with a slurred delta wave. It is downward in V1 and upright in I and aVL, ' +
-      'so the delta arrow points left and backward and the pathway is on the right.',
+      'so the delta vector points left and backward and the pathway is on the right.',
   },
 ];
 const CONDUCTION_OPTIONS = [
