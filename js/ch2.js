@@ -3,6 +3,8 @@
 import { NORMAL_BEAT } from './engine.js';
 import { beatExplorer } from './explorer.js';
 
+// The heart starts still ("Show contraction" unticked) so the reader first
+// follows the electrical wave; the steps that mention the valves say so.
 // Each step jumps the player to a moment in the beat. Times are taken from
 // the beat's own marks, so they stay right if the normal beat is retuned.
 const STEPS = [
@@ -21,8 +23,9 @@ const STEPS = [
       'The signal has reached the <strong>AV node</strong> and is held there for about 0.1 s before it runs on ' +
       'down the bundle of His. The atria have finished and the node and bundle are too small to make a vector, ' +
       'so there is no vector and every lead shows a flat PR segment. Meanwhile the atria, activated a moment ago, ' +
-      'are contracting: in the picture they squeeze and push a last top-up of blood through the open tricuspid and ' +
-      'mitral valves. The pause lets the ventricles take it in before they contract.',
+      'are contracting and push a last top-up of blood through the open tricuspid and mitral valves (tick ' +
+      '<strong>Show contraction</strong> to see them squeeze). The pause lets the ventricles take it in before ' +
+      'they contract.',
   },
   {
     label: 'Septum',
@@ -48,7 +51,8 @@ const STEPS = [
       "The small vector points up and backward (and a little to the patient's right). It adds a small s at the end " +
       'of the QRS in I, II, V5 and V6. Muscle starts to shorten a few hundredths of a second after the wave ' +
       'reaches it, so the ventricles are only now beginning to squeeze: the tricuspid and mitral valves have just ' +
-      'snapped shut, and for a moment all four valves are closed.',
+      'snapped shut, and for a moment all four valves are closed. Tick <strong>Show contraction</strong> to see ' +
+      'the valves.',
   },
   {
     label: 'ST segment',
@@ -58,7 +62,8 @@ const STEPS = [
       'are in the pale "depolarised" colour, but no wavefront is moving through them. With no difference between ' +
       'one region and another there is no vector. Every lead is flat and level with the baseline: this is the ' +
       '<strong>ST segment</strong>. Mechanically this is the busy part of the beat: the ventricles are contracted, ' +
-      'the pulmonary and aortic valves are open, and blood is being ejected.',
+      'the pulmonary and aortic valves are open, and blood is being ejected (tick <strong>Show contraction</strong> ' +
+      'to see it).',
   },
   {
     label: 'T wave',
@@ -70,10 +75,10 @@ const STEPS = [
       '(I, II, V5, V6) and inverted in aVR; real ECGs differ in a few leads. Blood is still being ejected through ' +
       'most of the T wave. The muscle relaxes as the blue front passes through it, and by the end of the T wave the ' +
       'pulmonary and aortic valves have shut; shortly after, the tricuspid and mitral valves open and the ' +
-      'ventricles refill.',
+      'ventricles refill. With <strong>Show contraction</strong> ticked, the picture shows this.',
   },
 ];
 
 export function normalBeatIsland(root) {
-  return beatExplorer(root, { beat: NORMAL_BEAT, heart: true, steps: STEPS });
+  return beatExplorer(root, { beat: NORMAL_BEAT, heart: true, steps: STEPS, contraction: false });
 }

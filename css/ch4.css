@@ -33,3 +33,16 @@
 .ch4-quiz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .ch4-score { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #334155; }
 .ch4-quiz-host .ecg-quiz { margin: 0.75rem 0 0; }
+.ch4-quiz-figure[hidden] { display: none; }
+
+/* Practice sets in chapters 4 to 6 share these: long answers wrap and sit
+   left-aligned, so they stay readable on a narrow phone. */
+.ch4-quiz-host .ecg-buttons .btn,
+.ch56-quiz-host .ecg-buttons .btn { text-align: left; white-space: normal; max-width: 100%; }
+.ecg-quiz-kicker {
+  margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em;
+  text-transform: uppercase; color: #6d28d9;
+}
+.ecg-quiz-next { margin-top: 0.5rem; }
+.ecg-quiz-q:focus { outline: none; }
+.ecg-quiz-q:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }

@@ -10,6 +10,7 @@ book:
   subtitle: "Vectors, leads and a method for reading"
   chapters:
     - index.qmd
+    - 00-background.qmd
     - 01-leads-and-vector.qmd
     - 02-normal-beat.qmd
     - 03-axis.qmd
@@ -17,6 +18,8 @@ book:
     - 05-conduction.qmd
     - 06-ischaemia.qmd
     - 07-reading-method.qmd
+  appendices:
+    - glossary.qmd
 
 format:
   html:
@@ -31,5 +34,6 @@ format:
       - css/diagrams-trace.css
       - css/diagrams-anatomy.css
       - css/diagrams-heart.css
+      - css/diagrams-basics.css
     toc: true
     number-sections: true

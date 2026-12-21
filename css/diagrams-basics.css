@@ -1,0 +1,159 @@
+/* Static diagrams for the background chapter (js/diagrams-basics.js): the
+   heart's anatomy, one cell's voltage beside the ECG, where the electrodes
+   go, and the coronary arteries. Text sizes are set on the elements in the
+   script; this file sets colours, strokes and layout. */
+
+.dgb {
+  container-type: inline-size;
+  --h-rest: #efd0cc; --h-edge: #b8857f; --h-cav: #fdf8f7;
+  /* Wall colours, as in the territories figure (css/diagrams-anatomy.css). */
+  --t-ant: #2563eb; --t-ant-tint: #c9dafc; --t-ant-ink: #1e40af;
+  --t-lat: #d97706; --t-lat-tint: #fbdcae; --t-lat-ink: #92400e;
+  --t-inf: #059669; --t-inf-tint: #bfe8d7; --t-inf-ink: #065f46;
+  --t-post: #7c3aed; --t-post-tint: #e0d4fc; --t-post-ink: #5b21b6;
+  --dgb-wall: #b45309;
+}
+.dgb-figure { margin: 0; }
+.dgb-caption { margin-top: 0.6rem; font-size: 0.88rem; color: #475569; text-align: center; line-height: 1.4; }
+.dgb-cell .dgb-caption { margin-top: 0.4rem; }
+
+/* Picture and list: stacked below 640px, side by side from 640px. */
+.dgb-row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; justify-content: center; }
+.dgb-pic { flex: 1 1 100%; max-width: 380px; min-width: 0; margin: 0 auto; }
+.dgb-side { flex: 1 1 100%; min-width: 0; }
+@container (min-width: 640px) {
+  .dgb-row { flex-wrap: nowrap; }
+  .dgb-row > .dgb-pic { flex: 0 1 380px; margin: 0; }
+  .dgb-side { flex: 1 1 240px; }
+}
+
+/* Text in the pictures */
+.dgb .ecg-svg text.dgb-t { fill: #334155; }
+.dgb .ecg-svg text.dgb-orient { fill: #94a3b8; }
+.dgb .ecg-svg text.dgb-small { fill: #64748b; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; stroke-linejoin: round; }
+.dgb .ecg-svg text.dgb-chamber { fill: #8f4f4f; font-weight: 700; }
+.dgb .ecg-svg text.dgb-chamber.faint { fill: #a0716c; font-weight: 600; }
+.dgb .ecg-svg text.dgb-word { fill: #334155; font-weight: 600; }
+
+/* Leaders and badges (as the wiring figure) */
+.dgb-leader line { stroke: #475569; stroke-width: 0.9; }
+.dgb-tip { fill: #1f2937; stroke: #fff; stroke-width: 0.7; }
+.dgb-leader.faint line { stroke: #a0716c; }
+.dgb-leader.faint .dgb-tip { fill: #a0716c; }
+.dgb-badge circle { fill: #334155; stroke: #fff; stroke-width: 1.2; }
+.dgb .ecg-svg .dgb-badge text { fill: #fff; font-weight: 700; }
+.dgb-badge.valve circle { fill: #fff; stroke: #334155; stroke-width: 1.4; }
+.dgb .ecg-svg .dgb-badge.valve text { fill: #334155; }
+
+/* Lists beside or under the pictures */
+.dgb-head { margin: 0.55rem 0 0.25rem; font-weight: 700; font-size: 0.9rem; color: #1f2937; }
+.dgb-side > .dgb-head:first-child { margin-top: 0; }
+.dgb-list { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; color: #334155; }
+.dgb-list li { display: flex; gap: 0.45rem; align-items: baseline; margin: 0 0 0.25rem; line-height: 1.35; }
+.dgb-num {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.35em; height: 1.35em; border-radius: 50%;
+  background: #334155; color: #fff; font-size: 0.78rem; font-weight: 700; line-height: 1;
+  position: relative; top: -0.05em;
+}
+.dgb-list.valves .dgb-num { background: #fff; color: #334155; border: 1.5px solid #334155; }
+.dgb-list.words .dgb-num { width: 0.45em; height: 0.45em; background: #94a3b8; top: -0.15em; margin: 0 0.45em; }
+
+/* 1. Anatomy: the heart's wiring is hidden; the callipers show wall thickness. */
+.dgb-anat .hv-ring { fill: #dccbc0; }
+.dgb-calliper path { fill: none; stroke: var(--dgb-wall); stroke-width: 1.8; stroke-linecap: round; }
+.dgb .ecg-svg text.dgb-wallnote { fill: var(--dgb-wall); font-weight: 600; }
+
+/* 2. One cell beside the ECG */
+.dgb-host { width: 100%; }
+.dgb-cv { overflow: visible; }
+.dgb .ecg-svg text.dgb-head-t { fill: #1f2937; font-weight: 700; }
+.dgb .ecg-svg text.dgb-tick { fill: #64748b; }
+.dgb-axis { stroke: #94a3b8; stroke-width: 1; }
+.dgb-zero { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 3 3; }
+.dgb-ap { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.dgb-band.qrs { fill: #f59e0b; fill-opacity: 0.16; }
+.dgb-band.st { fill: #64748b; fill-opacity: 0.08; }
+.dgb-band.t { fill: #3b82f6; fill-opacity: 0.11; }
+.dgb .ecg-svg text.dgb-ph, .dgb .ecg-svg text.dgb-band-name {
+  font-weight: 600; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; stroke-linejoin: round;
+}
+.dgb .ecg-svg text.qrs { fill: #b45309; }
+.dgb .ecg-svg text.st { fill: #475569; }
+.dgb .ecg-svg text.t { fill: #1d4ed8; }
+.dgb .ecg-svg text.rest { fill: #64748b; font-weight: 500; }
+.dgb-paper .dgb-sheet { fill: #fffafa; stroke: #f1d5d5; }
+.dgb-paper line { stroke-width: 0.7; }
+.dgb-paper line.minor { stroke: #f9e3e3; }
+.dgb-paper line.major { stroke: #f0bcbc; stroke-width: 1; }
+.dgb-paper line.base { stroke: #d98c8c; stroke-width: 1.1; }
+.dgb-ecg { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.dgb-knock { fill: #fffafa; }
+.dgb .ecg-svg text.dgb-lead { fill: #475569; font-weight: 700; }
+
+/* 3. Electrodes */
+.dgb-elec .dgb-pic { max-width: 360px; }
+.dgb-body { fill: #f8fafc; stroke: none; }
+.dgb-body-edge { fill: none; stroke: #94a3b8; stroke-width: 1.5; stroke-linejoin: round; }
+.dgb-rib { fill: none; stroke: #d6d3d1; stroke-width: 1.3; stroke-linecap: round; }
+.dgb-sternum { fill: #eeeceb; stroke: #b8b2ad; stroke-width: 1; }
+.dgb-clavicle { fill: none; stroke: #b8b2ad; stroke-width: 2.6; stroke-linecap: round; }
+.dgb-guide { stroke: #64748b; stroke-width: 1.1; stroke-dasharray: 4 3; }
+.dgb-electrode circle { stroke: #fff; stroke-width: 1.5; }
+.dgb-electrode.chest circle { fill: var(--lead); }
+.dgb-electrode.limb circle { fill: #334155; }
+.dgb .ecg-svg .dgb-electrode text { fill: #fff; font-weight: 700; }
+.dgb .ecg-svg text.dgb-limb { fill: #1f2937; font-weight: 600; }
+.dgb-elec-legend { margin-top: 0.6rem; }
+.dgb-elec-legend .dgb-list.chest .dgb-num, .dgb-num.chest { background: var(--lead); }
+.dgb-elec-legend .dgb-list.limbs { margin-top: 0.2rem; }
+.dgb-num.limb { width: 0.85em; height: 0.85em; margin: 0 0.25em; }
+@container (min-width: 640px) {
+  .dgb-elec-legend .dgb-list.chest { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+}
+
+/* 4. Coronary arteries */
+.dgb-muscle { fill: var(--h-rest); stroke: none; }
+.dgb-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.4; stroke-linejoin: round; }
+.dgb-groove { fill: none; stroke: var(--h-edge); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.6; }
+.dgb-tube, .dgb-tube-edge { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+.dgb-tube.art { stroke: #f2d8d4; }
+.dgb-tube-edge.art { stroke: #c4948e; }
+.dgb-tube.ven { stroke: #dde2ec; }
+.dgb-tube-edge.ven { stroke: #95a1b7; }
+.dgb-wall.rv { fill: #dcf1e7; }
+.dgb-band { fill: none; stroke-linecap: round; }
+.dgb-band.inferior { stroke: var(--t-inf-tint); stroke-width: 30; }
+.dgb-band.anterior { stroke: var(--t-ant-tint); stroke-width: 34; }
+.dgb-band.lateral { stroke: var(--t-lat-tint); stroke-width: 32; }
+.dgb-artery-case { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.dgb-artery-case.behind { opacity: 0.55; stroke-width: 5; }
+.dgb-artery { fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.dgb-artery.behind { stroke-dasharray: 5 4; stroke-width: 2.6; stroke-linecap: butt; }
+.dgb-artery.rca { stroke: var(--t-inf); }
+.dgb-artery.lad { stroke: var(--t-ant); }
+.dgb-artery.cx { stroke: var(--t-lat); }
+.dgb-artery.lm { stroke: #475569; }
+.dgb .ecg-svg text.dgb-artery-name { font-weight: 700; paint-order: stroke; stroke: rgba(251, 252, 253, 0.9); stroke-width: 3px; stroke-linejoin: round; }
+.dgb .ecg-svg .dgb-artery-label.rca text { fill: var(--t-inf-ink); }
+.dgb .ecg-svg .dgb-artery-label.lad text { fill: var(--t-ant-ink); }
+.dgb .ecg-svg .dgb-artery-label.cx text { fill: var(--t-lat-ink); }
+.dgb .ecg-svg .dgb-artery-label.lm text { fill: #334155; }
+
+.dgb-supply { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; color: #334155; }
+.dgb-supply li { display: flex; gap: 0.4rem; align-items: baseline; margin: 0 0 0.35rem; line-height: 1.35; }
+.dgb-supply.minor { margin-top: 0.5rem; font-size: 0.84rem; color: #475569; }
+.dgb-supply.minor strong { font-weight: 600; }
+.dgb-supply li.lad strong { color: var(--t-ant-ink); }
+.dgb-supply li.cx strong { color: var(--t-lat-ink); }
+.dgb-supply li.rca strong { color: var(--t-inf-ink); }
+.dgb-sw-art { flex: none; display: inline-block; width: 1.3rem; height: 4px; border-radius: 2px; position: relative; top: -0.2em; }
+.dgb-sw-art.lad { background: var(--t-ant); }
+.dgb-sw-art.cx { background: var(--t-lat); }
+.dgb-sw-art.rca { background: var(--t-inf); }
+.dgb-sw-art.lm { background: #475569; }
+.dgb-sw-art.behind { height: 0; border-radius: 0; border-top: 3px dashed #64748b; }
+.dgb-sw-wall { flex: none; display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; position: relative; top: 0.05em; }
+.dgb-sw-wall.anterior { background: var(--t-ant-tint); border: 1.5px solid var(--t-ant); }
+.dgb-sw-wall.lateral { background: var(--t-lat-tint); border: 1.5px solid var(--t-lat); }
+.dgb-sw-wall.inferior { background: var(--t-inf-tint); border: 1.5px solid var(--t-inf); }

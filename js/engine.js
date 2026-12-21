@@ -495,6 +495,8 @@ export function classifyAxis(d) {
 //   link: how the two are related, for the ladder diagram
 //         'av' conducted down, 'blocked' atrial beat not conducted,
 //         'j' starts in the AV junction, 'v' starts in the ventricle, 'af'
+//   below: with 'blocked', the impulse is stopped below the AV node (in
+//         the bundle of His or the bundle branches), as in Mobitz type II
 // ---------------------------------------------------------------------------
 export function buildStrip(events, duration, { dt = 0.004, fwaves = false, vopts = {} } = {}) {
   const n = Math.round(duration / dt) + 1;
@@ -535,6 +537,23 @@ const every = (start, step, end, fn) => {
 };
 const sinusBeat = (t) => ({ tA: t, p: 'sinus', tV: t + 0.16, link: 'av' });
 const AF_GAPS = [0.48, 0.4, 0.66, 0.44, 0.58, 0.72, 0.42, 0.5, 0.62, 0.46, 0.54, 0.4, 0.6, 0.5];
+
+// AV block timings (s).
+const AV1_PR = 0.28; // first-degree: long and constant
+const AV2_CYCLE = 0.8; // atrial (sinus) cycle in second-degree block, 75 a minute
+const WENCKEBACH_PR = [0.16, 0.26, 0.31]; // lengthens by less each time, then a P is dropped
+// Second-degree block in groups of four P waves: three conducted with the
+// given PR intervals, then one not conducted. In Mobitz type II the block is
+// usually below the AV node (`below` tells the ladder diagram to draw it there).
+function avGroups(d, prs, below) {
+  const out = [];
+  for (let i = 0, t = 0.15; t < d; i++, t = +(t + AV2_CYCLE).toFixed(3)) {
+    const k = i % (prs.length + 1);
+    if (k < prs.length) out.push({ tA: t, p: 'sinus', tV: +(t + prs[k]).toFixed(3), link: 'av' });
+    else out.push({ tA: t, p: 'sinus', tV: null, link: 'blocked', ...(below ? { below: true } : {}) });
+  }
+  return out;
+}
 
 export const RHYTHMS = {
   sinus: {
@@ -633,18 +652,56 @@ export const RHYTHMS = {
       'The premature beat is wide and looks nothing like the others: it spread through muscle, not the conduction system.',
     ],
   },
+  // AV block. The atria keep sinus time throughout; only the route through
+  // the AV junction changes. PR = tV - tA (the QRS starts as the impulse
+  // reaches the ventricles).
+  firstDegree: {
+    label: 'First-degree AV block',
+    site: 'sa',
+    origin: 'sinus',
+    make: (d) => ({ events: every(0.2, 0.86, d, (t) => ({ tA: t, p: 'sinus', tV: t + AV1_PR, link: 'av' })) }),
+    read: [
+      'Present, upright in II, all the same shape.',
+      'One P before every QRS, and a QRS after every P. The PR interval is the same every beat but long: 280 ms, seven small squares.',
+      'Narrow.',
+    ],
+  },
+  mobitz1: {
+    label: 'Second-degree AV block, Mobitz type I',
+    site: 'sa',
+    origin: 'sinus',
+    make: (d) => ({ events: avGroups(d, WENCKEBACH_PR, false) }),
+    read: [
+      'Present, upright in II, and regular.',
+      'The PR interval lengthens beat by beat (160, 260, then 310 ms) until a P wave is not followed by a QRS complex. After the gap the PR is short again and the cycle repeats.',
+      'Narrow.',
+    ],
+  },
+  mobitz2: {
+    label: 'Second-degree AV block, Mobitz type II',
+    site: 'sa',
+    origin: 'sinus',
+    make: (d) => ({ events: avGroups(d, [0.16, 0.16, 0.16], true) }),
+    read: [
+      'Present, upright in II, and regular.',
+      'The PR interval is the same every beat (160 ms), but now and then a P wave is suddenly not followed by a QRS complex.',
+      'Narrow.',
+    ],
+  },
   chb: {
     label: 'Complete heart block with ventricular escape',
     site: 'ventricle',
     origin: 'both',
     make: (d) => ({
       events: [
-        ...every(0.2, 0.78, d, (t) => ({ tA: t, p: 'sinus', tV: null, link: 'blocked' })),
+        // Atrial and ventricular rates chosen far from 2:1, so the P-to-QRS
+        // distance visibly changes from beat to beat (it is not 2:1 block).
+        ...every(0.2, 0.7, d, (t) => ({ tA: t, p: 'sinus', tV: null, link: 'blocked' })),
         ...every(0.55, 1.55, d, (t) => ({ tA: null, tV: t, qrs: 'vent', link: 'v' })),
       ],
     }),
     read: [
-      'Present, upright and regular, at about 75 a minute.',
+      'Present, upright and regular, at about 85 a minute.',
       'None. The P waves march through at their own rate and the QRS complexes at theirs. The PR interval is different every beat.',
       'Wide, and slow (about 40 a minute): the ventricles are running on their own backup pacemaker.',
     ],
@@ -661,7 +718,7 @@ export const RHYTHMS = {
     }),
     read: [
       'Not reliably visible. They are still there but lost among the big complexes.',
-      'None.',
+      'None. Where a P wave can be made out, it keeps its own slower time, unrelated to the QRS complexes.',
       'Wide, fast (about 170 a minute) and regular. A regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
     ],
   },

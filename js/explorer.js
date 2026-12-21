@@ -43,7 +43,11 @@ function pumpText({ phase, sides }) {
 // player and the traces keep the time scale they were built with.
 // `zoom` adds the enlarged view of the highlighted lead under the grid (on
 // by default; pass false for a compact figure).
-export function beatExplorer(root, { beat, heart = false, steps = null, zoom = true } = {}) {
+// `contraction` sets whether the heart picture's "Show contraction" box
+// starts ticked (default true). With it unticked the heart stays still and
+// relaxed, and the pump line under the traces is hidden, so the reader can
+// follow the electrical wave on its own.
+export function beatExplorer(root, { beat, heart = false, steps = null, zoom = true, contraction = true } = {}) {
   root.classList.add('ecg-island');
   const controls = h('div', { className: 'ecg-controls' }, root);
 
@@ -53,7 +57,19 @@ export function beatExplorer(root, { beat, heart = false, steps = null, zoom = t
     frontal.highlight(name);
     chest.highlight(name);
   };
-  const heartPic = heart ? heartView(row, { legend: true, motion: true }) : null;
+  // The explorer owns the "Show contraction" box (rather than heartView's
+  // own), so that it can choose how it starts.
+  const heartPic = heart ? heartView(row, { legend: true }) : null;
+  let moving = !!contraction;
+  if (heartPic) {
+    const lab = h('label', { className: 'heart-motion' }, heartPic.svg.parentNode);
+    const box = h('input', { type: 'checkbox', checked: moving }, lab);
+    h('span', { textContent: 'Show contraction' }, lab);
+    box.onchange = () => {
+      moving = box.checked;
+      draw(now);
+    };
+  }
   const frontal = planeView(row, { ...FRONTAL_PLANE, pick });
   const chest = planeView(row, { ...CHEST_PLANE, pick });
 
@@ -84,8 +100,9 @@ export function beatExplorer(root, { beat, heart = false, steps = null, zoom = t
     if (heartPic) {
       heartPic.light(activationAt(cur, t));
       const mech = mechanicsAt(cur, t);
-      heartPic.move(mech);
+      heartPic.move(moving ? mech : null);
       pump.textContent = pumpText(mech);
+      pump.hidden = !moving;
     }
   }
 

@@ -33,6 +33,31 @@ This is how an infarct is located. No lead needs to be directly over it. The
 pattern of elevation, no change and depression across the twelve leads fixes
 the direction of the vector, and the vector points at the injury.
 
+## The coronary arteries
+
+Heart muscle is supplied by the coronary arteries, which leave the aorta just
+above the aortic valve and run over the surface of the heart. There are three
+main ones.
+
+- The **right coronary artery** runs round the right side of the heart to its
+  under-surface.
+- The **left anterior descending artery** runs down the front of the heart,
+  between the two ventricles.
+- The **circumflex artery** runs round the left side to the back.
+
+The last two are branches of a short common trunk, the **left main** artery.
+
+```{=html}
+<div id="island-coronary"></div>
+<script type="module">
+  import { coronaryArteriesDiagram } from './js/diagrams-basics.js';
+  coronaryArteriesDiagram(document.getElementById('island-coronary'));
+</script>
+```
+
+When an artery is narrowed, the muscle it supplies becomes ischaemic. When it
+is blocked, that muscle is injured within minutes and begins to die.
+
 ## The walls and the leads that face them
 
 Each coronary artery supplies a region of the left ventricle. The regions are
@@ -177,7 +202,8 @@ infarction much more likely, because it shows that the elevation comes from a
 single vector pointing in one direction. Its absence does not exclude an
 infarct, and anterior infarcts often have none.
 
-Pericarditis is the usual contrast. It raises the ST segment in most leads,
+Pericarditis, inflammation of the sac around the heart, is the usual
+contrast. It raises the ST segment in most leads,
 in a pattern that fits no single wall, and depresses it only in aVR and V1.
 The PR segment is often depressed as well.
 
@@ -213,8 +239,7 @@ to see it.
 
 ## How an infarct changes with time
 
-A transmural infarct passes through stages. The stage control in the first
-interactive figure of this chapter shows each one in all twelve leads.
+A transmural infarct passes through stages.
 
 | Stage | Time | What you see in the leads facing the infarct | Why |
 |---|---|---|---|
@@ -229,6 +254,26 @@ interactive figure of this chapter shows each one in all twelve leads.
   infarctStagesDiagram(document.getElementById('island-stages'));
 </script>
 ```
+
+The figure below shows each stage in all twelve leads, for an infarct of any
+wall.
+
+```{=html}
+<div id="island-infarct-stages"></div>
+<script type="module">
+  import { infarctStagesIsland } from './js/ch6-stages.js';
+  infarctStagesIsland(document.getElementById('island-infarct-stages'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Choose a wall, then step through the stages. In which leads do
+the Q waves appear? Compare them with the leads that showed ST elevation in
+the acute stage.
+:::
+
+Q waves appear in the same leads that showed the ST elevation, because both
+mark the same wall.
 
 The times vary. A tall T wave can be the only sign in the first minutes. Q
 waves can appear within an hour or two, and their presence does not mean it is

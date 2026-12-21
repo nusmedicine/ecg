@@ -182,12 +182,29 @@ the cycle repeats. In the second (Mobitz type II) the PR interval is constant
 and a P wave is suddenly not conducted. The second form is more likely to
 progress to complete block.
 
-In the interactive figure above, choose **Complete heart block with ventricular
-escape**. Follow the P waves along the strip. They keep regular time. Then
-follow the QRS complexes. They also keep regular time, at a slower rate, and
-they are wide because the escape rhythm starts in the ventricles.
+::: {.try-this}
+**Try this.** Go back to the interactive figure above.
 
-The simulator does not show first- or second-degree block.
+1. Choose **First-degree AV block**. Measure the PR interval. Is any P wave
+   left without a QRS complex?
+2. Choose each of the two **Second-degree AV block** rhythms. In each, find the
+   P wave that is not conducted, then compare the PR intervals of the beats
+   before it. Look at where the blocked impulse stops on the ladder diagram.
+3. Choose **Complete heart block with ventricular escape**. Follow the P waves
+   along the strip, then the QRS complexes.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The PR interval is long, about 280 ms, and the same in every beat. Every P
+   wave is followed by a QRS complex.
+2. In Mobitz type I the PR interval lengthens from beat to beat before the P
+   wave that is not conducted. In Mobitz type II it stays the same.
+3. The P waves keep regular time. The QRS complexes also keep regular time, at
+   a slower rate, and the two are unrelated. The QRS complexes are wide
+   because the escape rhythm starts in the ventricles.
+:::
 
 ## Ventricular tachycardia
 

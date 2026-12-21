@@ -1,0 +1,140 @@
+# Background: the heart and how an ECG is recorded {.unnumbered}
+
+This chapter sets out what the rest of the book builds on: the parts of the
+heart, how heart muscle produces electricity, and how that electricity is
+recorded. Readers who know this already can go straight to chapter 1.
+
+## The heart
+
+The heart is a pump made of muscle. It has four chambers.
+
+- The two **atria** are the upper chambers. They receive blood and pass it to
+  the ventricles. Their walls are thin.
+- The two **ventricles** are the lower chambers. They pump blood out of the
+  heart. Their walls are thick, and the wall of the left ventricle is the
+  thickest, because it pumps blood to the whole body. The right ventricle
+  pumps only to the lungs.
+
+The wall between the two ventricles is the **septum**. The pointed lower tip
+of the heart is the **apex**. The upper part, where the large vessels attach,
+is the **base**.
+
+Blood passes through the heart in one direction, kept that way by four
+valves.
+
+1. Blood from the body enters the **right atrium** through the venae cavae.
+2. It passes through the **tricuspid valve** into the **right ventricle**.
+3. The right ventricle pumps it through the **pulmonary valve** into the
+   pulmonary artery and on to the lungs.
+4. Blood from the lungs enters the **left atrium**.
+5. It passes through the **mitral valve** into the **left ventricle**.
+6. The left ventricle pumps it through the **aortic valve** into the aorta
+   and on to the body.
+
+```{=html}
+<div id="island-heart-anatomy"></div>
+<script type="module">
+  import { heartAnatomyDiagram } from './js/diagrams-basics.js';
+  heartAnatomyDiagram(document.getElementById('island-heart-anatomy'));
+</script>
+```
+
+The heart sits in the chest behind the breastbone, tilted so that the apex
+points down and to the patient's left.
+
+### Left and right
+
+In this book, as on an ECG, **left and right always mean the patient's left
+and right**. Pictures show the patient from the front, so the patient's left
+is on your right.
+
+Other direction words are used as follows.
+
+| Word | Meaning |
+|---|---|
+| Anterior | Toward the front of the chest |
+| Posterior | Toward the back |
+| Inferior | Toward the feet; also the under-surface of the heart, which rests on the diaphragm |
+| Lateral | Toward the side; for the heart, its left side |
+
+## How heart muscle produces electricity
+
+Every heart muscle cell holds a small voltage across its surface. What the
+cell does with that voltage has three stages.
+
+1. **At rest**, the inside of the cell is negative compared with the outside,
+   by about 90 millivolts.
+2. **Depolarisation.** When the cell is triggered, charged particles rush in
+   and the inside becomes positive within a few thousandths of a second. The
+   cell then stays in this state for about a quarter of a second, and while it
+   does so it contracts.
+3. **Repolarisation.** The cell returns to its resting voltage and relaxes. It
+   is then ready to be triggered again.
+
+A depolarising cell triggers its neighbours, so depolarisation spreads through
+heart muscle as a wave, from cell to cell. Contraction follows the wave.
+
+```{=html}
+<div id="island-cell-voltage"></div>
+<script type="module">
+  import { cellVoltageDiagram } from './js/diagrams-basics.js';
+  cellVoltageDiagram(document.getElementById('island-cell-voltage'));
+</script>
+```
+
+While the wave is crossing the heart, part of the muscle has depolarised and
+part has not. That difference in voltage between two regions of the heart is
+what the ECG detects. When the whole heart is in the same state, whether all
+at rest or all depolarised, there is no difference and the ECG shows a flat
+line.
+
+A few cells in the heart depolarise on their own, at a regular rate, without
+being triggered. These are **pacemaker** cells. The fastest group, the sinus
+node in the right atrium, normally starts every heartbeat. Chapter 2 follows
+the wave from there.
+
+## How an ECG is recorded
+
+The body conducts electricity, so the voltage differences in the heart reach
+the skin, where they are a few thousandths of a volt. An **electrode** is a
+sticky pad that picks up the voltage at one point on the skin.
+
+A standard ECG uses ten electrodes: one on each arm and leg, and six across
+the chest.
+
+```{=html}
+<div id="island-electrodes"></div>
+<script type="module">
+  import { electrodePlacementDiagram } from './js/diagrams-basics.js';
+  electrodePlacementDiagram(document.getElementById('island-electrodes'));
+</script>
+```
+
+A **lead** is not an electrode. A lead is a voltage measured between
+electrodes, and it records the heart from one direction. The ten electrodes
+are combined in different ways to give twelve leads.
+
+- **Leads I, II and III** each compare two limb electrodes.
+- **Leads aVR, aVL and aVF** each compare one limb electrode with the average
+  of the other two.
+- **Leads V1 to V6** each compare one chest electrode with the average of the
+  limb electrodes.
+
+The electrode on the right leg is an earth and is not used in any lead.
+
+The ECG machine plots each lead as a line on a moving strip of squared paper,
+with time running from left to right and voltage up and down. Chapter 1 starts
+from that trace.
+
+## The words ischaemia and infarction
+
+Heart muscle has its own blood supply, the **coronary arteries**, which run
+over the surface of the heart.
+
+- **Ischaemia** means that part of the muscle is not getting enough blood for
+  its needs.
+- **Infarction** means that muscle has died because its blood supply was cut
+  off, usually by a clot in a coronary artery. A myocardial infarction is what
+  is commonly called a heart attack.
+
+Chapter 6 describes the arteries and what each supplies.

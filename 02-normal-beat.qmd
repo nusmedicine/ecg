@@ -49,9 +49,9 @@ through the muscle. Muscle is amber where it is depolarising, pale amber once
 it has depolarised, and blue where it is repolarising. The two circles show the
 vector that results, and the twelve traces show what each lead records.
 
-The picture also shows the heart contracting and its valves moving. That is
-covered in the last section of this chapter. For now, untick **Show
-contraction** to hold the picture still and follow the electrical wave alone.
+The picture can also show the heart contracting and its valves moving. That is
+covered in the last section of this chapter. For now, leave **Show
+contraction** unticked and follow the electrical wave on a still heart.
 
 ```{=html}
 <div id="island-normal"></div>

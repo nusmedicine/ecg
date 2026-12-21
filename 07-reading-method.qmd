@@ -136,9 +136,8 @@ The cases are produced by the same simulator used in the rest of the book.
 They are clean and each one shows a single abnormality, which makes them
 suitable for learning the sequence. Real ECGs have noise, a wandering
 baseline, more than one abnormality at once and normal variation between
-people. The cases do not include first- or second-degree AV block, a long QT
-interval or isolated T-wave changes, so those parts of the steps are not
-tested here.
+people. The cases do not include second-degree AV block, a long QT interval or
+isolated T-wave changes, so those parts of the steps are not tested here.
 :::
 
 ## Summary

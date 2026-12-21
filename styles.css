@@ -223,6 +223,7 @@
 .heart-key-item.rep i { background: var(--h-rfront); }
 .heart-motion { display: flex; justify-content: center; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0; font-size: 0.75rem; color: #475569; }
 .ecg-readout .ecg-pump { display: block; color: #475569; }
+.ecg-readout .ecg-pump[hidden] { display: none; }
 .block path { fill: none; stroke: #7f1d1d; stroke-width: 3.5; stroke-linecap: round; }
 .focus .focus-dot { fill: #be123c; stroke: #fff; stroke-width: 1.5; }
 .focus .focus-ring {
@@ -254,6 +255,44 @@
 .ecg-quiz .btn.wrong { background: #b91c1c; border-color: #b91c1c; }
 .ecg-quiz-fb { margin: 0.25rem 0 0; font-size: 0.92rem; }
 .ecg-quiz-fb:empty { display: none; }
+
+/* Lead placement exercise (chapter 1). Slots are at least 32 px across at
+   the narrowest width; right and wrong are shown by colour, a tick or a
+   cross, and the text under the circles. */
+.lp-intro { margin: 0 0 0.5rem; font-size: 0.92rem; }
+.lp-tray { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem; min-height: 2.1rem; margin: 0.2rem 0 0.1rem; }
+.lp-tray .lp-chip { min-width: 2.75rem; min-height: 2rem; font-weight: 600; }
+.lp-tray .lp-chip[hidden], .lp-empty[hidden] { display: none; }
+.lp-tray .lp-chip.active { background: var(--lead); border-color: var(--lead); color: #fff; }
+.lp-empty { font-size: 0.85rem; color: #64748b; }
+.lp-actions .lp-remove:disabled { opacity: 0.45; }
+.lp-plane figcaption { min-height: 2.6em; }
+.lp-spoke { stroke: var(--faint); stroke-width: 1.5; }
+.lp-leader { stroke: #94a3b8; stroke-width: 1; }
+.lp-dot { fill: #94a3b8; }
+.lp-slot { cursor: pointer; }
+.lp-slot:focus { outline: none; }
+.lp-slot .lp-ring { fill: #fff; stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.lp-slot.ready .lp-ring { stroke: var(--lead); stroke-width: 2; fill: #f5f8ff; }
+.lp-slot.filled .lp-ring { stroke: var(--lead); stroke-dasharray: none; fill: #eef3fe; }
+.lp-slot.picked .lp-ring { fill: var(--lead); stroke: var(--lead); }
+.lp-slot.right .lp-ring { stroke: #15803d; fill: #ecfdf3; stroke-width: 2.5; }
+.lp-slot.wrong .lp-ring { stroke: #b91c1c; fill: #fef2f2; stroke-width: 2.5; }
+.lp-slot:focus-visible .lp-ring { stroke: #1e3a8a; stroke-width: 3.5; }
+.ecg-svg text.lp-name { font-size: 13px; font-weight: 700; fill: var(--lead); }
+.ecg-svg .lp-slot.picked text.lp-name { fill: #fff; }
+.ecg-svg .lp-slot.right text.lp-name { fill: #15803d; }
+.ecg-svg .lp-slot.wrong text.lp-name { fill: #b91c1c; }
+.lp-badge circle { stroke: #fff; stroke-width: 1.5; }
+.lp-slot.right .lp-badge circle { fill: #15803d; }
+.lp-slot.wrong .lp-badge circle { fill: #b91c1c; }
+.ecg-svg .lp-badge text { fill: #fff; font-size: 11px; font-weight: 700; }
+.lp-actions { margin: 0.5rem 0 0; }
+.lp-status { min-height: 1.4em; margin-top: 0.25rem; }
+.lp-feedback { font-size: 0.92rem; }
+.lp-feedback .lp-score { margin: 0.25rem 0 0; font-weight: 600; }
+.lp-feedback .lp-score.all { color: #15803d; }
+.lp-feedback .lp-rules { margin: 0.25rem 0 0; padding-left: 1.2rem; }
 
 .try-this { border-left: 4px solid #1d4ed8; background: #f1f5fe; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; }
 .try-this > :last-child { margin-bottom: 0; }

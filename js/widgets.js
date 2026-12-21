@@ -760,6 +760,13 @@ export function ladder(parent, { w = 900, duration = 6 } = {}) {
     if (e.link === 'av' && xA != null && e.tV != null) {
       seg(xA, A, X(e.tV), V);
       vTick(e.tV);
+    } else if (e.link === 'blocked' && xA != null && e.below) {
+      // Gets through the AV node on the usual slope and stops low in the
+      // junction, below the node (Mobitz type II).
+      const y = V - 5;
+      const x = X(e.tA + 0.04 + (0.12 * (y - A)) / (V - A));
+      seg(xA, A, x, y);
+      stop(x, y);
     } else if (e.link === 'blocked' && xA != null) {
       // Gets halfway through the AV node and stops.
       const x = X(e.tA + 0.1);
@@ -833,11 +840,15 @@ export function choice(parent, label, options, value, onChange) {
   return { set: mark };
 }
 
-// A one-shot multiple-choice question with feedback.
-export function quiz(parent, { question, options, answer, explain = '', onDone }) {
+// A one-shot multiple-choice question with feedback. `kicker` is an
+// optional small heading above the question (e.g. "From an earlier chapter").
+export function quiz(parent, { question, options, answer, explain = '', onDone, kicker = '' }) {
   const box = h('div', { className: 'ecg-quiz' }, parent);
-  h('p', { className: 'ecg-quiz-q', innerHTML: question }, box);
+  if (kicker) h('p', { className: 'ecg-quiz-kicker', textContent: kicker }, box);
+  const qEl = h('p', { className: 'ecg-quiz-q', innerHTML: question }, box);
   const row = h('div', { className: 'ecg-buttons' }, box);
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Answers');
   const fb = h('p', { className: 'ecg-quiz-fb' }, box);
   fb.setAttribute('aria-live', 'polite');
   let done = false;
@@ -855,10 +866,348 @@ export function quiz(parent, { question, options, answer, explain = '', onDone }
       if (bv === answer) bb.classList.add('right');
     }
     if (!ok) b.classList.add('wrong');
+    b.setAttribute('aria-pressed', 'true');
     const right = options.find(([bv]) => bv === answer);
     const head = ok ? 'Correct.' : `Not quite. The answer is <strong>${escapeHtml(right ? right[1] : answer)}</strong>.`;
     fb.innerHTML = `${head} ${explain}`;
     if (onDone) onDone(ok);
   }
-  return { el: box };
+  return { el: box, q: qEl };
+}
+
+// ---------------------------------------------------------------------------
+// Retrieval practice: short questions from earlier chapters, mixed into the
+// practice sets of later ones. `chapter` is where the answer is taught; a
+// chapter's practice set draws only from the chapters before it.
+// ---------------------------------------------------------------------------
+export const EARLIER_QUESTIONS = [
+  {
+    id: 'tallest-60',
+    chapter: 1,
+    question: 'A vector points at +60°. Which limb lead records the tallest QRS complex?',
+    options: [
+      ['I', 'I'],
+      ['II', 'II'],
+      ['III', 'III'],
+      ['aVL', 'aVL'],
+      ['aVF', 'aVF'],
+    ],
+    answer: 'II',
+    explain:
+      'Lead II sits at +60°, so the vector points straight at it and all of its length is recorded. ' +
+      'The further a lead is from +60°, the smaller the part of the vector that points toward it.',
+  },
+  {
+    id: 'right-shoulder',
+    chapter: 1,
+    question: 'Which lead looks at the heart from the right shoulder?',
+    options: [
+      ['aVR', 'aVR'],
+      ['aVL', 'aVL'],
+      ['V1', 'V1'],
+      ['III', 'III'],
+    ],
+    answer: 'aVR',
+    explain:
+      'aVR sits at −150°, up and to the patient’s right. The normal vector points down and to the left, away ' +
+      'from it, so aVR records mostly downward waves.',
+  },
+  {
+    id: 'right-angles',
+    chapter: 1,
+    question: 'The vector lies at right angles to a lead. What does that lead record?',
+    options: [
+      ['up', 'A large upward deflection'],
+      ['down', 'A large downward deflection'],
+      ['flat', 'Little or nothing: flat, or as much up as down'],
+    ],
+    answer: 'flat',
+    explain:
+      'A lead records only the part of the vector that points along its line of sight. A vector at right angles ' +
+      'points neither toward nor away from it, so the lead records almost nothing.',
+  },
+  {
+    id: 'left-side-leads',
+    chapter: 1,
+    question: 'Which chest leads look at the heart from the left side of the chest?',
+    options: [
+      ['V1V2', 'V1 and V2'],
+      ['V3V4', 'V3 and V4'],
+      ['V5V6', 'V5 and V6'],
+    ],
+    answer: 'V5V6',
+    explain:
+      'V1 and V2 sit either side of the breastbone, V3 and V4 move round to the left, and V5 and V6 are on the ' +
+      'left side of the chest. They look at the lateral wall, with I and aVL.',
+  },
+  {
+    id: 'st-plateau',
+    chapter: 2,
+    question: 'What does the ST segment correspond to in the ventricular cells?',
+    options: [
+      ['plateau', 'All cells depolarised (the plateau)'],
+      ['repol', 'The cells repolarising'],
+      ['rest', 'The cells at rest'],
+      ['septum', 'The septum depolarising'],
+    ],
+    answer: 'plateau',
+    explain:
+      'During the ST segment every ventricular cell is depolarised and at the same voltage. With no difference ' +
+      'between one region and another there is no vector, so the line is flat.',
+  },
+  {
+    id: 'rate-3',
+    chapter: 2,
+    question: 'The R waves are three large squares apart. What is the rate?',
+    options: [
+      ['60', '60 a minute'],
+      ['75', '75 a minute'],
+      ['100', '100 a minute'],
+      ['150', '150 a minute'],
+    ],
+    answer: '100',
+    explain:
+      'Divide 300 by the number of large squares: 300 ÷ 3 = 100. Each large square is 0.2 s, so the beats are ' +
+      '0.6 s apart, and 60 ÷ 0.6 is 100 a minute.',
+  },
+  {
+    id: 'narrow-qrs',
+    chapter: 2,
+    question: 'Why is the QRS complex normally narrow?',
+    options: [
+      ['system', 'The conduction system delivers the signal to both ventricles almost at once'],
+      ['small', 'The ventricles are small'],
+      ['avnode', 'The AV node speeds the signal up'],
+      ['left', 'Only the left ventricle depolarises'],
+    ],
+    answer: 'system',
+    explain:
+      'The bundle branches and Purkinje fibres conduct fast and reach all the ventricular muscle at nearly the same ' +
+      'moment, so it has all depolarised within about 100 ms. If the signal has to spread through muscle instead, the QRS widens.',
+  },
+  {
+    id: 'normal-pr',
+    chapter: 2,
+    question: 'What is the normal PR interval?',
+    options: [
+      ['short', 'Under 120 ms'],
+      ['normal', '120 to 200 ms'],
+      ['long', '200 to 300 ms'],
+    ],
+    answer: 'normal',
+    explain:
+      'Three to five small squares, 120 to 200 ms. Most of it is the signal being held in the AV node, which ' +
+      'makes no visible vector, so the PR segment is flat.',
+  },
+  {
+    id: 'axis-left',
+    chapter: 3,
+    question: 'Lead I is positive, aVF negative and lead II negative. Which axis?',
+    options: [
+      ['normal', 'Normal'],
+      ['left', 'Left axis deviation'],
+      ['right', 'Right axis deviation'],
+      ['extreme', 'Extreme axis deviation'],
+    ],
+    answer: 'left',
+    explain:
+      'Lead I positive and aVF negative put the vector between 0° and −90°. Lead II, at +60°, is negative only ' +
+      'when the vector is beyond −30°, so this is left axis deviation.',
+  },
+  {
+    id: 'axis-right',
+    chapter: 3,
+    question: 'Lead I is negative and aVF positive. Which axis?',
+    options: [
+      ['normal', 'Normal'],
+      ['left', 'Left axis deviation'],
+      ['right', 'Right axis deviation'],
+      ['extreme', 'Extreme axis deviation'],
+    ],
+    answer: 'right',
+    explain:
+      'A negative lead I means the vector points to the patient’s right; a positive aVF means it points down. ' +
+      'Down and to the right, between +90° and +180°, is right axis deviation.',
+  },
+  {
+    id: 'junctional',
+    chapter: 4,
+    question: 'A regular, narrow rhythm at 45 a minute with no P wave in front of the QRS complexes. Where do the beats start?',
+    options: [
+      ['sinus', 'Sinus node'],
+      ['junction', 'AV junction'],
+      ['ventricles', 'Ventricles'],
+    ],
+    answer: 'junction',
+    explain:
+      'A narrow QRS means the ventricles were activated through the conduction system, so the beat started above them. ' +
+      'With no P wave in front and a rate of 40 to 60, it is a junctional escape rhythm.',
+  },
+  {
+    id: 'wenckebach',
+    chapter: 4,
+    question: 'The PR interval lengthens beat by beat until a P wave is not followed by a QRS complex. What is this?',
+    options: [
+      ['first', 'First-degree AV block'],
+      ['mobitz1', 'Second-degree AV block, Mobitz type I'],
+      ['mobitz2', 'Second-degree AV block, Mobitz type II'],
+      ['third', 'Third-degree (complete) heart block'],
+    ],
+    answer: 'mobitz1',
+    explain:
+      'Some P waves are not conducted, so it is second-degree block. A PR interval that lengthens before the dropped ' +
+      'beat is Mobitz type I (Wenckebach); in type II the PR stays the same.',
+  },
+  {
+    id: 'wide-fast',
+    chapter: 4,
+    question: 'A fast, regular rhythm with wide QRS complexes. Until proven otherwise, it is treated as:',
+    options: [
+      ['svt', 'A supraventricular rhythm with bundle branch block'],
+      ['vt', 'Ventricular tachycardia'],
+      ['sinus', 'Sinus tachycardia'],
+    ],
+    answer: 'vt',
+    explain:
+      'A rhythm from above with a blocked bundle branch can look the same, and the two are hard to tell apart. ' +
+      'Ventricular tachycardia is the more dangerous, so it is assumed until shown otherwise; P waves unrelated to the QRS complexes support it.',
+  },
+  {
+    id: 'wpw-signs',
+    chapter: 5,
+    question: 'A short PR interval and a slurred start to a wide QRS complex. What is it?',
+    options: [
+      ['rbbb', 'Right bundle branch block'],
+      ['lbbb', 'Left bundle branch block'],
+      ['wpw', 'WPW pattern (pre-excitation)'],
+      ['vent', 'A ventricular beat'],
+    ],
+    answer: 'wpw',
+    explain:
+      'An accessory pathway lets the signal reach the ventricles early, without the AV node’s delay: a short PR. ' +
+      'That early part spreads slowly through muscle, giving the slurred delta wave at the start of the QRS.',
+  },
+  {
+    id: 'rbbb-v1',
+    chapter: 5,
+    question: 'A P wave, a normal PR interval and a wide QRS complex that ends upright in V1 (rSR′). Which block?',
+    options: [
+      ['rbbb', 'Right bundle branch block'],
+      ['lbbb', 'Left bundle branch block'],
+    ],
+    answer: 'rbbb',
+    explain:
+      'The last part of the QRS points toward the ventricle that is activated late. Upright at the end in V1 means ' +
+      'it points forward and right, toward the right ventricle.',
+  },
+  {
+    id: 'lbbb-st',
+    chapter: 5,
+    question: 'In left bundle branch block, which way do the ST segment and T wave normally point?',
+    options: [
+      ['same', 'The same way as the main QRS'],
+      ['opposite', 'Opposite to the main QRS'],
+      ['level', 'Neither: they stay level'],
+    ],
+    answer: 'opposite',
+    explain:
+      'Repolarisation follows the abnormal route too, so the ST segment and T wave point opposite to the QRS. ' +
+      'ST change in the same direction as the QRS is not expected and suggests infarction.',
+  },
+];
+
+const shuffle = (a, random) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1)) % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+// n questions taught before `chapter`, chosen at random.
+export function earlierQuestions(chapter, n = 2, random = Math.random) {
+  return shuffle(
+    EARLIER_QUESTIONS.filter((q) => q.chapter < chapter),
+    random,
+  ).slice(0, n);
+}
+
+export const EARLIER_KICKER = 'From an earlier chapter';
+
+// ---------------------------------------------------------------------------
+// A practice set. The chapter's own items are dealt in a shuffled order with
+// two questions from earlier chapters mixed in; once every item has been
+// shown the deck is reshuffled with two new earlier questions. Nothing is
+// shown twice running.
+//   items      the chapter's own items, each with an `id`
+//   draw(item) sets up the figure for an item and returns its question
+//              { question, options, answer, explain }
+//   earlier()  hides the figure before a question from an earlier chapter
+//   reveal(item, ok)  after an answer (e.g. show the ladder)
+//   next       the button that deals the next item
+//   score      element showing the running score, via scoreText(right, total)
+//   host       where the question goes
+// After an answer a second "Next question" button appears under the
+// feedback and takes the focus, so the set can be worked from the keyboard.
+// ---------------------------------------------------------------------------
+export function practiceSet({
+  items,
+  chapter,
+  draw,
+  earlier: hideFigure = () => {},
+  reveal = () => {},
+  next,
+  score,
+  scoreText,
+  host,
+  random = Math.random,
+  perPass = 2,
+}) {
+  let deck = [];
+  let lastId = null;
+  let right = 0;
+  let total = 0;
+  let current = null;
+  if (score) score.textContent = scoreText(0, 0);
+
+  function deal() {
+    const pool = [...items, ...earlierQuestions(chapter, perPass, random).map((q) => ({ ...q, earlier: true, id: `earlier:${q.id}` }))];
+    deck = shuffle(pool, random);
+    if (deck.length > 1 && deck[deck.length - 1].id === lastId) [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+  }
+
+  function show(focus = false) {
+    if (!deck.length) deal();
+    const item = deck.pop();
+    lastId = item.id;
+    let q;
+    if (item.earlier) {
+      hideFigure();
+      q = item;
+    } else q = draw(item);
+    current = { item, q };
+    host.replaceChildren();
+    const box = quiz(host, {
+      question: q.question,
+      options: q.options,
+      answer: q.answer,
+      explain: q.explain,
+      kicker: item.earlier ? `${EARLIER_KICKER} (chapter ${item.chapter})` : '',
+      onDone(ok) {
+        total++;
+        if (ok) right++;
+        if (score) score.textContent = scoreText(right, total);
+        if (!item.earlier) reveal(item, ok);
+        const again = h('button', { type: 'button', className: 'btn btn-sm btn-primary ecg-quiz-next', textContent: 'Next question' }, box.el);
+        again.onclick = () => show(true);
+        if (again.focus) again.focus();
+      },
+    });
+    box.q.setAttribute('tabindex', '-1');
+    if (focus && box.q.focus) box.q.focus();
+    return current;
+  }
+
+  if (next) next.onclick = () => show(false);
+  return { show, current: () => current, score: () => ({ right, total }) };
 }

@@ -1,0 +1,191 @@
+# Glossary {.unnumbered}
+
+Terms are listed alphabetically. The chapter where each is explained is given
+in brackets.
+
+Accessory pathway
+: A strand of muscle that connects the atria and ventricles in addition to the
+  AV node, and conducts without delay (chapter 5).
+
+Anaemia
+: Too little haemoglobin in the blood, so that it carries less oxygen.
+
+Atrial fibrillation
+: A rhythm in which the atria are activated chaotically. There are no P waves
+  and the QRS complexes are irregular throughout (chapter 4).
+
+AV block
+: Delay or failure of conduction from the atria to the ventricles. It has
+  three degrees (chapter 4).
+
+AV junction
+: The AV node together with the bundle of His (chapter 4).
+
+AV node
+: The atrioventricular node. With the bundle of His it is the only normal
+  electrical connection between the atria and the ventricles, and it delays
+  the signal briefly (chapter 2).
+
+Axis
+: The average direction of the QRS vector in the frontal plane (chapter 3).
+
+Baseline
+: The flat line between beats, against which deflections are measured
+  (chapter 1).
+
+Bradycardia
+: A heart rate below 60 a minute (chapter 2).
+
+Bundle branch block
+: Failure of conduction in the right or left bundle branch, so that one
+  ventricle is activated late (chapter 5).
+
+Bundle of His and bundle branches
+: The fast-conducting tissue that carries the signal from the AV node to the
+  ventricles (chapter 2).
+
+Cardiac vector
+: A summary of the heart's electrical activity at one instant as a single
+  arrow with a direction and a length (chapter 1).
+
+Chest leads
+: Leads V1 to V6, also called precordial leads. They lie in the horizontal
+  plane (chapter 1).
+
+Compensatory pause
+: The long gap after a premature ventricular beat (chapter 4).
+
+Conduction system
+: The bundle of His, the bundle branches and the Purkinje fibres (chapter 2).
+
+Delta wave
+: The slow, slurred start of the QRS complex in pre-excitation (chapter 5).
+
+Depolarisation
+: The change in a muscle cell from its resting voltage to a positive voltage,
+  which triggers contraction (background).
+
+Electrode
+: A pad on the skin that picks up the voltage at one point (background).
+
+Escape rhythm
+: A slow rhythm started by a lower pacemaker when the sinus node fails or its
+  impulses are blocked (chapter 4).
+
+Frontal plane
+: The plane of the front of the chest. The six limb leads lie in it
+  (chapter 1).
+
+Horizontal plane
+: A slice through the chest at the level of the heart. The six chest leads lie
+  in it (chapter 1).
+
+Hypotension
+: Low blood pressure.
+
+Infarction
+: Death of heart muscle because its blood supply was cut off (background,
+  chapter 6).
+
+Interval
+: A length of time on the trace that includes at least one wave, such as the
+  PR interval (chapter 2).
+
+Ischaemia
+: A blood supply too small for the muscle's needs (background, chapter 6).
+
+Ladder diagram
+: A drawing with rows for the atria, AV junction and ventricles that shows the
+  route of each impulse (chapter 4).
+
+Lead
+: A voltage measured between electrodes. It records the cardiac vector from
+  one direction (background, chapter 1).
+
+Limb leads
+: Leads I, II, III, aVR, aVL and aVF. They lie in the frontal plane
+  (chapter 1).
+
+Moderator band
+: A strap of muscle crossing the right ventricle that carries the right bundle
+  branch (chapter 2).
+
+Pacemaker
+: A group of cells that depolarises on its own at a regular rate
+  (background, chapter 4).
+
+Pericarditis
+: Inflammation of the sac around the heart. It raises the ST segment in most
+  leads (chapter 6).
+
+Pre-excitation
+: Activation of part of the ventricles early, through an accessory pathway
+  (chapter 5).
+
+Premature beat
+: A beat that arrives before the next sinus beat is due. Also called an
+  ectopic beat or extrasystole (chapter 4).
+
+Projection
+: The part of a vector that points along a given lead; what that lead records
+  (chapter 1).
+
+Pulmonary embolus
+: A clot lodged in an artery of the lung, which strains the right ventricle.
+
+Purkinje fibres
+: The fine endings of the bundle branches, which spread the signal through the
+  ventricular walls (chapter 2).
+
+Q wave, R wave, S wave
+: The parts of the QRS complex: a downward wave before an R wave, an upward
+  wave, and a downward wave after an R wave (chapter 1).
+
+Reciprocal change
+: ST depression in leads on the far side from an infarct (chapter 6).
+
+Re-entrant tachycardia
+: A fast rhythm caused by an impulse travelling round a loop (chapter 5).
+
+Repolarisation
+: The return of a muscle cell to its resting voltage (background).
+
+Segment
+: A flat stretch of the trace between two waves, such as the ST segment
+  (chapter 2).
+
+Septum
+: The wall between the two ventricles (background).
+
+Sinus node
+: The sinoatrial (SA) node, the group of pacemaker cells in the right atrium
+  that normally starts each beat (chapter 2).
+
+Sinus rhythm
+: The normal rhythm, in which every beat starts in the sinus node
+  (chapter 4).
+
+ST vector
+: The vector that appears during the ST segment when part of the muscle is
+  injured (chapter 6).
+
+STEMI
+: ST-elevation myocardial infarction: an infarct with ST elevation on the ECG,
+  caused by a blocked coronary artery (chapter 6).
+
+Subendocardial
+: Limited to the inner layer of the ventricular wall (chapter 6).
+
+Tachycardia
+: A heart rate above 100 a minute (chapter 2).
+
+Transmural
+: Through the full thickness of the ventricular wall (chapter 6).
+
+Ventricular tachycardia
+: Three or more ventricular beats in a row at more than 100 a minute
+  (chapter 4).
+
+Wolff-Parkinson-White (WPW) pattern
+: A short PR interval, a delta wave and a wide QRS complex, caused by an
+  accessory pathway (chapter 5).

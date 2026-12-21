@@ -152,7 +152,8 @@ the vector's tip.
 ## The twelve leads
 
 One lead cannot tell you the direction of the vector. A standard ECG uses
-twelve, arranged in two planes.
+twelve, arranged in two planes. The background chapter describes the
+electrodes they are made from.
 
 - **Six limb leads** (I, II, III, aVR, aVL, aVF) lie in the **frontal plane**,
   the plane of the front of the chest. They record up, down, left and right,
@@ -179,8 +180,23 @@ toward the feet.
 | V3, V4 | the front of the chest, further to the left | |
 | V5, V6 | the left side of the chest | |
 
-These positions are used in every later chapter. It is worth being able to
-sketch both circles from memory.
+These positions are used in every later chapter, so they are worth learning
+now. The exercise below tests them.
+
+```{=html}
+<div id="island-lead-placement"></div>
+<script type="module">
+  import { leadPlacementIsland } from './js/ch1.js';
+  leadPlacementIsland(document.getElementById('island-lead-placement'));
+</script>
+```
+
+::: {.try-this}
+**Try this.** Place each of the twelve leads on its position, then press
+**Check**. Repeat until you can place all twelve without looking at the table.
+:::
+
+The next figure shows all twelve leads recording one beat.
 
 ```{=html}
 <div id="island-twelve"></div>
@@ -261,6 +277,14 @@ You are facing the patient, so the patient's left is on your right.
    complex each time. On which side of the heart does the projection fall for
    each lead?
 5. Turn the torso to any angle and press Play.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+In step 4, the projection of the largest QRS vector falls on the far side of
+the heart from V1, so V1 records a downward wave. For V6 it falls on the near
+side, so V6 records an upward wave.
 :::
 
 ## Summary

@@ -162,6 +162,16 @@ delta wave. Choose **QRS and ST** in the enlarged view to see it close up.
 3. Find a lead where the delta wave is downward and looks like a Q wave.
 :::
 
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The PR interval shortens and the QRS complex widens by the same amount. The
+   end of the QRS complex does not move.
+2. With a left-sided pathway the delta wave is upright in V1. With a
+   right-sided pathway it is downward in V1.
+3. With a left-sided pathway the delta wave is downward in I and aVL.
+:::
+
 ### The three signs
 
 | Sign | Why |

@@ -17,8 +17,9 @@ produces a vector that changes through the beat, the vector is projected onto
 twelve leads, and the twelve traces appear. Each new topic is the same
 simulator with one thing changed.
 
-You need to know the chambers of the heart and what depolarisation means.
-Nothing else is assumed.
+The book starts from the beginning. A background chapter covers the parts of
+the heart, how heart muscle produces electricity and how an ECG is recorded,
+and a glossary at the end lists the terms used.
 
 ## How to use it
 
@@ -27,9 +28,13 @@ of things to try. Most of what a chapter teaches is in what you see when you
 try them, so work through the lists.
 
 Standard terms are used throughout so that you can move to other textbooks.
-Each is explained in plain words where it first appears.
+Each is explained in plain words where it first appears, and again in the
+glossary.
 
 ## The chapters
+
+The **background** chapter comes first: the heart, its electrical activity and
+how an ECG is recorded. Then:
 
 1. **Leads and the cardiac vector.** What the trace is, and what one lead
    records.

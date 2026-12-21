@@ -1,7 +1,9 @@
-// Chapter 6 islands: the injury arrow, and a territory practice set.
+// Chapter 6 islands: the injury arrow, and a practice set: where is the
+// injury (or is there none, or is the ST change secondary to left bundle
+// branch block), what stage is the infarct, and what will one lead show.
 
-import { LEADS_12, LIMB_LEADS, NORMAL_BEAT, buildBeat, direction, dot, leadDir, sampleBeat, traceFor } from './engine.js';
-import { h, planeView, leadGrid, choice, quiz, FRONTAL_PLANE, CHEST_PLANE } from './widgets.js';
+import { LEADS_12, LIMB_LEADS, NORMAL_BEAT, buildBeat, direction, dot, leadDir, sampleBeat, traceFor, vectorAt } from './engine.js';
+import { h, planeView, leadGrid, choice, practiceSet, FRONTAL_PLANE, CHEST_PLANE } from './widgets.js';
 
 // Injury presets: frontal angle (0° = lead I, + toward the feet), tilt
 // (+ toward the front of the chest) and size of the injury arrow in mV.
@@ -267,33 +269,116 @@ const WHY = {
     'Nearly every lead sits outside the wall and sees the vector going away; only aVR looks into the cavity. This pattern does not point to one territory.',
 };
 
-export function territoryQuizIsland(root) {
-  root.classList.add('ecg-island');
-  const bar = h('div', { className: 'ch56-quiz-bar' }, root);
-  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'New ECG' }, bar);
-  const score = h('span', { className: 'ch56-score' }, bar);
-  score.setAttribute('aria-live', 'polite');
-  // Every case is abnormal, so the shading and the enlarged lead show only
-  // what the grid already shows; they do not give the answer away. The time
-  // windows are pinned to the normal beat so they never vary with the case.
-  const grid = leadGrid(root, { fixed: true, zoom: { frame: [NORMAL_BEAT.marks] } });
-  labelTraces(grid);
-  grid.setRef(NORMAL_S);
-  const host = h('div', { className: 'ch56-quiz-host' }, root);
-  const planes = injuryPlanes(root, null);
-  planes.row.hidden = true;
+// ST level in every lead at the middle of the ST segment (mV), for beats
+// that are not built from one injury arrow (normal, left bundle branch block).
+export function stLevels(beat) {
+  const m = beat.marks;
+  const v = vectorAt(beat, (m.qOff + m.tOn) / 2);
+  return Object.fromEntries(LEADS_12.map((n) => [n, dot(v, leadDir(n))]));
+}
 
-  let right = 0;
-  let total = 0;
-  let last = null;
-  const showScore = () => (score.textContent = `Score: ${right} / ${total}`);
-  const jitter = () => (Math.random() * 2 - 1) * 8;
+const PLACE_OPTIONS = [
+  ['anterior', 'Anterior'],
+  ['lateral', 'Lateral'],
+  ['inferior', 'Inferior'],
+  ['posterior', 'Posterior'],
+  ['inner', 'Subendocardial (inner layer, widespread)'],
+  ['normal', 'No ST vector: normal'],
+  ['lbbb', 'ST changes are secondary to left bundle branch block'],
+];
+const STAGE_OPTIONS = [
+  ['acute', 'Acute'],
+  ['evolving', 'Evolving'],
+  ['old', 'Old'],
+];
+const SHOW_OPTIONS = [
+  ['elev', 'ST elevation'],
+  ['dep', 'ST depression'],
+  ['level', 'A level ST segment'],
+];
+const LBBB_BEAT = buildBeat({ qrs: 'lbbb' });
+
+// "Predict a lead": the injury, the lead, and why it shows what it shows.
+const PREDICT = {
+  inferior: {
+    lead: 'aVL',
+    ask: 'Inferior infarct: what will aVL show?',
+    why: 'aVL looks from the left shoulder, on the far side of the heart from the feet, so it sees the ST vector pointing away. This reciprocal change makes an inferior infarct more likely.',
+  },
+  lateral: {
+    lead: 'III',
+    ask: 'Lateral infarct: what will lead III show?',
+    why: "Lead III looks from below and to the patient's right, roughly opposite the lateral wall, so it sees the ST vector pointing away.",
+  },
+  posterior: {
+    lead: 'V2',
+    ask: 'Posterior infarct: what will V2 show?',
+    why: 'No chest lead faces the back of the heart. V2 is on the front, directly opposite, so it records the vector pointing away. Leads V7 to V9 on the back would show the elevation.',
+  },
+  inner: {
+    lead: 'aVR',
+    ask: 'Subendocardial injury around much of the ventricle: what will aVR show?',
+    why: 'The ST vector points into the cavity, up and to the right, toward the base of the heart. aVR is the one lead that looks into the cavity from the right shoulder, so it sees the vector coming toward it.',
+  },
+};
+const STAGE_WALLS = ['anterior', 'lateral', 'inferior'];
+const showAnswer = (x) => (x >= TH ? 'elev' : x <= -TH ? 'dep' : 'level');
+
+// The chapter's own items.
+export const TERRITORY_QUIZ_ITEMS = [
+  ...PRESET_KEYS.map((key) => ({ id: `place:${key}`, kind: 'place', key })),
+  { id: 'place:normal', kind: 'place', key: 'normal' },
+  { id: 'place:lbbb', kind: 'place', key: 'lbbb' },
+  ...STAGE_OPTIONS.map(([stage]) => ({ id: `stage:${stage}`, kind: 'stage', stage })),
+  ...Object.keys(PREDICT).map((key) => ({ id: `predict:${key}`, kind: 'predict', key })),
+];
+
+const WALL_WORD = { anterior: 'an anterior', lateral: 'a lateral', inferior: 'an inferior' };
+// 'I, aVL, V5 and V6'
+const andList = (ls) => andJoin(READ_ORDER.filter((n) => ls.includes(n)));
+const andJoin = (leads) => (leads.length > 1 ? `${leads.slice(0, -1).join(', ')} and ${leads.at(-1)}` : leads[0] || 'none');
+
+// Build one item: what to draw, the question, and the planes' arrow.
+// Exported so the tests can check every item against its own trace.
+export function territoryCase(item, random = Math.random) {
+  const jitter = () => (random() * 2 - 1) * 8;
   const clampTilt = (t) => Math.max(-90, Math.min(90, t));
-
-  function newCase() {
-    const keys = PRESET_KEYS.filter((k) => k !== last);
-    const key = keys[Math.floor(Math.random() * keys.length)];
-    last = key;
+  if (item.kind === 'place' && item.key === 'normal') {
+    const st = stLevels(NORMAL_BEAT);
+    const most = Math.max(...LEADS_12.map((n) => Math.abs(st[n])));
+    return {
+      samples: NORMAL_S,
+      arrow: [0, 0, 0],
+      st: null,
+      question: 'Where is the injury?',
+      options: PLACE_OPTIONS,
+      answer: 'normal',
+      explain:
+        `Every ST segment is level with the baseline (all within ${fmt(Math.max(most, 0.01))} mV of it), so there is no ST vector, ` +
+        'and the QRS is narrow with no pathological Q waves. This is a normal ECG. A normal ECG does not exclude an infarct: if the story fits, repeat it and compare it with an earlier one.',
+    };
+  }
+  if (item.kind === 'place' && item.key === 'lbbb') {
+    const st = stLevels(LBBB_BEAT);
+    const up = LEADS_12.filter((n) => st[n] >= TH);
+    const down = LEADS_12.filter((n) => st[n] <= -TH);
+    const qrs = Math.round((LBBB_BEAT.marks.qOff - LBBB_BEAT.marks.qOn) * 1000);
+    return {
+      samples: sampleBeat(LBBB_BEAT),
+      arrow: null,
+      st: null,
+      question: 'Where is the injury?',
+      options: PLACE_OPTIONS,
+      answer: 'lbbb',
+      explain:
+        `The QRS is wide (${qrs} ms), with a deep S in V1 and a broad R with no septal q in I and V6: left bundle branch block. ` +
+        `The ST segments point opposite to the QRS: raised in <strong>${list(up)}</strong>, where the QRS is downward, and lowered in ` +
+        `<strong>${list(down)}</strong>, where it is upright. These are secondary changes. ST change in the same direction as the QRS ` +
+        'would suggest infarction, and chest pain with left bundle branch block needs urgent senior review whatever the ST segment shows.',
+    };
+  }
+  if (item.kind === 'place') {
+    const key = item.key;
     const p = INJURY_PRESETS[key];
     let v = injuryVector(p.frontal, p.tilt, p.mag);
     let f = injuryFindings(v, 'acute');
@@ -306,33 +391,116 @@ export function territoryQuizIsland(root) {
         break;
       }
     }
-    grid.set(f.samples);
-    planes.row.hidden = true;
-    planes.set(v, f.st);
-    host.replaceChildren();
-    quiz(host, {
+    return {
+      samples: f.samples,
+      arrow: v,
+      st: f.st,
       question: 'Where is the injury?',
-      options: [
-        ['anterior', 'Anterior'],
-        ['lateral', 'Lateral'],
-        ['inferior', 'Inferior'],
-        ['posterior', 'Posterior'],
-        ['inner', 'Subendocardial (inner layer, widespread)'],
-      ],
+      options: PLACE_OPTIONS,
       answer: key,
       explain:
         `${f.elev.length ? `ST elevation in <strong>${list(f.elev)}</strong>` : 'No ST elevation in any lead'}; ` +
         `${f.dep.length ? `ST depression in <strong>${list(f.dep)}</strong>` : 'no ST depression'}. ` +
         `${f.elev.length && f.dep.length ? 'Both fit' : 'This fits'} one ST vector pointing ${p.points}. ${WHY[key]}`,
-      onDone(ok) {
-        total++;
-        if (ok) right++;
-        showScore();
-        planes.row.hidden = false;
-      },
-    });
+    };
   }
-  next.onclick = newCase;
-  showScore();
-  newCase();
+  if (item.kind === 'stage') {
+    const wall = STAGE_WALLS[Math.floor(random() * STAGE_WALLS.length) % STAGE_WALLS.length];
+    const p = INJURY_PRESETS[wall];
+    const v = injuryVector(p.frontal, p.tilt, p.mag);
+    const f = injuryFindings(v, item.stage);
+    const acute = injuryFindings(v, 'acute');
+    const lead = acute.elev[0];
+    const q = andList(f.qWave);
+    const why = {
+      acute:
+        `ST elevation in <strong>${andList(f.elev)}</strong>, with no Q waves: the muscle is injured but not yet dead. ` +
+        'Acute: minutes to hours. Q waves can appear within an hour or two, and their presence would not mean it is too late to treat.',
+      evolving:
+        `Q waves have appeared in <strong>${q}</strong>, the ST elevation is smaller than at the start (${fmt(f.st[lead])} mV in ${lead}, half the acute ${fmt(acute.st[lead])}), ` +
+        `and the T waves are inverted in <strong>${andList(f.tInv)}</strong>. Muscle has died and the injury is settling: evolving, hours to days.`,
+      old:
+        `Q waves in <strong>${q}</strong> but every ST segment is level: the dead muscle is now scar, which makes no ST vector. ` +
+        `Old: weeks onward.${f.tInv.length ? ` The T waves in ${andList(f.tInv)} are still inverted; they may recover.` : ' The T waves have largely recovered.'}`,
+    }[item.stage];
+    return {
+      samples: f.samples,
+      arrow: item.stage === 'old' ? null : v.map((x) => x * ST_SHARE[item.stage]),
+      st: item.stage === 'old' ? null : f.st,
+      wall,
+      question: `This is ${WALL_WORD[wall]} infarct. Is it acute, evolving or old?`,
+      options: STAGE_OPTIONS,
+      answer: item.stage,
+      explain: why,
+    };
+  }
+  // predict
+  const P = PREDICT[item.key];
+  const p = INJURY_PRESETS[item.key];
+  const v = injuryVector(p.frontal, p.tilt, p.mag);
+  const f = injuryFindings(v, 'acute');
+  const x = f.st[P.lead];
+  const ans = showAnswer(x);
+  const word = { elev: 'ST elevation', dep: 'ST depression', level: 'a level ST segment' }[ans];
+  return {
+    samples: f.samples,
+    arrow: v,
+    st: f.st,
+    lead: P.lead,
+    hideFirst: true,
+    question: `${P.ask} Decide before you see the ECG.`,
+    options: SHOW_OPTIONS,
+    answer: ans,
+    explain: `${P.why} So ${P.lead} shows ${word} (${fmt(Math.abs(x))} mV here). The twelve leads are now shown, with ${P.lead} enlarged.`,
+  };
+}
+
+export function territoryQuizIsland(root, { random = Math.random } = {}) {
+  root.classList.add('ecg-island');
+  const bar = h('div', { className: 'ch56-quiz-bar' }, root);
+  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'Next question' }, bar);
+  const score = h('span', { className: 'ch56-score' }, bar);
+  score.setAttribute('aria-live', 'polite');
+  // No normal beat behind the traces: with a normal case in the set, the
+  // case with no shading would give the answer away. The time windows are
+  // fitted to the normal beat and the left bundle branch block beat at once,
+  // so they never vary with the case.
+  const figure = h('div', { className: 'ch56-quiz-figure' }, root);
+  const grid = leadGrid(figure, { fixed: true, zoom: { frame: [NORMAL_BEAT.marks, LBBB_BEAT.marks] } });
+  labelTraces(grid);
+  const host = h('div', { className: 'ch56-quiz-host' }, root);
+  const planes = injuryPlanes(root, null);
+  planes.row.hidden = true;
+  let shown = null;
+
+  const set = practiceSet({
+    items: TERRITORY_QUIZ_ITEMS,
+    chapter: 6,
+    random,
+    next,
+    score,
+    host,
+    scoreText: (right, total) => `Score: ${right} / ${total}`,
+    draw(item) {
+      const c = territoryCase(item, random);
+      shown = c;
+      grid.set(c.samples);
+      if (c.lead) grid.highlight(c.lead);
+      figure.hidden = !!c.hideFirst;
+      planes.row.hidden = true;
+      planes.set(c.arrow || [0, 0, 0], c.st, !c.arrow);
+      return c;
+    },
+    earlier() {
+      figure.hidden = true;
+      planes.row.hidden = true;
+    },
+    reveal() {
+      figure.hidden = false;
+      if (shown && shown.lead) planes.highlight(shown.lead);
+      planes.row.hidden = !shown || (!shown.arrow && !shown.st);
+    },
+  });
+  set.show();
+  return { next: () => set.show(), current: set.current };
 }

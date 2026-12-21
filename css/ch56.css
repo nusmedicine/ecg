@@ -18,3 +18,14 @@
 .ch56-score { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #334155; }
 .ch56-quiz-host .ecg-quiz { margin: 0.75rem 0 0; }
 .ecg-row[hidden] { display: none; }
+
+/* Infarct stages in twelve leads (js/ch6-stages.js). Leads facing the wall
+   get a purple edge and the word "faces"; for the back wall, V1 to V3 get a
+   dashed edge and the words "far side". */
+.ch6s-text { min-height: 2.8em; }
+.ch6s-facing { margin: 0.25rem 0 0; font-size: 0.85rem; color: #475569; }
+.ecg-grid12 .ecg-trace.ch6s-face { background: #fbf4fd; }
+.ecg-grid12 .ecg-trace.ch6s-face:not(.hl) { border-color: var(--inj); box-shadow: 0 0 0 1px var(--inj); }
+.ecg-grid12 .ecg-trace.ch6s-far:not(.hl) { border: 1.5px dashed var(--inj); }
+.ecg-svg text.ch6s-tag { fill: var(--inj); font-size: 11px; font-weight: 600; }
+.ch56-quiz-figure[hidden] { display: none; }

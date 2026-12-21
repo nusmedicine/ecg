@@ -1,12 +1,12 @@
 // Chapter 5 islands: bundle branch block, pre-excitation, and a practice set.
 
 import { LEADS_12, NORMAL_BEAT, buildBeat, sampleBeat } from './engine.js';
-import { h, choice, leadGrid, quiz } from './widgets.js';
+import { h, choice, leadGrid, practiceSet } from './widgets.js';
 import { beatExplorer } from './explorer.js';
 
 const ms = (s) => Math.round(s * 1000);
 const qrsMs = (b) => ms(b.marks.qOff - b.marks.qOn);
-const prMs = (b) => ms(b.marks.qOn - b.marks.pOn);
+const prMs = (b) => (b.marks.pOn == null ? null : ms(b.marks.qOn - b.marks.pOn));
 
 // A labelled range slider with its value shown beside it.
 function slider(parent, label, { min, max, step = 1, value, fmt }, onInput) {
@@ -168,9 +168,13 @@ export function wpwIsland(root) {
 }
 
 // ---------------------------------------------------------------------------
-// Practice: name the conduction abnormality
+// Practice: what does this ECG show? The discrimination that matters for a
+// wide QRS: a P wave in front with a normal PR interval means the beat came
+// from above (bundle branch block); a short PR and a slurred start mean
+// pre-excitation; no P wave in front means it started in the ventricles.
+// Two questions from earlier chapters are mixed into each pass.
 // ---------------------------------------------------------------------------
-const CASES = [
+export const CASES = [
   {
     answer: 'normal',
     opts: {},
@@ -205,32 +209,52 @@ const CASES = [
       'The QRS starts early with a slurred delta wave. It is downward in V1 and upright in I and aVL, ' +
       'so the delta vector points left and backward and the pathway is on the right.',
   },
+  {
+    answer: 'vent',
+    opts: { p: null, qrs: 'vent' },
+    v1: () =>
+      'The shape in V1 does not decide this one: the missing P wave does. The QRS is abnormal from start to finish and the T wave points ' +
+      'opposite to it, as in a beat that spread through muscle from a focus in the ventricles. A run of these at a fast, regular rate is ' +
+      'treated as ventricular tachycardia until proven otherwise.',
+  },
+  {
+    answer: 'vent',
+    // A focus higher in the ventricles: the same beat turned to point down.
+    opts: { p: null, qrs: 'vent', rotate: 150 },
+    v1: () =>
+      'The shape in V1 does not decide this one: the missing P wave does. This beat points down (upright in II, III and aVF), so its focus ' +
+      'is high in the ventricles, but it is still wide and abnormal throughout, with the T wave opposite to it: a ventricular beat.',
+  },
 ];
 const CONDUCTION_OPTIONS = [
   ['normal', 'Normal'],
   ['rbbb', 'Right bundle branch block'],
   ['lbbb', 'Left bundle branch block'],
-  ['wpw', 'Pre-excitation (WPW)'],
+  ['wpw', 'Pre-excitation (WPW pattern)'],
+  ['vent', 'Ventricular beat'],
 ];
 
-function explainConduction(c, b) {
+export function explainConduction(c, b) {
   const pr = prMs(b);
   const qrs = qrsMs(b);
   const prText =
-    pr < 120
-      ? `<strong>PR interval</strong> ${pr} ms: short, so the ventricles started early.`
-      : `<strong>PR interval</strong> ${pr} ms: normal.`;
+    pr == null
+      ? '<strong>PR interval</strong> none: there is no P wave in front of the QRS, so the impulse did not come down from the atria.'
+      : pr < 120
+        ? `<strong>PR interval</strong> ${pr} ms: short, so the ventricles started early.`
+        : `<strong>PR interval</strong> ${pr} ms: normal.`;
   const qrsText =
     qrs >= 120
-      ? `<strong>QRS</strong> ${qrs} ms: wide, so part of the ventricles was activated through muscle.`
+      ? `<strong>QRS</strong> ${qrs} ms: wide, so part of the ventricles was activated through muscle.` +
+        (pr != null && pr >= 120 ? ' A P wave with a normal PR interval comes before it, so the impulse came from above.' : '')
       : `<strong>QRS</strong> ${qrs} ms: narrow.`;
   return `${prText} ${qrsText} <strong>V1:</strong> ${c.v1()}`;
 }
 
-export function conductionQuizIsland(root) {
+export function conductionQuizIsland(root, { random = Math.random } = {}) {
   root.classList.add('ecg-island');
   const bar = h('div', { className: 'ch56-quiz-bar' }, root);
-  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'New ECG' }, bar);
+  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'Next question' }, bar);
   const score = h('span', { className: 'ch56-score' }, bar);
   score.setAttribute('aria-live', 'polite');
   // No normal beat behind these traces: a normal case would then be the one
@@ -238,40 +262,38 @@ export function conductionQuizIsland(root) {
   // the enlarged lead's time windows are fitted to all the cases at once,
   // not to the one on show.
   const frame = CASES.map((c) => buildBeat(c.opts).marks);
-  const grid = leadGrid(root, { fixed: true, zoom: { frame } });
+  const figure = h('div', { className: 'ch56-quiz-figure' }, root);
+  const grid = leadGrid(figure, { fixed: true, zoom: { frame } });
   for (const name of LEADS_12) {
     grid.traces[name].svg.setAttribute('role', 'img');
     grid.traces[name].svg.setAttribute('aria-label', `Lead ${name}`);
   }
   const host = h('div', { className: 'ch56-quiz-host' }, root);
 
-  let right = 0;
-  let total = 0;
-  let last = -1;
-  const showScore = () => (score.textContent = total ? `Score: ${right} / ${total}` : 'Score: 0 / 0');
-
-  function newCase() {
-    let i;
-    do i = Math.floor(Math.random() * CASES.length);
-    while (i === last);
-    last = i;
-    const c = CASES[i];
-    const b = buildBeat(c.opts);
-    grid.set(sampleBeat(b));
-    host.replaceChildren();
-    quiz(host, {
-      question: 'What is the conduction abnormality?',
-      options: CONDUCTION_OPTIONS,
-      answer: c.answer,
-      explain: explainConduction(c, b),
-      onDone(ok) {
-        total++;
-        if (ok) right++;
-        showScore();
-      },
-    });
-  }
-  next.onclick = newCase;
-  showScore();
-  newCase();
+  const set = practiceSet({
+    items: CASES.map((c, i) => ({ id: `case:${i}`, index: i })),
+    chapter: 5,
+    random,
+    next,
+    score,
+    host,
+    scoreText: (right, total) => `Score: ${right} / ${total}`,
+    draw(item) {
+      const c = CASES[item.index];
+      const b = buildBeat(c.opts);
+      figure.hidden = false;
+      grid.set(sampleBeat(b));
+      return {
+        question: 'What does this ECG show?',
+        options: CONDUCTION_OPTIONS,
+        answer: c.answer,
+        explain: explainConduction(c, b),
+      };
+    },
+    earlier() {
+      figure.hidden = true;
+    },
+  });
+  set.show();
+  return { next: () => set.show(), current: set.current };
 }

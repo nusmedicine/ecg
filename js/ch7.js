@@ -21,7 +21,8 @@ export const STEPS = [
     short: 'Rate',
     look:
       'Count the large squares between two neighbouring R waves and divide 300 by that number. ' +
-      'If the rhythm is irregular, count the QRS complexes on the 6-second strip and multiply by ten.',
+      'Check whether the R waves are evenly spaced. If the rhythm is irregular, count the QRS complexes on the ' +
+      '6-second strip and multiply by ten.',
     question: 'What is the ventricular rate?',
     options: [
       ['slow', 'Slow (under 60)', 'Slow'],
@@ -34,7 +35,7 @@ export const STEPS = [
     short: 'Rhythm',
     look:
       'Are there P waves, upright in II? Is there one P before every QRS, with a constant PR interval? ' +
-      'Is the QRS narrow or wide?',
+      'Is the QRS narrow or wide? Is there a QRS complex after every P wave?',
     question: 'Where do the beats start?',
     options: [
       ['sinus', 'Sinus node', 'Sinus node'],
@@ -66,6 +67,7 @@ export const STEPS = [
     options: [
       ['short', 'Short (under 120 ms)', 'Short'],
       ['normal', 'Normal (120 to 200 ms)', 'Normal'],
+      ['long', 'Long (over 200 ms)', 'Long'],
       ['none', 'Varying or absent', 'Varying or absent'],
     ],
   },
@@ -91,7 +93,8 @@ export const STEPS = [
     look:
       'Compare the ST segment with the baseline in every lead. List the leads with elevation and the ' +
       'leads with depression. In left bundle branch block and ventricular rhythms the ST segment and T wave normally ' +
-      'point opposite to the main QRS. Right bundle branch block does not move the ST segment.',
+      'point opposite to the main QRS. Right bundle branch block does not move the ST segment. Then check the T waves: ' +
+      'normally upright in I, II and V3 to V6.',
     question: 'What does the ST segment show?',
     options: [
       ['level', 'Level', 'Level'],
@@ -99,6 +102,7 @@ export const STEPS = [
       ['anterior', 'Elevation anterior (V1 to V4)', 'Anterior elevation'],
       ['lateral', 'Elevation lateral (I, aVL, V5, V6)', 'Lateral elevation'],
       ['inner', 'Widespread depression, elevation in aVR', 'Widespread depression, aVR elevated'],
+      ['posterior', 'Depression in V1 to V3 only (posterior)', 'Depression in V1 to V3'],
       ['secondary', 'Changes secondary to the wide QRS', 'Secondary to the wide QRS'],
     ],
   },
@@ -124,11 +128,11 @@ const injury = (key, stage = 'acute') => {
 const RATE_70 =
   'The R waves are a little over four large squares apart (0.86 s). 300 ÷ 4.3 is about 70 a minute: normal.';
 const SINUS =
-  'Every QRS has an upright P wave in II in front of it, the same distance away each time, and the QRS is narrow. ' +
-  'The beats start in the sinus node.';
+  'Every QRS has an upright P wave in II in front of it, the same distance away each time, and every P wave is ' +
+  'followed by a QRS. The QRS is narrow. The beats start in the sinus node.';
 const SINUS_WIDE =
-  'Every QRS has an upright P wave in II in front of it, the same distance away each time. The QRS is wide, but a P ' +
-  'before every one shows the impulse came from above: this is still sinus rhythm.';
+  'Every QRS has an upright P wave in II in front of it, the same distance away each time, and every P wave is ' +
+  'followed by a QRS. The QRS is wide, but a P before every one shows the impulse came from above: this is still sinus rhythm.';
 const AXIS_50 =
   'The QRS is mainly upright in both lead I and aVF, so the vector points into the lower left quadrant. ' +
   'Normal axis, about +50°.';
@@ -165,8 +169,8 @@ export const CASES = [
       AXIS_50,
       PR_160,
       QRS_NORMAL,
-      'The ST segment sits on the baseline in all twelve leads. In this model the T waves follow the QRS: upright ' +
-        'where the QRS is upright, inverted in aVR.',
+      'The ST segment sits on the baseline in all twelve leads. The T waves are upright in I, II and V3 to V6, and ' +
+        'inverted in aVR, as they should be.',
     ],
     report: 'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. No ST segment or T wave changes. This is a normal ECG.',
     diagnosis: 'Normal ECG',
@@ -361,12 +365,12 @@ export const CASES = [
     notes: [
       'The R waves are nearly eight large squares apart (1.55 s). 300 ÷ 7.75 is about 39 a minute: slow. Count the ' +
         'QRS complexes, not the P waves: the P waves come faster.',
-      'The P waves are upright and keep perfect time, about every four large squares (77 a minute). The wide QRS ' +
-        'complexes keep their own, slower time. The two are unrelated: the atria and ventricles are beating ' +
-        'independently.',
+      'The P waves are upright and keep perfect time, every three and a half large squares (86 a minute). Is there a ' +
+        'QRS after every P wave? No: most P waves have none. The wide QRS complexes keep their own, slower time. The ' +
+        'two are unrelated: the atria and ventricles are beating independently.',
       VENT.axis,
-      'The distance from a P wave to the next QRS is different every time, from about a third of a second to over ' +
-        'a second. The PR interval varies: no P wave is being conducted.',
+      'The P wave just before each QRS sits at a different distance from it every time: 350, 500, 650, then 100 ms. ' +
+        'The PR interval varies: no P wave is being conducted.',
       VENT.qrs,
       'The QRS is wide and comes from a ventricular escape rhythm, so read this step differently: in ventricular ' +
         'rhythms the ST segment and T wave normally point opposite to the main QRS. The T waves are upright in II, ' +
@@ -374,7 +378,7 @@ export const CASES = [
         'expected secondary changes.',
     ],
     report:
-      'Ventricular rate about 40 a minute, with P waves at about 77 a minute that bear no relation to the QRS. Wide ' +
+      'Ventricular rate about 40 a minute, with P waves at about 86 a minute that bear no relation to the QRS. Wide ' +
       'QRS (160 ms), axis about −74°, T waves opposite to the QRS. This is complete (third-degree) heart block with ' +
       'a ventricular escape rhythm.',
     diagnosis: 'Complete (third-degree) heart block with a ventricular escape rhythm',
@@ -387,8 +391,9 @@ export const CASES = [
     notes: [
       'The R waves are less than two large squares apart (1.8 squares, 0.36 s). 300 ÷ 1.8 is about 167, roughly 170 ' +
         'a minute: fast. Counting agrees: 16 complexes on the 6-second strip, about 160 a minute.',
-      'There is no P wave in front of the QRS complexes, which are wide, fast and regular. Any P waves are lost ' +
-        'among them. A regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
+      'There is no P wave in front of the QRS complexes, which are wide, fast and regular. The P waves are mostly ' +
+        'lost among them; where one can be made out, it keeps its own slower time, unrelated to the QRS complexes. A ' +
+        'regular, fast, wide-QRS rhythm is treated as ventricular tachycardia until proven otherwise.',
       VENT.axis,
       'There is no P wave in front of the QRS complexes, so the PR interval is absent.',
       VENT.qrs,
@@ -443,6 +448,58 @@ export const CASES = [
       'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. ST depression in I, II, aVL, aVF and V3 to V6, ' +
       'with ST elevation in aVR. This is subendocardial injury around much of the ventricle.',
     diagnosis: 'Widespread subendocardial ischaemia (as in left main or multi-vessel disease, or any severe mismatch between supply and demand)',
+  },
+  {
+    rhythm: 'firstDegree',
+    vopts: {},
+    answers: ['normal', 'sinus', 'normal', 'long', 'normal', 'level'],
+    brief: ['about 70 a minute', '', 'about +50°', '280 ms, constant', '90 ms', ''],
+    notes: [
+      RATE_70,
+      'Every QRS has an upright P wave in II in front of it, and every P wave is followed by a QRS. The QRS is narrow. ' +
+        'The beats start in the sinus node. The P is a long way in front of the QRS, but that is a question for step 4.',
+      AXIS_50,
+      'From the start of the P wave to the start of the QRS is 280 ms: seven small squares, more than one large ' +
+        'square. Long. It is the same every beat and no P wave goes unanswered, so every impulse is conducted, ' +
+        'slowly: first-degree AV block.',
+      QRS_NORMAL,
+      'The ST segment sits on the baseline in all twelve leads. The T waves are upright in I, II and V3 to V6, and ' +
+        'inverted in aVR, as they should be.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis. PR interval 280 ms, the same every beat, with a QRS after every P ' +
+      'wave. Narrow QRS. No ST segment or T wave changes. This is sinus rhythm with first-degree AV block.',
+    diagnosis: 'Sinus rhythm with first-degree AV block',
+  },
+  {
+    rhythm: 'sinus',
+    // Evolving: the dead back wall gives the tall R in V1 to V3 (its Q wave seen from the front) and the
+    // upright T; the ST vector, half its acute size, still points backward.
+    vopts: { injury: injury('posterior', 'evolving') },
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'posterior'],
+    // The tall R in V1 to V3 is the back wall's Q wave seen from the front, so "Q waves" is a fair answer too.
+    also: { 4: ['q'] },
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms; tall R in V1 to V3', 'down in V1 to V4; T upright in V1 to V3'],
+    notes: [
+      RATE_70,
+      SINUS,
+      'The QRS is mainly upright in both lead I and aVF, so the vector points into the lower left quadrant. ' +
+        'Normal axis, about +50°.',
+      PR_160,
+      'Both answers are accepted. The QRS lasts about 90 ms: narrow, and no lead shows a pathological Q wave. But the ' +
+        'R waves in V1 to V3 are much taller than usual (about 0.7 mV, where 0.1 is normal), at least as tall as the S ' +
+        'after them. Dead muscle in the back wall leaves the early vector pointing forward, so V1 to V3 record its Q wave ' +
+        'upside down, as a tall R.',
+      'ST depression in V1 (0.13 mV), V2 (0.14), V3 (0.12) and V4 (0.10), and no ST elevation anywhere. The T waves ' +
+        'in V1 to V3 are upright and tall, and those in the limb leads are flat. No standard lead faces the back of ' +
+        'the heart: V1 to V3 sit opposite it and record the posterior ST vector pointing away. With the tall R waves, ' +
+        'this is a posterior infarct seen from the front.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS width. Tall R waves in V1 to V3 with ST ' +
+      'depression in V1 to V4 and upright T waves in V1 to V3. No ST elevation. This is a posterior infarct; record ' +
+      'V7 to V9 to see the elevation directly.',
+    diagnosis: 'Posterior infarct; record V7 to V9',
   },
 ];
 

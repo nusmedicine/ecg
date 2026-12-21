@@ -1,8 +1,10 @@
 // Chapter 4 islands: a rhythm explorer (heart, three questions, ladder,
-// strips) and a practice quiz on where a rhythm starts.
+// strips) and a practice set on rhythm strips: where a rhythm starts, the
+// out-of-place beat, how the P waves relate to the QRS complexes (AV block),
+// escape rhythms, rate and regularity.
 
 import { RHYTHMS, buildStrip, traceFor, leadDir } from './engine.js';
-import { h, makeTrace, ladder, heartView, quiz } from './widgets.js';
+import { h, makeTrace, ladder, heartView, practiceSet } from './widgets.js';
 
 const DUR = 6; // seconds of strip
 const W = 900; // viewBox width shared by the ladder and the strips
@@ -20,6 +22,10 @@ const SITE_NOTE = {
   juncHidden: 'Marker: the AV junction. The impulse travels up to the atria and down to the ventricles at once.',
   juncAfter: 'Marker: the AV junction. The impulse travels up to the atria and down to the ventricles at once.',
   pvc: 'Marker: where the premature beat started, in the ventricles. The other beats start in the sinus node.',
+  firstDegree: 'Marker: the sinus node, where every beat starts. Every impulse gets through the AV node, but slowly.',
+  mobitz1: 'Marker: the sinus node, where every beat starts. The AV node takes longer with each beat until one impulse does not get through.',
+  mobitz2:
+    'Marker: the sinus node, where every beat starts. Now and then an impulse is blocked, usually below the AV node, in the bundle of His or the bundle branches.',
   chb: 'Marker: the ventricular escape pacemaker. The sinus node still drives the atria, but nothing gets through to the ventricles.',
   vt: 'Marker: a focus in the ventricles driving every beat.',
 };
@@ -34,7 +40,9 @@ const CONCLUDE = {
     'A slow, regular, narrow rhythm with no P in front of the QRS: the AV junction, which reached the atria at the same moment as the ventricles.',
   juncAfter:
     'An inverted P just after each narrow QRS: the AV junction. The impulse reached the ventricles before it reached the atria.',
-  vt: 'Fast, regular and wide, and any P waves are not linked to the QRS complexes, so the beats are not coming from above: the ventricles.',
+  vt:
+    'Fast (about 170 a minute), regular and wide. The P waves that can be made out keep their own slower time and are unrelated to the QRS complexes, so the beats are not coming from above: the ventricles. ' +
+    'A fast, regular, wide rhythm is treated as ventricular tachycardia until proven otherwise.',
 };
 
 // Quiz answers, from each rhythm's `origin`.
@@ -45,7 +53,7 @@ const ORIGIN_OPTIONS = [
   ['ventricles', 'Ventricles'],
 ];
 const ORIGIN_ANSWER = { sinus: 'sinus', atrial: 'atria', junction: 'junction', ventricle: 'ventricles' };
-const QUIZ_POOL = ['sinus', 'lowAtrial', 'af', 'juncHidden', 'juncAfter', 'vt'];
+const ORIGIN_POOL = ['sinus', 'lowAtrial', 'af', 'juncHidden', 'juncAfter', 'vt'];
 
 function rhythmData(key) {
   const { events, fwaves = false } = RHYTHMS[key].make(DUR);
@@ -160,58 +168,306 @@ export function rhythmIsland(root) {
 }
 
 // ---------------------------------------------------------------------------
-// Island 2: practice. A random strip; where does it start?
+// Island 2: practice. A random strip and one question about it, with two
+// questions from earlier chapters mixed into each pass through the set.
+// Every number quoted in an explanation is measured from the strip's events
+// (QRS onset = tV, P onset = tA), so the text cannot drift from the trace.
 // ---------------------------------------------------------------------------
+const ms = (s) => Math.round(s * 1000);
+const r10 = (x) => Math.round(x / 10) * 10;
+// Large squares (0.2 s each), to two decimal places at most: 4.3, 5.75.
+const squares = (s) => String(Math.round((s / 0.2) * 100) / 100);
+const lower = (s) => s[0].toLowerCase() + s.slice(1);
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const words = (n) => WORDS[n] ?? String(n);
+
+// QRS onsets with the whole complex on the strip, in time order.
+function qrsTimes(events) {
+  return events
+    .filter((e) => e.tV != null && e.tV + 0.12 <= DUR)
+    .map((e) => e.tV)
+    .sort((a, b) => a - b);
+}
+const gapsOf = (ts) => ts.slice(1).map((t, i) => +(t - ts[i]).toFixed(3));
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+// 'regular', 'occasional' (regular apart from one or two gaps around a beat
+// out of place) or 'irregular', from the gaps between QRS complexes.
+export function regularity(gaps) {
+  const m = median(gaps);
+  const odd = gaps.filter((g) => Math.abs(g - m) / m > 0.08).length;
+  if (odd === 0) return 'regular';
+  if (odd <= 2 && gaps.length - odd >= 3) return 'occasional';
+  return 'irregular';
+}
+
+// Atrial rate per minute from regularly spaced P waves (null if none).
+function atrialRate(events) {
+  const tA = events
+    .filter((e) => e.tA != null && e.p === 'sinus')
+    .map((e) => e.tA)
+    .sort((a, b) => a - b);
+  if (tA.length < 3) return null;
+  return 60 / median(gapsOf(tA));
+}
+
+const RATE_OPTIONS_N = 4;
+function rateQuestion(key, events) {
+  const tv = qrsTimes(events);
+  const gaps = gapsOf(tv);
+  const regular = regularity(gaps) === 'regular';
+  let rate;
+  let how;
+  if (regular) {
+    const gap = (tv[tv.length - 1] - tv[0]) / (tv.length - 1);
+    rate = 60 / gap;
+    how =
+      `The R waves are ${squares(gap)} large squares apart (${gap.toFixed(2)} s). ` +
+      `300 ÷ ${squares(gap)} is about ${Math.round(rate)} a minute.`;
+  } else {
+    const count = events.filter((e) => e.tV != null && e.tV < DUR).length;
+    rate = count * 10;
+    how =
+      'The gaps between the R waves vary, so the 300 rule does not work. ' +
+      `Count the QRS complexes on the 6-second strip: ${count}. Times ten is about ${rate} a minute.`;
+  }
+  const answer = r10(rate);
+  const verdict = rate < 60 ? 'Under 60 is a bradycardia.' : rate > 100 ? 'Over 100 is a tachycardia.' : 'Between 60 and 100 is normal.';
+  const atria = atrialRate(events);
+  const extra =
+    atria && atria > rate + 10
+      ? ` Count the QRS complexes, not the P waves: the P waves come faster, at about ${Math.round(atria)} a minute, but they are not conducted.`
+      : '';
+  // Distractors: the P-wave rate (the commonest slip), then double, half and
+  // other multiples, all at least 20 a minute from the answer and each other.
+  const opts = [answer];
+  for (const c of [atria, rate * 2, rate / 2, rate * 1.5, rate * 0.75, rate + 30, rate - 30, rate + 60]) {
+    if (opts.length >= RATE_OPTIONS_N || c == null) continue;
+    const x = r10(c);
+    if (x >= 20 && x <= 300 && opts.every((o) => Math.abs(o - x) >= 20)) opts.push(x);
+  }
+  opts.sort((a, b) => a - b);
+  return {
+    question: 'What is the ventricular rate?',
+    options: opts.map((x) => [String(x), `About ${x} a minute`]),
+    answer: String(answer),
+    explain: `${how} ${verdict}${extra} This strip is ${lower(RHYTHMS[key].label)}.`,
+  };
+}
+
+const REGULARITY_OPTIONS = [
+  ['regular', 'Regular'],
+  ['occasional', 'Regular, with an occasional beat out of place'],
+  ['irregular', 'Irregular throughout'],
+];
+function regularQuestion(key, events) {
+  const tv = qrsTimes(events);
+  const gaps = gapsOf(tv);
+  const kind = regularity(gaps);
+  const m = median(gaps);
+  let why;
+  if (kind === 'regular') {
+    why = `The QRS complexes are evenly spaced, every ${m.toFixed(2)} s (${squares(m)} large squares).`;
+    if (key === 'chb') why += ' The P waves are regular too, but at their own faster rate.';
+  } else if (kind === 'occasional') {
+    const i = gaps.findIndex((g) => Math.abs(g - m) / m > 0.08);
+    const after = gaps[i + 1];
+    why =
+      `Most QRS complexes are ${m.toFixed(2)} s apart, but beat ${i + 2} comes early, only ${gaps[i].toFixed(2)} s after the one before` +
+      (after != null && Math.abs(after - m) / m > 0.08 ? `, and the gap after it is longer (${after.toFixed(2)} s).` : '.') +
+      ' Apart from that one beat the rhythm is regular.';
+  } else {
+    why =
+      `The gaps between QRS complexes range from ${Math.min(...gaps).toFixed(2)} to ${Math.max(...gaps).toFixed(2)} s with no pattern: ` +
+      'irregular throughout. An irregular rhythm with no P waves is atrial fibrillation until shown otherwise.';
+  }
+  return {
+    question: 'Is the rhythm regular?',
+    options: REGULARITY_OPTIONS,
+    answer: kind,
+    explain: `${why} This strip is ${lower(RHYTHMS[key].label)}.`,
+  };
+}
+
+const RELATION_OPTIONS = [
+  ['constant', 'A P wave before every QRS complex, PR interval constant and normal'],
+  ['long', 'A P wave before every QRS complex, PR interval constant but long'],
+  ['wenckebach', 'PR interval lengthens until a P wave is not followed by a QRS complex'],
+  ['mobitz2', 'PR interval constant, but now and then a P wave is not followed by a QRS complex'],
+  ['none', 'No relation: the P waves and QRS complexes keep separate time'],
+];
+const RELATION_ANSWER = { sinus: 'constant', firstDegree: 'long', mobitz1: 'wenckebach', mobitz2: 'mobitz2', chb: 'none' };
+
+// PR intervals (ms) of the conducted beats, in time order.
+const prList = (events) =>
+  events
+    .filter((e) => e.link === 'av' && e.tA != null && e.tV != null)
+    .sort((a, b) => a.tA - b.tA)
+    .map((e) => ms(e.tV - e.tA));
+
+function relationQuestion(key, events) {
+  const prs = prList(events);
+  const dropped = events.filter((e) => e.link === 'blocked').length;
+  const pr = prs[0];
+  let why;
+  if (key === 'sinus') {
+    why =
+      `Every P wave is followed by a QRS complex after the same PR interval, ${pr} ms (${words(pr / 40)} small squares). ` +
+      'Every impulse is conducted from the atria to the ventricles, at the normal speed.';
+  } else if (key === 'firstDegree') {
+    why =
+      `Every P wave is followed by a QRS complex, so no impulse is blocked. But the PR interval is ${pr} ms ` +
+      `(${words(pr / 40)} small squares), longer than 200 ms, and the same every beat: every impulse is conducted, slowly. ` +
+      'This is first-degree AV block.';
+  } else if (key === 'mobitz1') {
+    const run = prs.slice(0, prs.indexOf(prs[0], 1) > 0 ? prs.indexOf(prs[0], 1) : prs.length);
+    why =
+      `The PR interval grows from ${run.join(' to ')} ms, then a P wave has no QRS complex after it, and the next PR is short again. ` +
+      'A PR that lengthens before a dropped beat is second-degree AV block, Mobitz type I (Wenckebach). The block is in the AV node.';
+  } else if (key === 'mobitz2') {
+    why =
+      `The PR interval is ${pr} ms every time, yet ${words(dropped)} P waves have no QRS complex after them. ` +
+      'A constant PR with sudden dropped beats is second-degree AV block, Mobitz type II. The block is usually below the AV node, and it is more likely to progress to complete block.';
+  } else {
+    const atria = atrialRate(events);
+    const tv = qrsTimes(events);
+    const vent = 60 / ((tv[tv.length - 1] - tv[0]) / (tv.length - 1));
+    why =
+      `The P waves keep regular time at about ${Math.round(atria)} a minute and the wide QRS complexes keep their own, ` +
+      `slower time at about ${Math.round(vent)} a minute, so the distance from P to QRS is different every beat. ` +
+      'No impulse gets through: third-degree (complete) heart block, with a ventricular escape rhythm.';
+  }
+  return {
+    question: 'How are the P waves related to the QRS complexes?',
+    options: RELATION_OPTIONS,
+    answer: RELATION_ANSWER[key],
+    explain: why,
+  };
+}
+
+const ECTOPIC_OPTIONS = [
+  ['pac', 'A premature atrial beat'],
+  ['pvc', 'A premature ventricular beat'],
+  ['escape', 'A junctional escape beat'],
+  ['dropped', 'A P wave that was not conducted'],
+];
+function ectopicQuestion(key, events) {
+  const tv = qrsTimes(events);
+  const gaps = gapsOf(tv);
+  const m = median(gaps);
+  const i = gaps.findIndex((g) => Math.abs(g - m) / m > 0.08);
+  const early = ms(m - gaps[i]);
+  const why =
+    key === 'pac'
+      ? `Beat ${i + 2} comes ${early} ms early. It has a P wave in front of it, but of a different shape from the sinus P waves, ` +
+        'and its QRS complex is narrow: it started elsewhere in the atria and came down the normal conduction system. That is a premature atrial beat.'
+      : `Beat ${i + 2} comes ${early} ms early, is wide and has no P wave in front of it, so it did not come from above. ` +
+        'The sinus P wave just after it finds the ventricles still recovering and is not conducted, which leaves a long pause. That is a premature ventricular beat.';
+  return { question: 'What is the out-of-place beat?', options: ECTOPIC_OPTIONS, answer: key, explain: why };
+}
+
+const ESCAPE_OPTIONS = [
+  ['sinusBrady', 'Sinus bradycardia'],
+  ['junctional', 'Junctional escape rhythm'],
+  ['ventricular', 'Ventricular escape rhythm'],
+  ['chb', 'Complete heart block'],
+];
+function escapeQuestion(key, events) {
+  const tv = qrsTimes(events);
+  const rate = Math.round(60 / ((tv[tv.length - 1] - tv[0]) / (tv.length - 1)));
+  return {
+    question: 'A slow, regular rhythm. What is it?',
+    options: ESCAPE_OPTIONS,
+    answer: 'junctional',
+    explain:
+      `The rate is about ${rate} a minute and regular, with no P wave in front of any QRS complex, so it is not sinus. ` +
+      'The QRS is narrow, so the beats came down the conduction system from the AV junction, which takes over at 40 to 60 a minute when the sinus node fails. ' +
+      'A ventricular escape rhythm would be slower and wide.',
+  };
+}
+
+function originQuestion(key) {
+  const R = RHYTHMS[key];
+  return {
+    question: 'Where does this rhythm start?',
+    options: ORIGIN_OPTIONS,
+    answer: ORIGIN_ANSWER[R.origin],
+    explain:
+      `This is <strong>${esc(lower(R.label))}</strong>.<br>` +
+      QUESTIONS.map((q, i) => `<strong>${i + 1}. ${esc(q)}</strong> ${esc(R.read[i])}`).join('<br>') +
+      `<br>${esc(CONCLUDE[key] || '')}`,
+  };
+}
+
+const ASK = {
+  origin: (key) => originQuestion(key),
+  ectopic: ectopicQuestion,
+  relation: relationQuestion,
+  escape: escapeQuestion,
+  rate: rateQuestion,
+  regular: regularQuestion,
+};
+
+// The chapter's own items: [kind, rhythm keys].
+const ITEMS = [
+  ['origin', ORIGIN_POOL],
+  ['ectopic', ['pac', 'pvc']],
+  ['relation', ['sinus', 'firstDegree', 'mobitz1', 'mobitz2', 'chb']],
+  ['escape', ['juncHidden']],
+  ['rate', ['sinus', 'juncAfter', 'af', 'chb', 'vt']],
+  ['regular', ['sinus', 'pac', 'pvc', 'af', 'chb']],
+].flatMap(([kind, keys]) => keys.map((key) => ({ id: `${kind}:${key}`, kind, key })));
+
+// The question for one item, measured from its strip (exported for tests).
+export function rhythmQuestion(item) {
+  const { events } = RHYTHMS[item.key].make(DUR);
+  return ASK[item.kind](item.key, events);
+}
+export const RHYTHM_QUIZ_ITEMS = ITEMS;
+
 export function rhythmQuizIsland(root, { random = Math.random } = {}) {
   root.classList.add('ecg-island', 'ch4-quiz');
 
   const bar = h('div', { className: 'ch4-quiz-bar' }, root);
-  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'New strip' }, bar);
+  const next = h('button', { type: 'button', className: 'btn btn-sm btn-primary', textContent: 'Next question' }, bar);
   const score = h('span', { className: 'ch4-score' }, bar);
   score.setAttribute('aria-live', 'polite');
 
-  const stack = stripStack(root);
+  const figure = h('div', { className: 'ch4-quiz-figure' }, root);
+  const stack = stripStack(figure);
   const tII = strip(stack, 'II');
   const ladWrap = h('div', { className: 'ch4-ladder-wrap' }, stack);
   const lad = ladder(ladWrap, { w: W, duration: DUR });
   const host = h('div', { className: 'ch4-quiz-host' }, root);
 
-  let last = null;
-  let right = 0;
-  let total = 0;
+  const set = practiceSet({
+    items: ITEMS,
+    chapter: 4,
+    random,
+    next,
+    score,
+    host,
+    scoreText: (right, total) => (total ? `${right} of ${total} correct` : 'No questions answered yet'),
+    draw(item) {
+      const R = RHYTHMS[item.key];
+      const { events, fwaves, samples } = rhythmData(item.key);
+      figure.hidden = false;
+      setStrip(tII, samples, 'II', 'unknown rhythm');
+      lad.set(events, { fwaves });
+      lad.svg.setAttribute('aria-label', `Ladder diagram for ${R.label}: atria, AV junction and ventricles`);
+      ladWrap.hidden = true;
+      const q = ASK[item.kind](item.key, events);
+      return { ...q, explain: `${q.explain} The ladder diagram is now shown under the strip.` };
+    },
+    earlier() {
+      figure.hidden = true;
+    },
+    reveal() {
+      ladWrap.hidden = false;
+    },
+  });
 
-  function newStrip() {
-    const pool = QUIZ_POOL.filter((k) => k !== last);
-    const key = pool[Math.floor(random() * pool.length) % pool.length];
-    last = key;
-    const R = RHYTHMS[key];
-    const { events, fwaves, samples } = rhythmData(key);
-    setStrip(tII, samples, 'II', 'unknown rhythm');
-    lad.set(events, { fwaves });
-    lad.svg.setAttribute('aria-label', `Ladder diagram for ${R.label}: atria, AV junction and ventricles`);
-    ladWrap.hidden = true;
-
-    const explain =
-      `This is <strong>${esc(R.label[0].toLowerCase() + R.label.slice(1))}</strong>.<br>` +
-      QUESTIONS.map((q, i) => `<strong>${i + 1}. ${esc(q)}</strong> ${esc(R.read[i])}`).join('<br>') +
-      `<br>${esc(CONCLUDE[key] || '')} The ladder diagram is now shown under the strip.`;
-    host.replaceChildren();
-    quiz(host, {
-      question: 'Where does this rhythm start?',
-      options: ORIGIN_OPTIONS,
-      answer: ORIGIN_ANSWER[R.origin],
-      explain,
-      onDone(ok) {
-        total += 1;
-        if (ok) right += 1;
-        score.textContent = `${right} of ${total} correct`;
-        ladWrap.hidden = false;
-      },
-    });
-    return key;
-  }
-
-  next.onclick = newStrip;
+  const newStrip = () => set.show().item;
   newStrip();
-  return { newStrip };
+  return { newStrip, current: set.current };
 }
