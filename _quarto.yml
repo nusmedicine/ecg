@@ -3,6 +3,7 @@ project:
   output-dir: _book
   resources:
     - "js/*.js"
+    - "js/vendor/three/*"
 
 book:
   title: "One Arrow, Twelve Cameras"

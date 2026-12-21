@@ -1,5 +1,5 @@
 // Experimental: one rotatable 3D torso with the heart arrow and all twelve
-// cameras. Uses three.js from a CDN, loaded only when the figure comes near
+// cameras. Uses the copy of three.js in js/vendor/three, loaded only when the figure comes near
 // the screen. If it cannot load, the figure shows a short message instead.
 //
 // Engine coordinates (x = patient's left, y = toward the feet, z = toward the
@@ -10,9 +10,9 @@ import { CHEST_LEADS, LEADS_12, NORMAL_BEAT, horizontalDir, leadDir, mag, phaseA
 import { h, choice, compressor, makePlayer, makeTrace, sampleIndex } from './widgets.js';
 import { INJURY_PRESETS, injuryFindings, injuryVector } from './ch6.js';
 
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
-const ORBIT_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
-const CUBES_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/MarchingCubes.js/+esm';
+const THREE_URL = './vendor/three/three.module.min.js';
+const ORBIT_URL = './vendor/three/OrbitControls.js';
+const CUBES_URL = './vendor/three/MarchingCubes.js';
 
 // Colours from styles.css (.ecg-island custom properties).
 const COL = { vec: '#b45309', inj: '#a21caf', lead: '#1d4ed8', pos: '#0f766e', neg: '#b91c1c', flat: '#94a3b8' };
