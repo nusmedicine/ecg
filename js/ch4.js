@@ -112,15 +112,31 @@ function rateText(events) {
 
 // ---------------------------------------------------------------------------
 // Island 1: pick a rhythm; see where it starts, the route, and the strips.
+// Options (all optional; with none, every rhythm of the menu):
+//   rhythms: RHYTHMS keys to offer, in this order (keys left out of the
+//            full menu, menu: false, are allowed). With exactly one key
+//            there is no menu: the rhythm's name is shown as a heading.
+//   start  : the rhythm shown first (default the first of `rhythms`).
 // ---------------------------------------------------------------------------
-export function rhythmIsland(root) {
+export function rhythmIsland(root, { rhythms = null, start = null } = {}) {
   root.classList.add('ecg-island', 'ch4-rhythm');
+  const menu = rhythms ? [...rhythms] : RHYTHM_MENU;
+  for (const k of [...menu, ...(start ? [start] : [])]) if (!RHYTHMS[k]) throw new Error(`rhythmIsland: unknown rhythm ${k}`);
+  if (!menu.length) throw new Error('rhythmIsland: no rhythms');
 
   const controls = h('div', { className: 'ecg-controls' }, root);
-  const pick = h('label', { className: 'ch4-picker' }, controls);
-  h('span', { textContent: 'Rhythm' }, pick);
-  const sel = h('select', { className: 'form-select form-select-sm' }, pick);
-  for (const key of RHYTHM_MENU) h('option', { value: key, textContent: RHYTHMS[key].label }, sel);
+  let sel = null;
+  let title = null;
+  if (menu.length > 1) {
+    const pick = h('label', { className: 'ch4-picker' }, controls);
+    h('span', { textContent: 'Rhythm' }, pick);
+    sel = h('select', { className: 'form-select form-select-sm' }, pick);
+    for (const key of menu) h('option', { value: key, textContent: RHYTHMS[key].label }, sel);
+  } else {
+    title = h('p', { className: 'ecg-island-title', textContent: RHYTHMS[menu[0]].label }, controls);
+    title.setAttribute('role', 'heading');
+    title.setAttribute('aria-level', '3');
+  }
 
   const row = h('div', { className: 'ecg-row ch4-top' }, root);
   const heart = heartView(row);
@@ -143,7 +159,7 @@ export function rhythmIsland(root) {
   const tV1 = strip(stack, 'V1');
   const rate = h('p', { className: 'ecg-readout ch4-rate' }, root);
 
-  let key = RHYTHM_MENU[0];
+  let key = start || menu[0];
   let shown = false;
 
   function showAnswers(on) {
@@ -160,7 +176,8 @@ export function rhythmIsland(root) {
     key = k;
     const R = RHYTHMS[k];
     const { events, fwaves, organised, samples } = rhythmData(k);
-    sel.value = k;
+    if (sel) sel.value = k;
+    if (title) title.textContent = R.label;
     heart.set({ site: R.site });
     siteNote.textContent = SITE_NOTE[k] || '';
     lad.set(events, { fwaves, organised });
@@ -171,9 +188,9 @@ export function rhythmIsland(root) {
     showAnswers(false);
   }
 
-  sel.addEventListener('change', () => setRhythm(sel.value));
+  if (sel) sel.addEventListener('change', () => setRhythm(sel.value));
   setRhythm(key);
-  return { setRhythm };
+  return { setRhythm, menu: [...menu], current: () => key };
 }
 
 // ---------------------------------------------------------------------------

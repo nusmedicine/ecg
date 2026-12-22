@@ -3,7 +3,8 @@
 /* Rhythm picker */
 .ch4-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.88rem; margin: 0; }
 .ch4-picker > span { font-weight: 600; }
-.ch4-picker select { width: auto; max-width: 100%; }
+.ch4-picker select { width: auto; max-width: 100%; min-width: 0; }
+.ch4-picker { min-width: 0; max-width: 100%; }
 
 /* Heart picture beside the three questions */
 .ecg-row.ch4-top { align-items: flex-start; }
@@ -46,3 +47,8 @@
 .ecg-quiz-next { margin-top: 0.5rem; }
 .ecg-quiz-q:focus { outline: none; }
 .ecg-quiz-q:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+/* The name of the one thing a staged figure shows, in place of a menu
+   (rhythmIsland, injuryIsland and potassiumIsland with a single choice). */
+.ecg-island-title { margin: 0; font-weight: 700; font-size: 1rem; color: #1f2937; }
+.ecg-island > .ecg-controls:first-child > .ecg-island-title:only-child { margin-bottom: 0; }

@@ -49,15 +49,14 @@ through the muscle. Muscle is amber where it is depolarising, pale amber once
 it has depolarised, and blue where it is repolarising. The two circles show the
 vector that results, and the twelve traces show what each lead records.
 
-The picture can also show the heart contracting and its valves moving. That is
-covered in the last section of this chapter. For now, leave **Show
-contraction** unticked and follow the electrical wave on a still heart.
+The heart in this figure does not move. It shows only the electrical wave.
+Contraction and the valves are added in the last section of this chapter.
 
 ```{=html}
 <div id="island-normal"></div>
 <script type="module">
   import { normalBeatIsland } from './js/ch2.js';
-  normalBeatIsland(document.getElementById('island-normal'));
+  normalBeatIsland(document.getElementById('island-normal'), { contraction: false });
 </script>
 ```
 
@@ -182,11 +181,39 @@ The ECG records electrical events. It does not record contraction. The two are
 linked, and the electrical event always comes first: each part of the muscle
 starts to shorten a few hundredths of a second after it depolarises.
 
-Tick **Show contraction** in the figure above and step through the beat again.
-The four valves open and close as the chambers contract: the tricuspid and
-mitral valves between the atria and the ventricles, and the pulmonary and
-aortic valves where the great vessels leave. The line under the traces that
-starts "Pump:" names the mechanical phase.
+The figure below is the same beat, now with the heart contracting. The four
+valves open and close as the chambers contract: the tricuspid and mitral
+valves between the atria and the ventricles, and the pulmonary and aortic
+valves where the great vessels leave. The line under the traces that starts
+"Pump:" names the mechanical phase.
+
+```{=html}
+<div id="island-normal-contraction"></div>
+<script type="module">
+  import { normalBeatIsland } from './js/ch2.js';
+  normalBeatIsland(document.getElementById('island-normal-contraction'), { contraction: true });
+</script>
+```
+
+::: {.try-this}
+**Try this.** Step through the beat again, this time watching the muscle and
+the valves.
+
+1. At each step, compare the wave named on the trace with what the chambers
+   are doing. Which comes first, the electrical event or the movement?
+2. Move slowly through the end of the QRS complex. Which valves are open?
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The electrical event. Each chamber starts to contract as its wave on the
+   trace ends.
+2. None. There is a short period when the ventricles are contracting but all
+   four valves are shut, because the pressure has not yet risen enough to
+   open the aortic and pulmonary valves. The same happens in reverse after
+   the T wave.
+:::
 
 | On the ECG | What the heart does mechanically |
 |---|---|
@@ -207,11 +234,6 @@ valves is open.
   timingChartDiagram(document.getElementById('island-timing-chart'));
 </script>
 ```
-
-Move slowly through the end of the QRS complex in the interactive figure. There is a short
-period when the ventricles are contracting but all four valves are shut,
-because the pressure has not yet risen enough to open the aortic and pulmonary
-valves. The same happens in reverse after the T wave.
 
 Two consequences follow.
 

@@ -44,7 +44,7 @@ thick left ventricle lies.
 <div id="island-axis"></div>
 <script type="module">
   import { axisIsland } from './js/ch3.js';
-  axisIsland(document.getElementById('island-axis'));
+  axisIsland(document.getElementById('island-axis'), { practice: false });
 </script>
 ```
 
@@ -55,7 +55,7 @@ thick left ventricle lies.
    tallest?
 2. Rotate the vector slowly upward, toward −30° and beyond. Watch aVF, lead II
    and lead I. In what order do they turn negative?
-3. Go back to +60° and rotate the other way, past +90°. Watch lead I. At what
+3. Point the vector at +60° again and rotate it the other way, past +90°. Watch lead I. At what
    angle does it turn negative?
 4. At any position, find the lead with the smallest, most evenly split QRS
    complex. Check that the vector is at right angles to that lead.
@@ -124,9 +124,16 @@ When you want the angle itself:
 
 ## Practice
 
-In the interactive figure in this chapter, press **Hidden axis**. The vector
-is hidden and a random axis is chosen. Decide which range it is in using leads
-I, aVF and II, then check your answer.
+In the figure below the vector is hidden and a random axis has been chosen.
+Decide which range it is in using leads I, aVF and II, then check your answer.
+
+```{=html}
+<div id="island-axis-practice"></div>
+<script type="module">
+  import { axisIsland } from './js/ch3.js';
+  axisIsland(document.getElementById('island-axis-practice'), { practice: 'only' });
+</script>
+```
 
 ## What axis deviation means
 

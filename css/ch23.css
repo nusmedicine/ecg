@@ -22,3 +22,5 @@
 .ecg-svg text.mystery-mark { font-size: 30px; font-weight: 700; fill: var(--vec); }
 .axis-readout { min-height: 5.5em; }
 .ecg-axis .axis-quiz .ecg-quiz { margin: 0.5rem 0 0; }
+/* Practice-only compass: no dragging until the answer is shown. */
+.ecg-axis .axis-score { align-self: center; font-size: 0.9rem; color: #334155; font-variant-numeric: tabular-nums; }

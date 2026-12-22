@@ -288,7 +288,7 @@ You are facing the patient, so the patient's left is on your right.
 3. Press **Left side**. Neither group of leads looks from here, so this is a
    view the ECG never shows directly. Move through the QRS complex and watch
    the largest vector lean down and slightly toward the back.
-4. Go back to **Above**. Choose **V1**, then **V6**, and move through the QRS
+4. Press **Above** again. Choose **V1**, then **V6**, and move through the QRS
    complex each time. On which side of the heart does the projection fall for
    each lead?
 5. Turn the torso to any angle and press Play.

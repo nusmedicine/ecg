@@ -220,11 +220,18 @@ export function potassiumReadings(level, lead) {
   return out;
 }
 
-export function potassiumIsland(root) {
+// Options: mode
+//   undefined: every level (normal, the four stages of a high level, low)
+//   'high'   : normal and the four stages of a high level
+//   'low'    : normal and a low level
+const K_MODES = { high: ['0', '1', '2', '3', '4'], low: ['0', 'low'] };
+export function potassiumIsland(root, { mode } = {}) {
+  if (mode != null && !K_MODES[mode]) throw new Error(`potassiumIsland: unknown mode ${mode}`);
+  const levels = mode ? K_LEVELS.filter(([k]) => K_MODES[mode].includes(k)) : K_LEVELS;
   root.classList.add('ecg-island', 'pat-k');
-  const st = { level: '0', lead: 'V3' };
+  const st = { level: '0', lead: mode === 'low' ? 'V2' : 'V3' };
   const controls = h('div', { className: 'ecg-controls' }, root);
-  choice(controls, 'Potassium', K_LEVELS, st.level, (v) => {
+  const levelCtl = choice(controls, 'Potassium', levels, st.level, (v) => {
     st.level = v;
     draw();
   });
@@ -328,8 +335,10 @@ export function potassiumIsland(root) {
   draw();
   grid.highlight(st.lead);
   return {
+    levels: levels.map(([k]) => k),
     set(level) {
       st.level = level;
+      levelCtl.set(level);
       draw();
     },
     pick,
@@ -470,22 +479,46 @@ function mainArrow(beat) {
   return best;
 }
 
-export function hypertrophyIsland(root) {
+// Options: side
+//   undefined: the left ventricle thickness slider and the right ventricle button
+//   'left'   : the thickness slider only
+//   'right'  : a choice between the normal heart and a right ventricle under strain
+export function hypertrophyIsland(root, { side } = {}) {
+  if (side != null && side !== 'left' && side !== 'right') throw new Error(`hypertrophyIsland: unknown side ${side}`);
   root.classList.add('ecg-island', 'pat-hyp');
   const st = { lvh: 0, rv: false };
   const controls = h('div', { className: 'ecg-controls' }, root);
-  const sl = slider(controls, 'Left ventricle wall thickness', { min: 0, max: 100, step: 5, value: 0, fmt: thickWord }, (v) => {
-    st.lvh = v / 100;
-    st.rv = false;
-    draw();
-  });
-  const rvBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary pat-rv', textContent: 'Right ventricle under strain' }, controls);
+  const sl =
+    side === 'right'
+      ? { set() {} }
+      : slider(controls, 'Left ventricle wall thickness', { min: 0, max: 100, step: 5, value: 0, fmt: thickWord }, (v) => {
+          st.lvh = v / 100;
+          st.rv = false;
+          draw();
+        });
+  const rvBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary pat-rv', textContent: 'Right ventricle under strain' }, side ? null : controls);
   rvBtn.onclick = () => {
     st.rv = !st.rv;
     st.lvh = 0;
     sl.set(0);
     draw();
   };
+  const rvCtl =
+    side === 'right'
+      ? choice(
+          controls,
+          'Heart',
+          [
+            ['normal', 'Normal'],
+            ['rv', 'Right ventricle under strain'],
+          ],
+          'normal',
+          (v) => {
+            st.rv = v === 'rv';
+            draw();
+          },
+        )
+      : null;
 
   const row = h('div', { className: 'ecg-row pat-hyp-row' }, root);
   const heart = heartView(row);
@@ -520,7 +553,7 @@ export function hypertrophyIsland(root) {
   const normal = sampleBeat(NORMAL_BEAT);
   // The usual scale (10 mm to 1 mV), so the tall complexes run on into the
   // neighbouring leads, as on a real tracing. The enlarged lead has room for them.
-  const grid = leadGrid(root, { fixed: true, overlap: true, onPick: (n) => grid.highlight(n), zoom: { lead: 'V1', mv: 3 } });
+  const grid = leadGrid(root, { fixed: true, overlap: true, onPick: (n) => grid.highlight(n), zoom: { lead: 'V1', mv: side === 'right' ? 1.4 : 3 } });
   grid.setRef(normal);
   const desc = h('p', { className: 'ecg-readout pat-desc' }, root);
   desc.setAttribute('aria-live', 'polite');
@@ -543,8 +576,8 @@ export function hypertrophyIsland(root) {
     last = { beat: b, sum: L, arrow: v };
     fill.setAttribute('width', bx(L.total) - 10);
     fill.classList.toggle('over', L.total > 35);
-    shown(bar, !st.rv);
-    if (st.rv) {
+    shown(bar, !st.rv && side !== 'right');
+    if (st.rv || side === 'right') {
       const v1 = extremes(sampleBeat(b, 0.001), 'V1', b.marks.qOn, b.marks.qOff);
       sumText.innerHTML = `In V1: R wave <strong>${mm(v1.hi.v)} mm</strong>, S wave <strong>${mm(-v1.lo.v)} mm</strong>. The R wave is ${mm(v1.hi.v) >= mm(-v1.lo.v) ? 'as tall as the S wave or taller' : 'smaller than the S wave'}.`;
     } else
@@ -568,7 +601,13 @@ export function hypertrophyIsland(root) {
       st.rv = false;
       draw();
     },
-    toggleRv: () => rvBtn.onclick(),
+    toggleRv() {
+      if (rvCtl) {
+        st.rv = !st.rv;
+        rvCtl.set(st.rv ? 'rv' : 'normal');
+        draw();
+      } else rvBtn.onclick();
+    },
     state: () => ({ ...st, ...last }),
     grid,
     vecNote,

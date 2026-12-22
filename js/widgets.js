@@ -337,21 +337,38 @@ export function makePlayer(parent, { duration, speed = 0.12, start = 0, onTime }
     out.textContent = `${Math.round(v * 1000)} ms`;
     onTime(v);
   };
+  // Each player runs its own loop, and only while its figure is on screen:
+  // scrolled away it stops asking for frames, and carries on from the same
+  // moment when it comes back (still "playing").
+  let onScreen = true;
+  let looping = false;
   const frame = (now) => {
-    if (!playing) return;
+    if (!playing || !onScreen) {
+      looping = false;
+      return;
+    }
     t += ((now - last) / 1000) * speed;
     last = now;
     if (t >= duration) t = 0;
     set(t);
     requestAnimationFrame(frame);
   };
+  const run = () => {
+    if (looping || !playing || !onScreen) return;
+    looping = true;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  };
+  if (typeof IntersectionObserver !== 'undefined') {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      run();
+    }).observe(parent);
+  }
   btn.onclick = () => {
     playing = !playing;
     btn.textContent = playing ? '❚❚ Pause' : '▶ Play';
-    if (playing) {
-      last = performance.now();
-      requestAnimationFrame(frame);
-    }
+    run();
   };
   rng.oninput = () => set(+rng.value);
   set(start);

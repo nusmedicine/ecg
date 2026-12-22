@@ -88,7 +88,7 @@ gives some depression in V1 and V2.
 <div id="island-injury"></div>
 <script type="module">
   import { injuryIsland } from './js/ch6.js';
-  injuryIsland(document.getElementById('island-injury'));
+  injuryIsland(document.getElementById('island-injury'), { patterns: ['anterior', 'lateral', 'inferior', 'posterior'] });
 </script>
 ```
 
@@ -242,8 +242,18 @@ and to the patient's right. The result is:
 This pattern does not locate a wall. It is seen with severe narrowing of
 several arteries or of the left main artery, and also whenever the heart's
 demand for oxygen greatly exceeds its supply, as in a very fast rhythm, severe
-anaemia or shock. Choose **Subendocardial** in either interactive figure above
-to see it.
+anaemia or shock.
+
+The figure below shows the pattern in all twelve leads. The ST vector points
+up and to the patient's right, toward aVR.
+
+```{=html}
+<div id="island-injury-inner"></div>
+<script type="module">
+  import { injuryIsland } from './js/ch6.js';
+  injuryIsland(document.getElementById('island-injury-inner'), { patterns: ['inner'] });
+</script>
+```
 
 ## How an infarct changes with time
 

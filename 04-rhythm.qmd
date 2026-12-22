@@ -94,13 +94,13 @@ middle row as it is delayed in the AV node, and continues into the bottom row.
 <div id="island-rhythm"></div>
 <script type="module">
   import { rhythmIsland } from './js/ch4.js';
-  rhythmIsland(document.getElementById('island-rhythm'));
+  rhythmIsland(document.getElementById('island-rhythm'), { rhythms: ['sinus', 'lowAtrial', 'juncHidden', 'juncAfter', 'af'] });
 </script>
 ```
 
 ::: {.try-this}
-**Try this.** Start with **Sinus rhythm**, then work through the rhythms named
-below. For each one, look at the heart picture to see where the beat starts,
+**Try this.** Start with **Sinus rhythm**, then work through the other rhythms
+in the figure. For each one, look at the heart picture to see where the beat starts,
 then at the ladder diagram to see the route, and only then at the strip.
 Answer the three questions yourself before reading the answers in the figure.
 
@@ -126,7 +126,8 @@ Answer the three questions yourself before reading the answers in the figure.
    the AV node.
 :::
 
-The remaining rhythms in the figure are covered in the sections that follow.
+Each section that follows has its own figure of this kind, with the rhythms
+that section describes.
 
 ## Premature beats
 
@@ -156,8 +157,36 @@ strip are all one sinus cycle long, so you can measure the gaps against them.
 </script>
 ```
 
-In the interactive figure above, choose **Sinus rhythm with one premature
-ventricular beat** and find the sinus P wave that was not conducted.
+The next figure shows the same beats with the heart picture and a longer
+strip.
+
+```{=html}
+<div id="island-rhythm-premature"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-premature'), { rhythms: ['sinus', 'pac', 'pvc'], start: 'pvc' });
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. In **Sinus rhythm with one premature ventricular beat**, find the sinus P
+   wave that was not conducted.
+2. Choose **Sinus rhythm with one premature atrial beat**. Compare the gap
+   after the premature beat with the gap after the premature ventricular
+   beat.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. It falls just after the wide beat, on its ST segment or T wave. No QRS
+   complex follows it.
+2. The gap after the premature atrial beat is a little over one sinus cycle.
+   The gap after the premature ventricular beat is longer: the beats on
+   either side of it are two sinus cycles apart.
+:::
 
 ## Escape rhythms
 
@@ -215,10 +244,20 @@ progress to complete block. Its block lies below the AV node, so in practice
 it often comes with a wide QRS complex from bundle branch block. The figure
 shows it with a narrow QRS complex to keep the two forms easy to compare.
 
-::: {.try-this}
-**Try this.** Go back to the interactive figure above.
+The next figure shows each of them with its ladder diagram.
 
-1. Choose **First-degree AV block**. Measure the PR interval. Is any P wave
+```{=html}
+<div id="island-rhythm-avblock"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-avblock'), { rhythms: ['firstDegree', 'mobitz1', 'mobitz2', 'chb'] });
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Start with **First-degree AV block**. Measure the PR interval. Is any P wave
    left without a QRS complex?
 2. Choose each of the two **Second-degree AV block** rhythms. In each, find the
    P wave that is not conducted, then compare the PR intervals of the beats
@@ -275,10 +314,20 @@ nearly the same time. So the P wave is inverted in lead II, and it falls
 inside the QRS complex or just after it, as it does in a junctional beat. The
 rhythm is usually called **supraventricular tachycardia**, or SVT.
 
-::: {.try-this}
-**Try this.** Go back to the interactive figure above.
+The figure shows both rhythms.
 
-1. Choose **Atrial flutter with 4:1 conduction**. Count the flutter waves
+```{=html}
+<div id="island-rhythm-fast-narrow"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-fast-narrow'), { rhythms: ['flutter4', 'flutter', 'svt'] });
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Start with **Atrial flutter with 4:1 conduction**. Count the flutter waves
    between two QRS complexes. Is the baseline ever flat?
 2. Choose **Atrial flutter**. Work out the ventricular rate. Then find the
    flutter waves, knowing they are there.
@@ -317,7 +366,16 @@ tell apart. P waves unrelated to the QRS complexes point to ventricular
 tachycardia. When there is doubt, the rhythm is treated as ventricular
 tachycardia, because that is the more dangerous of the two.
 
-Choose **Ventricular tachycardia** in the interactive figure to see it.
+```{=html}
+<div id="island-rhythm-vt"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-vt'), { rhythms: ['vt'] });
+</script>
+```
+
+In the ladder diagram every impulse starts in the bottom row. The atria keep
+their own slower rhythm in the top row.
 
 ## Ventricular fibrillation
 
@@ -333,8 +391,15 @@ arrest. It is treated with chest compressions and an electric shock
 Check the patient before the trace. A loose electrode or a shivering patient
 can produce a similar line in someone who is awake and talking.
 
-Choose **Ventricular fibrillation** in the figure. The ladder diagram is
-empty, because there is no route to draw.
+```{=html}
+<div id="island-rhythm-vf"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-vf'), { rhythms: ['vf'] });
+</script>
+```
+
+The ladder diagram is empty, because there is no route to draw.
 
 ## Torsades de pointes
 
@@ -345,8 +410,27 @@ It happens when the QT interval is long, and it starts when a premature
 ventricular beat falls on the T wave. It may stop by itself or turn into
 ventricular fibrillation. Chapter 7 covers the QT interval and its causes.
 
-Choose **Torsades de pointes** in the figure. Measure the QT interval of the
-beats before it starts.
+```{=html}
+<div id="island-rhythm-torsades"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-torsades'), { rhythms: ['torsades'] });
+</script>
+```
+
+Measure the QT interval of the beats before it starts.
+
+## All the rhythms together
+
+This figure has every rhythm in the chapter, so that any two can be compared.
+
+```{=html}
+<div id="island-rhythm-all"></div>
+<script type="module">
+  import { rhythmIsland } from './js/ch4.js';
+  rhythmIsland(document.getElementById('island-rhythm-all'));
+</script>
+```
 
 ## Practice questions
 

@@ -34,7 +34,7 @@ changes in a recognisable order as the level climbs.
 <div id="island-potassium"></div>
 <script type="module">
   import { potassiumIsland } from './js/patterns.js';
-  potassiumIsland(document.getElementById('island-potassium'));
+  potassiumIsland(document.getElementById('island-potassium'), { mode: 'high' });
 </script>
 ```
 
@@ -75,9 +75,16 @@ Three points matter in practice.
 
 A **low** potassium level has the opposite effect on repolarisation. The T
 wave flattens, the ST segment sags slightly, and a second small wave, the
-**U wave**, appears after the T wave. Choose **Low potassium** in the figure to
-see it. Low potassium also lengthens repolarisation, which leads to the next
-section.
+**U wave**, appears after the T wave. Low potassium also lengthens
+repolarisation, which leads to the next section.
+
+```{=html}
+<div id="island-potassium-low"></div>
+<script type="module">
+  import { potassiumIsland } from './js/patterns.js';
+  potassiumIsland(document.getElementById('island-potassium-low'), { mode: 'low' });
+</script>
+```
 
 ## The QT interval
 
@@ -173,7 +180,7 @@ consequence. The ST elevation in V1 to V3 is expected and is not an infarct.
 <div id="island-hypertrophy"></div>
 <script type="module">
   import { hypertrophyIsland } from './js/patterns.js';
-  hypertrophyIsland(document.getElementById('island-hypertrophy'));
+  hypertrophyIsland(document.getElementById('island-hypertrophy'), { side: 'left' });
 </script>
 ```
 
@@ -212,8 +219,15 @@ the patient's right and forward.
 - The T waves invert in V1 to V3 or V4.
 
 Long-standing lung disease and high pressure in the lung arteries are the
-usual causes. Choose **Right ventricle under strain** in the figure to see the
-pattern.
+usual causes.
+
+```{=html}
+<div id="island-hypertrophy-right"></div>
+<script type="module">
+  import { hypertrophyIsland } from './js/patterns.js';
+  hypertrophyIsland(document.getElementById('island-hypertrophy-right'), { side: 'right' });
+</script>
+```
 
 ### Pulmonary embolism
 

@@ -134,21 +134,47 @@ function labelTraces(grid) {
 }
 
 // ---------------------------------------------------------------------------
-// The injury arrow explorer
+// The injury arrow explorer. Options (all optional; with none, every pattern):
+//   patterns: INJURY_PRESETS keys to offer, in this order ('anterior',
+//             'lateral', 'inferior', 'posterior', 'inner' = subendocardial).
+//             With one key there is no selector: its name is a heading.
+//   start   : the pattern shown first (default the first of `patterns`).
 // ---------------------------------------------------------------------------
-export function injuryIsland(root) {
+// A lead that faces each pattern, highlighted when the figure opens on it.
+const FIRST_LEAD = { anterior: 'V2', lateral: 'V5', inferior: 'II', posterior: 'V2', inner: 'V5' };
+
+export function injuryIsland(root, { patterns = null, start = null } = {}) {
   root.classList.add('ecg-island');
-  const first = INJURY_PRESETS.anterior;
-  const st = { preset: 'anterior', stage: 'acute', frontal: first.frontal, tilt: first.tilt, mag: first.mag };
+  const keys = patterns ? [...patterns] : PRESET_KEYS;
+  for (const k of [...keys, ...(start ? [start] : [])]) if (!INJURY_PRESETS[k]) throw new Error(`injuryIsland: unknown pattern ${k}`);
+  if (!keys.length) throw new Error('injuryIsland: no patterns');
+  const startKey = start || keys[0];
+  const first = INJURY_PRESETS[startKey];
+  const st = { preset: startKey, stage: 'acute', frontal: first.frontal, tilt: first.tilt, mag: first.mag };
+  const only = keys.length === 1 ? keys[0] : null;
 
   const controls = h('div', { className: 'ecg-controls' }, root);
-  const presetCtl = choice(
-    controls,
-    'Injury',
-    PRESET_KEYS.map((key) => [key, INJURY_PRESETS[key].label]),
-    st.preset,
-    usePreset,
-  );
+  let presetCtl = { set() {} };
+  let title = null;
+  let resetBtn = null;
+  if (only) {
+    // One pattern: its name as a heading, and a way back to it after the
+    // sliders have moved the arrow.
+    const head = h('div', { className: 'ch56-title-row' }, controls);
+    title = h('p', { className: 'ecg-island-title', textContent: INJURY_PRESETS[only].label }, head);
+    title.setAttribute('role', 'heading');
+    title.setAttribute('aria-level', '3');
+    resetBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: `Back to ${INJURY_PRESETS[only].label.toLowerCase()}` }, head);
+    resetBtn.onclick = () => usePreset(only);
+  } else {
+    presetCtl = choice(
+      controls,
+      'Injury',
+      keys.map((key) => [key, INJURY_PRESETS[key].label]),
+      st.preset,
+      usePreset,
+    );
+  }
   const stageCtl = choice(
     controls,
     'Stage',
@@ -165,6 +191,8 @@ export function injuryIsland(root) {
   );
   const stageWrap = controls.children[controls.children.length - 1];
   const stageBtns = Array.from(stageWrap.children[stageWrap.children.length - 1].children);
+  // Subendocardial alone: the stage never applies, so the control is left out.
+  if (only === 'inner') stageWrap.style.display = 'none';
   const frontalCtl = slider(controls, 'Frontal direction', { min: -180, max: 180, value: st.frontal, show: showFrontal }, (v) => {
     st.frontal = v;
     freeMove();
@@ -198,6 +226,8 @@ export function injuryIsland(root) {
       stageCtl.set('acute');
     }
     setStageEnabled(key !== 'inner');
+    if (title) title.textContent = INJURY_PRESETS[key].label;
+    if (resetBtn) resetBtn.hidden = true;
     draw();
   }
 
@@ -206,7 +236,9 @@ export function injuryIsland(root) {
     if (st.preset) {
       st.preset = null;
       presetCtl.set(null);
-      setStageEnabled(true);
+      setStageEnabled(only !== 'inner');
+      if (title) title.textContent = `${INJURY_PRESETS[only].label}, arrow moved by hand`;
+      if (resetBtn) resetBtn.hidden = false;
     }
     draw();
   }
@@ -232,14 +264,15 @@ export function injuryIsland(root) {
       parts.push(`<strong>Q waves:</strong> ${list(f.qWave)}.`);
       parts.push(`<strong>T wave inverted:</strong> ${list(f.tInv)}.`);
     }
-    if (st.preset === 'inner') parts.push('Subendocardial (inner-layer) injury does not make Q waves, so the stage control is off.');
+    if (st.preset === 'inner')
+      parts.push(`Subendocardial (inner-layer) injury does not make Q waves${only === 'inner' ? '' : ', so the stage control is off'}.`);
     if (st.stage !== 'old') parts.push('<span class="ch56-note">(ST shifts in mV.)</span>');
     readout.innerHTML = parts.join(' ');
   }
 
-  usePreset('anterior');
-  pick('V2'); // the first preset is anterior: start on a lead that faces it
-  return { controls, planes, grid };
+  usePreset(startKey);
+  pick(FIRST_LEAD[startKey]); // start on a lead that faces the injury
+  return { controls, planes, grid, patterns: [...keys], state: () => ({ ...st }) };
 }
 
 // ---------------------------------------------------------------------------

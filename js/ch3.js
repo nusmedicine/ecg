@@ -97,12 +97,19 @@ function explain(angle, net) {
   return `${why} The axis is ${fmtDeg(angle)} (${ZONES[zone].name.toLowerCase()}).`;
 }
 
-export function axisIsland(root) {
+// Options: practice
+//   undefined: as always: drag the axis freely, or try a hidden axis
+//   false    : free dragging only, no hidden-axis practice
+//   'only'   : practice only: every axis starts hidden, with the answer
+//              choices, a Next button and a running score; the vector (and
+//              dragging) appear only once the question is answered
+export function axisIsland(root, { practice } = {}) {
+  const only = practice === 'only';
   const S = 340;
   const c = S / 2;
   const R = 118;
   const pt = (r, a) => [c + r * Math.cos(rad(a)), c + r * Math.sin(rad(a))];
-  const st = { angle: 60, mode: 'free', answered: false };
+  const st = { angle: 60, mode: 'free', answered: false, right: 0, total: 0 };
 
   root.classList.add('ecg-island', 'ecg-axis');
   const row = h('div', { className: 'ecg-row' }, root);
@@ -181,8 +188,11 @@ export function axisIsland(root) {
   h('span', { textContent: 'QRS axis' }, sliderWrap);
   const slider = h('input', { type: 'range', min: -180, max: 180, step: 1, value: st.angle }, sliderWrap);
   const btns = h('div', { className: 'ecg-buttons' }, controls);
-  const mysteryBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Hidden axis' }, btns);
+  const mysteryBtn = h('button', { type: 'button', className: `btn btn-sm ${only ? 'btn-primary' : 'btn-outline-secondary'}`, textContent: 'Hidden axis' }, btns);
   const backBtn = h('button', { type: 'button', className: 'btn btn-sm btn-outline-secondary', textContent: 'Show the vector again' }, btns);
+  const score = only ? h('span', { className: 'axis-score' }, btns) : null;
+  if (score) score.setAttribute('aria-live', 'polite');
+  if (practice === false) btns.style.display = 'none';
 
   const grid = leadGrid(root, { leads: LIMB_LEADS, cols: 3, fixed: true });
 
@@ -203,11 +213,16 @@ export function axisIsland(root) {
     const hidden = st.mode === 'mystery' && !st.answered;
     show(arrowWrap, !hidden);
     show(hiddenMark, hidden);
-    show(sliderWrap, st.mode === 'free');
-    show(backBtn, st.mode === 'mystery');
+    // Practice only: the slider (and dragging) once the answer is shown.
+    show(sliderWrap, st.mode === 'free' || (only && st.answered));
+    show(backBtn, st.mode === 'mystery' && !only);
     show(quizHost, st.mode === 'mystery');
     show(readout, !hidden);
-    mysteryBtn.textContent = st.mode === 'mystery' ? 'Another hidden axis' : 'Hidden axis';
+    mysteryBtn.textContent = only ? 'Next axis' : st.mode === 'mystery' ? 'Another hidden axis' : 'Hidden axis';
+    show(mysteryBtn, !only || st.answered);
+    // Draggable (and so not scrollable by touch) only when dragging works.
+    if (only) svg.classList.toggle('ecg-drag', st.answered);
+    if (score) score.textContent = st.total ? `${st.right} of ${st.total} correct` : 'No axes answered yet';
     slider.value = angle;
     slider.setAttribute('aria-valuetext', fmtDeg(angle));
 
@@ -248,8 +263,10 @@ export function axisIsland(root) {
       options: ZONE_OPTIONS,
       answer: classifyAxis(st.angle),
       explain: explain(st.angle, net),
-      onDone() {
+      onDone(ok) {
         st.answered = true;
+        st.total++;
+        if (ok) st.right++;
         draw();
       },
     });
@@ -267,11 +284,13 @@ export function axisIsland(root) {
   mysteryBtn.onclick = startMystery;
   backBtn.onclick = freeMode;
   onDrag(svg, (_, x, y) => {
-    if (st.mode !== 'free') return;
+    if (st.mode !== 'free' && !(only && st.answered)) return;
     if (Math.hypot(x - c, y - c) < 6) return; // too close to the centre to give a direction
     setAngle(deg(Math.atan2(y - c, x - c)));
   });
 
-  draw();
-  return { setAngle, startMystery, freeMode, state: st };
+  if (only) {
+    startMystery();
+  } else draw();
+  return { setAngle, startMystery, freeMode: only ? () => {} : freeMode, state: st };
 }
