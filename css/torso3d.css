@@ -46,6 +46,10 @@
 .t3d-bar { align-items: center; }
 .ecg-island > .t3d-bar:first-child { margin-top: 0; }
 .t3d-hint { font-size: 0.82rem; color: #64748b; }
+.t3d-toggle { display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; font-size: 0.85rem; color: #475569; cursor: pointer; }
+.t3d-toggle input { margin: 0; }
+/* The model's licence credit, under the figure. */
+.t3d-credit { margin: 0.25rem 0 0; font-size: 0.72rem; line-height: 1.3; color: #64748b; }
 .t3d-leads { margin-top: 0.6rem; }
 .t3d-leads .btn { min-width: 2.4rem; padding-left: 0.3rem; padding-right: 0.3rem; }
 .t3d-readout { min-height: 1.5em; }
@@ -57,4 +61,6 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   .t3d-leads .btn { min-width: 2.6rem; }
+  .t3d-toggle { min-height: 40px; }
+  .t3d-toggle input { width: 1.15rem; height: 1.15rem; }
 }

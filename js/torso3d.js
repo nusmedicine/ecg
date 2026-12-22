@@ -13,6 +13,19 @@ import { INJURY_PRESETS, injuryFindings, injuryVector } from './ch6.js';
 const THREE_URL = './vendor/three/three.module.min.js';
 const ORBIT_URL = './vendor/three/OrbitControls.js';
 const CUBES_URL = './vendor/three/MarchingCubes.js';
+const GLTF_URL = './vendor/three/GLTFLoader.js';
+const MESHOPT_URL = './vendor/three/meshopt_decoder.module.js';
+
+// The anatomical model (assets/torso.glb): skin, ribs and costal cartilages,
+// sternum, clavicles, thoracic spine, heart chambers, coronary arteries and
+// great vessels, built from BodyParts3D. If it cannot be loaded, or the page
+// asks for ?torso=simple, the figure keeps the simple drawn body below.
+export const MODEL_URL = new URL('../assets/torso.glb', import.meta.url).href;
+export const TORSO_CREDIT =
+  'Body model: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International (cropped, simplified, arms removed and ventricle walls approximated).';
+// How long the figure waits for the model before it shows the simple body
+// (the model then replaces it when it arrives).
+const MODEL_WAIT_MS = 1500;
 
 // Colours from styles.css (.ecg-island custom properties).
 const COL = { vec: '#b45309', inj: '#a21caf', lead: '#1d4ed8', pos: '#0f766e', neg: '#b91c1c', flat: '#94a3b8' };
@@ -67,6 +80,81 @@ function loadThree() {
   return lib;
 }
 
+// The model: GLTFLoader and the meshopt decoder load with it, and the file is
+// fetched once per page however many figures use it.
+let modelLib = null;
+const modelBytes = new Map();
+function loadModelLib() {
+  modelLib ||= Promise.all([import(GLTF_URL), import(MESHOPT_URL)]).then(([g, m]) => ({
+    GLTFLoader: g.GLTFLoader,
+    MeshoptDecoder: m.MeshoptDecoder,
+  }));
+  return modelLib;
+}
+function fetchModel(url) {
+  if (!modelBytes.has(url)) {
+    const p = fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${r.status} ${url}`);
+      return r.arrayBuffer();
+    });
+    p.catch(() => modelBytes.delete(url)); // a later figure may try again
+    modelBytes.set(url, p);
+  }
+  return modelBytes.get(url);
+}
+
+// Whether a figure should try the model: not if the mount call passes
+// { model: false } or the page address has ?torso=simple.
+export function wantsModel(opts = {}, search = typeof location === 'undefined' ? '' : location.search) {
+  if (opts.model === false) return false;
+  return !/[?&]torso=simple\b/.test(search || '');
+}
+
+const MODEL_PARTS = ['skin', 'ribs', 'costal_cartilage', 'sternum', 'clavicles', 'spine', 'heart_lv', 'heart_rv', 'heart_la', 'heart_ra'];
+// Reads what the figure needs from a loaded model: its meshes by name, the
+// six chest electrode sites ({ pos, normal } in scene coordinates: X = the
+// patient's left, Y = head, Z = front, heart centre at the origin) and the
+// chest's cross-section at heart level (96 radii from the heart, one every
+// 3.75°, counted from the patient's left toward the front as in the engine).
+// Throws if anything is missing, so a broken file falls back to the simple body.
+export function readAnatomy(root) {
+  const parts = {};
+  root.traverse((o) => {
+    if (o.isMesh) parts[o.name.replace(/[._]\d+$/, '')] = o;
+  });
+  const data = typeof root.userData.ecg === 'string' ? JSON.parse(root.userData.ecg) : root.userData.ecg;
+  const missing = MODEL_PARTS.filter((n) => !parts[n]);
+  if (missing.length) throw new Error(`torso model lacks ${missing.join(', ')}`);
+  const num3 = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+  const electrodes = {};
+  for (const n of CHEST_NAMES) {
+    const e = data && data.electrodes && data.electrodes[n];
+    if (!e || !num3(e.pos) || !num3(e.normal)) throw new Error(`torso model lacks electrode ${n}`);
+    electrodes[n] = { pos: e.pos, normal: e.normal };
+  }
+  const section = data.section;
+  if (!Array.isArray(section) || section.length !== 96 || !section.every((r) => r > 0)) throw new Error('torso model lacks its section');
+  return { root, parts, electrodes, section };
+}
+
+// Parses the model file with the loader classes L ({ GLTFLoader, MeshoptDecoder }).
+export function parseModel(L, buffer) {
+  const loader = new L.GLTFLoader();
+  loader.setMeshoptDecoder(L.MeshoptDecoder);
+  return new Promise((resolve, reject) => loader.parse(buffer, '', resolve, reject)).then((gltf) => readAnatomy(gltf.scene));
+}
+
+// Radius of the section (scene units) at an engine angle in degrees.
+export function sectionRadius(section, deg) {
+  const n = section.length;
+  const u = ((((deg % 360) + 360) % 360) / 360) * n;
+  const i = Math.floor(u) % n;
+  const f = u - Math.floor(u);
+  return section[i] * (1 - f) + section[(i + 1) % n] * f;
+}
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
 function whenNear(el, fn) {
   if (typeof IntersectionObserver === 'undefined') return fn();
   const io = new IntersectionObserver(
@@ -83,20 +171,50 @@ function whenNear(el, fn) {
 
 // Builds the scene inside `stage` once three.js is loaded and the figure is
 // near the screen, then calls onReady(scene). On failure the whole figure is
-// replaced by a short message. Returns { ready, setView }: `ready` resolves to
-// the scene (or null on failure); setView(name) presses a view button.
+// replaced by a short message. Returns { ready, setView, model }: `ready`
+// resolves to the scene (or null on failure); setView(name) presses a view
+// button; `model` resolves to true once the anatomical model is showing, or
+// false if the figure keeps the simple body.
+//
+// The model loads alongside three.js. If it arrives within MODEL_WAIT_MS the
+// scene is built with it straight away; otherwise the simple body is shown
+// first and the model replaces it when it arrives (the stage keeps its size,
+// so nothing below it moves).
 function mountScene(root, stage, views, opts, onReady) {
   const note = h('p', { className: 't3d-msg', textContent: 'Loading the 3D figure…' }, stage);
   let scene = null;
   views.onChange((v) => scene && scene.setView(v));
+  views.onRibs((on) => scene && scene.setRibs(on));
+  const useModel = wantsModel(opts);
+  let modelShown;
+  const model = new Promise((r) => (modelShown = r));
+  const noModel = (err) => {
+    if (err) console.warn('3D torso model unavailable, using the simple body:', err);
+    views.modelLost();
+    modelShown(false);
+  };
   const ready = new Promise((resolve) => {
     whenNear(stage, () => {
+      const anatomy = useModel
+        ? loadThree().then((L) => Promise.all([loadModelLib(), fetchModel(opts.modelUrl || MODEL_URL)]).then(([M, buf]) => parseModel({ ...L, ...M }, buf)))
+        : null;
+      if (anatomy) anatomy.catch(() => {}); // reported below
       loadThree()
-        .then((L) => {
-          scene = torsoScene(L, stage, { ...opts, onViewChange: (v) => views.ctl.set(v) });
+        .then(async (L) => {
+          const early = anatomy ? await Promise.race([anatomy.catch(() => null), delay(opts.modelWait ?? MODEL_WAIT_MS).then(() => null)]) : null;
+          scene = torsoScene(L, stage, { ...opts, anatomy: early, ribs: views.ribs(), onViewChange: (v) => views.ctl.set(v) });
           note.remove();
           onReady(scene);
           resolve(scene);
+          if (!anatomy) noModel();
+          else if (early) modelShown(true);
+          else
+            anatomy
+              .then((a) => {
+                scene.useAnatomy(a);
+                modelShown(true);
+              })
+              .catch(noModel);
         })
         .catch((err) => {
           console.warn('3D torso figure unavailable:', err);
@@ -107,6 +225,7 @@ function mountScene(root, stage, views, opts, onReady) {
             }),
           );
           resolve(null);
+          modelShown(false);
         });
     });
   });
@@ -114,7 +233,7 @@ function mountScene(root, stage, views, opts, onReady) {
     views.ctl.set(v);
     if (scene) scene.setView(v, animate);
   };
-  return { ready, setView };
+  return { ready, setView, model };
 }
 
 // ---------------------------------------------------------------------------
@@ -354,7 +473,7 @@ export function bodyGeometry(THREE, MarchingCubes, res = 104) {
 // ---------------------------------------------------------------------------
 // The scene
 // ---------------------------------------------------------------------------
-function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor = COL.vec, onPick, onViewChange } = {}) {
+function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor = COL.vec, onPick, onViewChange, anatomy = null, ribs = false } = {}) {
   const V = (a) => new THREE.Vector3(a[0], -a[1], a[2]);
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -388,6 +507,9 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   // fades further in a side view so it does not hide V5 and V6. The cut ends
   // soften. Seen from above, everything above heart level fades away
   // (`cut`), leaving the slice of the book's horizontal circle.
+  // The model's skin uses the same shader (its arms are removed, so its
+  // `arm` and `limb` are zero); `ends` holds the heights of its waist and neck
+  // cuts, where the skin fades out.
   const f2 = (x) => x.toFixed(2);
   const torsoMat = keep(
     new THREE.ShaderMaterial({
@@ -396,6 +518,7 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
         back: { value: new THREE.Color('#c09a86') },
         cut: { value: 0 },
         camDir: { value: new THREE.Vector3(0, 0, 1) },
+        ends: { value: new THREE.Vector2(CUT.waist, CUT.neck) },
       },
       vertexShader: `
         attribute float arm; attribute float limb;
@@ -404,14 +527,17 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vN = normalize(normalMatrix * normal);
           vV = normalize(-mv.xyz);
-          vFront = normal.z;
-          vY = position.y;
+          // World space (the model's meshes are stored quantised, with a
+          // scale and offset on the mesh; it is a uniform scale, so the
+          // normal keeps its direction).
+          vFront = normalize(mat3(modelMatrix) * normal).z;
+          vY = (modelMatrix * vec4(position, 1.0)).y;
           vArm = arm;
           vLimb = limb;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        uniform vec3 front; uniform vec3 back; uniform float cut; uniform vec3 camDir;
+        uniform vec3 front; uniform vec3 back; uniform float cut; uniform vec3 camDir; uniform vec2 ends;
         varying vec3 vN; varying vec3 vV; varying float vFront; varying float vY; varying float vArm; varying float vLimb;
         void main() {
           float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
@@ -424,13 +550,13 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
           // the upper body.
           float side = abs(camDir.x);
           float near = max(max(armW * smoothstep(0.45, 0.85, side), limbW * smoothstep(0.75, 0.95, side)), armW * cut);
-          float ends = smoothstep(${f2(CUT.waist)}, ${f2(CUT.waist + 0.35)}, vY)
-            * (1.0 - smoothstep(${f2(CUT.neck - 0.25)}, ${f2(CUT.neck)}, vY))
+          float fade = smoothstep(ends.x, ends.x + 0.35, vY)
+            * (1.0 - smoothstep(ends.y - 0.25, ends.y, vY))
             * (1.0 - armW * (1.0 - smoothstep(${f2(CUT.arm)}, ${f2(CUT.arm + 0.3)}, vY)))
             * (1.0 - armW * 0.18 - 0.82 * near)
             * (1.0 - cut * smoothstep(0.05, 0.5, vY))
             * (1.0 - cut * (0.85 * (1.0 - smoothstep(-0.25, 0.05, vY)) + armW));
-          float a = clamp((0.085 + 0.45 * f * f) * ends, 0.0, 1.0);
+          float a = clamp((0.085 + 0.45 * f * f) * fade, 0.0, 1.0);
           vec3 c = mix(back, front, smoothstep(-0.4, 0.4, vFront));
           gl_FragColor = vec4(c * (1.0 - 0.38 * f), a);
           #include <colorspace_fragment>
@@ -443,10 +569,14 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
       side: THREE.BackSide,
     }),
   );
-  // A coarser grid on narrow (phone) screens: fewer pixels, slower processors.
-  const torso = new THREE.Mesh(keep(bodyGeometry(THREE, MarchingCubes, stage.clientWidth < 520 ? 88 : 104)), torsoMat);
-  torso.renderOrder = 3;
-  scene.add(torso);
+  // The simple body, unless the model is already here. A coarser grid on
+  // narrow (phone) screens: fewer pixels, slower processors.
+  let torso = null;
+  if (!anatomy) {
+    torso = new THREE.Mesh(keep(bodyGeometry(THREE, MarchingCubes, stage.clientWidth < 520 ? 88 : 104)), torsoMat);
+    torso.renderOrder = 3;
+    scene.add(torso);
+  }
 
   // --- the two planes of the book's two circles
   const discMat = (color) =>
@@ -465,35 +595,46 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   frontalDisc.renderOrder = 1;
   scene.add(frontalDisc);
   // The horizontal plane is the chest's own cross-section at heart level, just
-  // outside the skin, so V1 to V6 sit on its rim.
-  const section = [];
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
-    const r = skinAt(Math.cos(a), Math.sin(a), false) + 0.025;
-    section.push(new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)));
-  }
-  const horizDisc = new THREE.Mesh(keep(new THREE.ShapeGeometry(new THREE.Shape(section), 1)), discMat(0x0d9488));
+  // outside the skin. With the simple body V1 to V6 sit on its rim; with the
+  // model they sit on the skin at their true places, a little below it.
+  // radius(a): distance from the heart to the skin at engine angle a (radians).
+  const horizDisc = new THREE.Mesh(new THREE.BufferGeometry(), discMat(0x0d9488));
+  const horizRim = new THREE.LineLoop(new THREE.BufferGeometry(), rimMat);
+  horizDisc.add(horizRim);
   horizDisc.rotation.x = Math.PI / 2; // lies flat; its local y becomes +z (front)
-  horizDisc.add(new THREE.LineLoop(keep(new THREE.BufferGeometry().setFromPoints(section.map((p) => new THREE.Vector3(p.x, p.y, 0)))), rimMat));
   horizDisc.renderOrder = 1;
   scene.add(horizDisc);
-
-  // --- the heart: a rounded cone, apex down, forward and to the patient's left
-  const heartPts = [];
-  for (let i = 0; i <= 40; i++) {
-    const s = i / 40;
-    const r = s < 0.6 ? 0.36 * Math.pow(s / 0.6, 0.85) : 0.36 * Math.sqrt(Math.max(0, 1 - ((s - 0.6) / 0.4) ** 2));
-    heartPts.push(new THREE.Vector2(r, (s - 0.58) * 0.95));
+  function setSection(radius) {
+    const section = [];
+    for (let i = 0; i < 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      const r = radius(a) + 0.025;
+      section.push(new THREE.Vector2(r * Math.cos(a), r * Math.sin(a)));
+    }
+    horizDisc.geometry.dispose();
+    horizRim.geometry.dispose();
+    horizDisc.geometry = keep(new THREE.ShapeGeometry(new THREE.Shape(section), 1));
+    horizRim.geometry = keep(new THREE.BufferGeometry().setFromPoints(section.map((p) => new THREE.Vector3(p.x, p.y, 0))));
   }
-  const heart = new THREE.Mesh(
-    keep(new THREE.LatheGeometry(heartPts, 40)),
-    solid(0xd46a6a, { transparent: true, opacity: 0.5, depthWrite: false }),
-  );
-  heart.scale.set(1, 1, 0.8);
-  const apex = V([0.55, 0.66, 0.5]).normalize();
-  heart.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), apex);
-  heart.renderOrder = 2;
-  scene.add(heart);
+  if (!anatomy) setSection((a) => skinAt(Math.cos(a), Math.sin(a), false));
+
+  // --- the simple heart: a rounded cone, apex down, forward and to the
+  // patient's left (replaced by the model's heart when it loads)
+  let heart = null;
+  if (!anatomy) {
+    const heartPts = [];
+    for (let i = 0; i <= 40; i++) {
+      const s = i / 40;
+      const r = s < 0.6 ? 0.36 * Math.pow(s / 0.6, 0.85) : 0.36 * Math.sqrt(Math.max(0, 1 - ((s - 0.6) / 0.4) ** 2));
+      heartPts.push(new THREE.Vector2(r, (s - 0.58) * 0.95));
+    }
+    heart = new THREE.Mesh(keep(new THREE.LatheGeometry(heartPts, 40)), solid(0xd46a6a, { transparent: true, opacity: 0.5, depthWrite: false }));
+    heart.scale.set(1, 1, 0.8);
+    const apex = V([0.55, 0.66, 0.5]).normalize();
+    heart.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), apex);
+    heart.renderOrder = 2;
+    scene.add(heart);
+  }
   scene.add(new THREE.Mesh(keep(new THREE.SphereGeometry(0.035, 12, 8)), solid(0x1f2937)));
 
   // --- arrows and segments
@@ -552,6 +693,14 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   const drop = new THREE.Line(dropGeo, dropMat);
   scene.add(drop);
   let loop = null;
+  // With the model, a chest electrode sits on its rib space, a little below
+  // the level plane its lead looks along: a dashed tether joins the selected
+  // electrode to where its line of sight leaves the chest.
+  const tetherGeo = keep(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]));
+  const tether = new THREE.Line(tetherGeo, keep(new THREE.LineDashedMaterial({ color: COL.lead, dashSize: 0.035, gapSize: 0.03 })));
+  tether.visible = false;
+  scene.add(tether);
+  let model = null; // the loaded anatomy, once it replaces the simple body
 
   // --- camera dots and labels
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -639,6 +788,8 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     const view = camera.position.clone().normalize();
     torsoMat.uniforms.cut.value = smooth(0.6, 0.92, view.y);
     torsoMat.uniforms.camDir.value.copy(view);
+    // Seen from above, the rib cage fades with the upper body.
+    for (const [m, o] of skeletonMats) m.opacity = o * (1 - 0.85 * torsoMat.uniforms.cut.value);
     renderer.render(scene, camera);
     const [cx, cy] = toScreen(new THREE.Vector3());
     // A plane seen edge-on squashes its cameras into a line: fade their names.
@@ -650,10 +801,15 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     const sideways = (1 - facing.chest) * smooth(0.55, 0.85, Math.abs(view.x));
     let row = null;
     if (sideways > 0.01) {
-      const pts = CHEST_NAMES.map((n) => {
+      // The names keep their order (V1 to V6, front to back), whichever
+      // way round the body is turned; the row's slots follow the dots.
+      let pts = CHEST_NAMES.map((n) => {
         const [sx, sy] = toScreen(dots[n].mesh.position);
         return { n, sx, sy, r: pxRadius(dots[n]) };
-      }).sort((a, b) => a.sx - b.sx);
+      });
+      if (pts[0].sx > pts[pts.length - 1].sx) pts = pts.reverse();
+      const slots = pts.map((p) => p.sx).sort((a, b) => a - b);
+      pts = pts.map((p, i) => ({ ...p, sx: slots[i] }));
       const xs = [];
       pts.forEach((p, i) => xs.push(i ? Math.max(p.sx, xs[i - 1] + 30) : p.sx));
       let shift = pts.reduce((s, p, i) => s + p.sx - xs[i], 0) / pts.length;
@@ -747,12 +903,20 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
 
   // --- selection, arrow and shadow
   function updateShadow() {
+    tether.visible = false;
     if (!selected) {
       axisRod.m.visible = shadowRod.m.visible = drop.visible = false;
       return;
     }
     const dir = V(leadDir(selected));
-    const reach = Math.max(ARROW_MAX + 0.15, dots[selected].mesh.position.length());
+    let reach = Math.max(ARROW_MAX + 0.15, dots[selected].mesh.position.length());
+    if (model && dots[selected].chest) {
+      const rim = sectionRadius(model.section, CHEST_LEADS[selected]) + 0.025;
+      reach = Math.max(ARROW_MAX + 0.15, rim);
+      tetherGeo.setFromPoints([dir.clone().multiplyScalar(rim), dots[selected].mesh.position.clone()]);
+      tether.computeLineDistances();
+      tether.visible = true;
+    }
     axisRod.set(dir.clone().multiplyScalar(2 * reach), dir.clone().multiplyScalar(-reach));
     const p = vec.dot(dir);
     const cls = Math.abs(p) < 0.03 ? 'flat' : p > 0 ? 'pos' : 'neg';
@@ -767,6 +931,81 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   function select(name) {
     selected = name;
     for (const [n, d] of Object.entries(dots)) d.label.classList.toggle('sel', n === name);
+    updateShadow();
+    requestRender();
+  }
+
+  // --- the anatomical model: replaces the simple body and heart, moves V1
+  // to V6 onto their rib spaces and redraws the level disc from the model's
+  // own cross-section.
+  const SKELETON = ['ribs', 'costal_cartilage', 'sternum', 'clavicles', 'spine'];
+  const see = (color, opacity, extra = {}) => solid(color, { transparent: true, opacity, depthWrite: false, ...extra });
+  const boneMat = see('#ddd3bd', 0.42);
+  const PART_LOOK = {
+    ribs: boneMat,
+    sternum: boneMat,
+    clavicles: boneMat,
+    spine: see('#ddd3bd', 0.22),
+    costal_cartilage: see('#b9d2dc', 0.42),
+    heart_lv: see('#b4372f', 0.6),
+    heart_rv: see('#cf6a60', 0.55),
+    heart_la: see('#d98d83', 0.5),
+    heart_ra: see('#dc978d', 0.5),
+    coronary_arteries: see('#8f1717', 0.85),
+    aorta: see('#c2453c', 0.5),
+    pulmonary_trunk: see('#5d7dbd', 0.5),
+    superior_vena_cava: see('#5a6ea8', 0.45),
+    inferior_vena_cava: see('#5a6ea8', 0.45),
+  };
+  const skeletonMats = [...new Set(SKELETON.map((n) => PART_LOOK[n]))].map((m) => [m, m.opacity]);
+  let showRibs = ribs;
+  function setRibs(on) {
+    showRibs = !!on;
+    if (model) for (const n of SKELETON) if (model.parts[n]) model.parts[n].visible = showRibs;
+    requestRender();
+  }
+  function useAnatomy(a) {
+    if (model) return;
+    model = a;
+    if (torso) {
+      scene.remove(torso);
+      torso.geometry.dispose();
+      torso = null;
+    }
+    if (heart) {
+      scene.remove(heart);
+      heart = null;
+    }
+    a.root.updateMatrixWorld(true);
+    a.root.traverse((o) => {
+      if (!o.isMesh) return;
+      keep(o.geometry);
+      for (const m of [].concat(o.material)) m.dispose();
+      o.material = PART_LOOK[o.name.replace(/[._]\d+$/, '')] || boneMat;
+      // The bones are drawn over the heart (both see-through), so the rib
+      // spaces stay readable in front of it.
+      o.renderOrder = SKELETON.some((n) => o.name.startsWith(n)) ? 2.5 : 2;
+    });
+    const skin = a.parts.skin;
+    const n = skin.geometry.attributes.position.count;
+    skin.geometry.setAttribute('arm', new THREE.BufferAttribute(new Float32Array(n), 1));
+    skin.geometry.setAttribute('limb', new THREE.BufferAttribute(new Float32Array(n), 1));
+    skin.material = torsoMat;
+    skin.renderOrder = 3;
+    const box = new THREE.Box3().setFromObject(skin);
+    torsoMat.uniforms.ends.value.set(box.min.y, box.max.y);
+    scene.add(a.root);
+    const out = new THREE.Vector3();
+    for (const name of CHEST_NAMES) {
+      const e = a.electrodes[name];
+      dots[name].mesh.position.set(...e.pos).add(out.set(...e.normal).multiplyScalar(0.025));
+    }
+    setSection((ang) => sectionRadius(a.section, THREE.MathUtils.radToDeg(ang)));
+    canvas.setAttribute(
+      'aria-label',
+      'A see-through upper body built from an anatomical model, with the ribs, breastbone and heart inside, the vector drawn as an arrow from the heart, the six limb leads on a ring in the frontal plane and V1 to V6 on the chest at their usual rib spaces. Drag to turn it.',
+    );
+    setRibs(showRibs);
     updateShadow();
     requestRender();
   }
@@ -944,11 +1183,15 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     stage.replaceChildren(h('p', { className: 't3d-msg', textContent: 'The 3D view was lost. Reload the page to see it again.' }));
   });
 
+  if (anatomy) useAnatomy(anatomy);
   camera.position.set(0, 0, 10);
   resize();
   setView('front', false);
 
   return {
+    useAnatomy,
+    setRibs,
+    hasModel: () => !!model,
     // v: arrow in engine coordinates, already in scene units.
     setArrow(v) {
       vec = V(v);
@@ -998,13 +1241,41 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   };
 }
 
-// The bar above the scene: view buttons plus a hint.
-function viewBar(root) {
+// The bar above the scene: view buttons, a "Show ribs" box (when the model
+// may be used) and a hint. The box is there from the start, so the bar does
+// not reflow when the model arrives; if the figure keeps the simple body the
+// box and the credit line are hidden but keep their space.
+function viewBar(root, { model = false, ribs = false } = {}) {
   const bar = h('div', { className: 'ecg-controls t3d-bar' }, root);
   let handler = null;
+  let ribsHandler = null;
   const ctl = choice(bar, 'View', VIEW_OPTIONS, 'front', (v) => handler && handler(v));
+  let box = null;
+  let lab = null;
+  if (model) {
+    lab = h('label', { className: 't3d-toggle' }, bar);
+    box = h('input', { type: 'checkbox', checked: ribs }, lab);
+    h('span', { textContent: 'Show ribs' }, lab);
+    box.onchange = () => ribsHandler && ribsHandler(box.checked);
+  }
   h('span', { className: 't3d-hint', textContent: "Drag to turn. Left and right are the patient's." }, bar);
-  return { ctl, onChange: (fn) => (handler = fn) };
+  const v = {
+    ctl,
+    credit: null,
+    onChange: (fn) => (handler = fn),
+    onRibs: (fn) => (ribsHandler = fn),
+    ribs: () => (box ? box.checked : false),
+    modelLost() {
+      for (const e of [lab, v.credit]) if (e) e.style.visibility = 'hidden';
+      if (box) box.disabled = true;
+    },
+  };
+  return v;
+}
+
+// The credit the model's licence asks for, as a small line under the figure.
+function creditLine(root, views, on) {
+  if (on) views.credit = h('p', { className: 't3d-credit', textContent: TORSO_CREDIT }, root);
 }
 
 const leadOptions = (extra = []) => [...extra, ...LEAD_ORDER.map((n) => [n, n])];
@@ -1012,7 +1283,9 @@ const leadOptions = (extra = []) => [...extra, ...LEAD_ORDER.map((n) => [n, n])]
 // ---------------------------------------------------------------------------
 // Figure 1: the normal beat in 3D
 // ---------------------------------------------------------------------------
-export function torsoBeatIsland(root) {
+// opts: { model: false } keeps the simple drawn body; { ribs } sets whether
+// the ribs start shown (default on here); { modelUrl } loads another file.
+export function torsoBeatIsland(root, opts = {}) {
   root.classList.add('ecg-island', 't3d');
   const beat = NORMAL_BEAT;
   const smp = sampleBeat(beat);
@@ -1026,8 +1299,10 @@ export function torsoBeatIsland(root) {
   const st = { lead: 'II', t: beat.marks.qNode + 0.045 };
   let scene = null;
 
-  const views = viewBar(root);
+  const useModel = wantsModel(opts);
+  const views = viewBar(root, { model: useModel, ribs: opts.ribs ?? true });
   const stage = h('div', { className: 't3d-stage' }, root);
+  creditLine(root, views, useModel);
   const leadCtl = choice(h('div', { className: 'ecg-controls t3d-leads' }, root), 'Lead', leadOptions(), st.lead, setLead);
   const trace = makeTrace(root, { w: 640, h: 150, tmax: beat.duration });
   const phase = h('p', { className: 'ecg-readout' }, root);
@@ -1056,13 +1331,13 @@ export function torsoBeatIsland(root) {
     },
   });
 
-  const { ready, setView } = mountScene(root, stage, views, { arrowColor: COL.vec, onPick: setLead }, (s) => {
+  const { ready, setView, model } = mountScene(root, stage, views, { ...opts, arrowColor: COL.vec, onPick: setLead }, (s) => {
     scene = s;
     s.setLoop(smp.v.map(show));
     s.select(st.lead);
     draw();
   });
-  return { setLead, setTime: (t) => player.set(t), setView, ready };
+  return { setLead, setTime: (t) => player.set(t), setView, ready, model };
 }
 
 // ---------------------------------------------------------------------------
@@ -1099,7 +1374,9 @@ export function injuryDots(v) {
   return { f, styles };
 }
 
-export function torsoInjuryIsland(root) {
+// opts as for torsoBeatIsland (the ribs start hidden here, so the coloured
+// dots stand out).
+export function torsoInjuryIsland(root, opts = {}) {
   root.classList.add('ecg-island', 't3d');
   const first = INJURY_PRESETS.inferior;
   const st = { preset: 'inferior', frontal: first.frontal, tilt: first.tilt, mag: first.mag, lead: null };
@@ -1121,8 +1398,10 @@ export function torsoInjuryIsland(root) {
     st.tilt = v;
     freeMove();
   });
-  const views = viewBar(root);
+  const useModel = wantsModel(opts);
+  const views = viewBar(root, { model: useModel, ribs: opts.ribs ?? false });
   const stage = h('div', { className: 't3d-stage' }, root);
+  creditLine(root, views, useModel);
   const readout = h('p', { className: 'ecg-readout t3d-readout' }, root);
   readout.setAttribute('aria-live', 'polite');
   const leadCtl = choice(
@@ -1165,10 +1444,10 @@ export function torsoInjuryIsland(root) {
   }
 
   draw();
-  const { ready, setView } = mountScene(root, stage, views, { arrowColor: COL.inj, onPick: setLead }, (s) => {
+  const { ready, setView, model } = mountScene(root, stage, views, { ...opts, arrowColor: COL.inj, onPick: setLead }, (s) => {
     scene = s;
     s.select(st.lead);
     draw();
   });
-  return { usePreset, setLead, setView, ready };
+  return { usePreset, setLead, setView, ready, model };
 }

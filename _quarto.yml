@@ -4,6 +4,7 @@ project:
   resources:
     - "js/*.js"
     - "js/vendor/three/*"
+    - "assets/torso.glb"
 
 book:
   title: "Understanding the ECG"
