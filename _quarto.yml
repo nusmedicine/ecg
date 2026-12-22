@@ -11,7 +11,7 @@ book:
   subtitle: "Vectors, leads and a method for reading"
   author:
     - name: Kenneth Ban
-      affiliation: Department of Biochemistry, NUS
+      affiliation: Department of Biochemistry, NUS Medicine
   chapters:
     - index.qmd
     - 00-background.qmd
