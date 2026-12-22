@@ -9,6 +9,9 @@ project:
 book:
   title: "Understanding the ECG"
   subtitle: "Vectors, leads and a method for reading"
+  author:
+    - name: Kenneth Ban
+      affiliation: Department of Biochemistry, NUS
   chapters:
     - index.qmd
     - 00-background.qmd
