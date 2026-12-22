@@ -700,88 +700,127 @@ function drawCell(svg, W, ecg, m) {
 // ---------------------------------------------------------------------------
 // 3. Where the ten electrodes go
 // ---------------------------------------------------------------------------
-const EP_VB = [0, 0, 300, 352];
-const MX = (x) => 300 - x; // mirror across the midline (x = 150)
+// The trunk from the front, with the rib cage drawn lightly under the skin, as
+// in a standard front view of the thoracic cage: the sternum in its three
+// parts (manubrium, body, xiphoid), the second rib meeting it at the sternal
+// angle, the cartilages of ribs 1 to 7 reaching the sternum and those of 8 to
+// 10 each joining the one above to make the costal margin. Seen from the
+// front, a rib runs down and out along its cartilage, then its bone turns up
+// and out towards the side of the chest. The clavicles run from the top of the
+// manubrium to the shoulders; the mid-clavicular line drops from the middle
+// of the clavicle.
+//
+// Shapes are written for the patient's left (screen right) as [dx, y], dx
+// measured out from the midline, and mirrored for the other side.
+const EP_W = 300;
+const EP_H = 410;
+const MID = 150;
+const MX = (x) => 2 * MID - x;
+const onLeft = ([dx, y]) => [MID + dx, y]; // the patient's left (screen right)
+const onRight = ([dx, y]) => [MID - dx, y];
 
-// The patient's right half of the outline (screen left), from the neck down;
-// the other half is its mirror image.
-const BODY_HALF = [
-  ['M', 134, 0],
-  ['L', 134, 30],
-  ['C', 118, 40, 80, 42, 58, 48], // neck to shoulder
-  ['C', 34, 54, 18, 70, 16, 94], // round the shoulder
-  ['C', 13, 140, 11, 200, 13, 244], // outside of the upper arm
-  ['C', 14, 262, 42, 264, 44, 246], // the arm stops above the elbow
-  ['C', 45, 200, 46, 150, 48, 122], // inside of the arm
-  ['C', 49, 114, 54, 112, 56, 120], // armpit
-  ['C', 56, 170, 62, 230, 66, 262], // side of the chest to the waist
-  ['C', 68, 284, 66, 300, 70, 318], // hip
-  ['L', 72, 352],
-];
-const halfD = (mirror) =>
-  BODY_HALF.map(([c, ...v]) => c + v.map((n, i) => (i % 2 === 0 && mirror ? MX(n) : n)).join(',')).join(' ');
-// One closed shape for the fill (mirror half reversed).
-function bodyFill() {
-  const pts = BODY_HALF;
-  let d = halfD(false);
-  d += ` L${MX(72)},352`;
-  for (let i = pts.length - 1; i > 0; i--) {
-    const cur = pts[i];
-    const prev = pts[i - 1];
-    const end = prev.slice(-2);
-    if (cur[0] === 'C') d += ` C${MX(cur[3])},${cur[4]} ${MX(cur[1])},${cur[2]} ${MX(end[0])},${end[1]}`;
-    else d += ` L${MX(end[0])},${end[1]}`;
+// A smooth curve through points (Catmull-Rom, as cubic Bezier spans); spans
+// `from` to `to` only, so a rib's cartilage and bone join without a corner.
+function smoothD(pts, from = 0, to = pts.length - 1) {
+  let d = `M${f1(pts[from][0])},${f1(pts[from][1])}`;
+  for (let i = from; i < to; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${f1(c1[0])},${f1(c1[1])} ${f1(c2[0])},${f1(c2[1])} ${f1(p2[0])},${f1(p2[1])}`;
   }
-  return `${d} Z`;
+  return d;
 }
 
-// Ribs at the sternum (levels of ribs 1 to 7) and the spaces between them.
-const RIB_Y = [70, 89, 108, 127, 146, 165, 183];
-const SPACE_Y = (n) => (RIB_Y[n - 1] + RIB_Y[n]) / 2; // the nth intercostal space, at the sternum
-const STERNUM = { x0: 143, x1: 157 };
-// A rib on the patient's left, from the sternum outward and down.
-const ribD = (y, mirror) => {
-  const p = [
-    [STERNUM.x1 + 1, y],
-    [185, y - 1],
-    [215, y + 6],
-    [236, y + 20],
-  ].map(([x, yy]) => [mirror ? MX(x) : x, yy]);
-  return `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`;
-};
-const ribAt = (y, x) => {
-  // The rib's height at screen x (patient's left), by sampling the curve.
-  const P = [
-    [STERNUM.x1 + 1, y],
-    [185, y - 1],
-    [215, y + 6],
-    [236, y + 20],
-  ];
-  let best = P[0];
-  for (let i = 0; i <= 200; i++) {
-    const t = i / 200;
-    const a = (1 - t) ** 3;
-    const b = 3 * (1 - t) ** 2 * t;
-    const c = 3 * (1 - t) * t * t;
-    const d = t ** 3;
-    const q = [a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0], a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1]];
-    if (Math.abs(q[0] - x) < Math.abs(best[0] - x)) best = q;
-  }
-  return best[1];
+// The skin outline of the patient's right half (screen left), from the top of
+// the neck: neck, sloping shoulder, the upper arm hanging a little away from
+// the chest (it fades out above the elbow), the armpit, the side of the chest,
+// the waist and the hip. [dx, y] points for one smooth curve each.
+const NECK_SHOULDER_ARM = [[23, 22], [24, 38], [29, 52], [52, 58], [76, 62], [96, 68], [114, 80], [122, 100], [126, 140], [130, 190], [133, 252]];
+const ARM_INSIDE = [[104, 252], [101, 200], [98, 150], [95, 118], [89, 104]];
+const TRUNK_SIDE = [[89, 104], [92, 134], [92, 168], [88, 206], [80, 244], [79, 276], [84, 312], [86, 352]];
+const ARM_FADE = [212, 246]; // the upper arms fade out between these heights
+const TRUNK_FADE = [312, 342]; // and the trunk below the hips
+
+// Sternum (screen coordinates; symmetric about the midline).
+const ANGLE_Y = 96; // the sternal angle: manubrium meets body; the 2nd rib joins here
+const XIPHI_Y = 166; // the xiphisternal joint: body meets xiphoid; the 7th rib joins here
+const MANUBRIUM = `M${MID - 15},68 L${MID - 6},68 Q${MID},73 ${MID + 6},68 L${MID + 15},68 C${MID + 18},74 ${MID + 15},85 ${MID + 11},${ANGLE_Y - 1} L${MID - 11},${ANGLE_Y - 1} C${MID - 15},85 ${MID - 18},74 ${MID - 15},68 Z`;
+const STERNUM_BODY = `M${MID - 11},${ANGLE_Y + 1} L${MID + 11},${ANGLE_Y + 1} C${MID + 13.5},120 ${MID + 12.5},146 ${MID + 8},${XIPHI_Y - 1} L${MID - 8},${XIPHI_Y - 1} C${MID - 12.5},146 ${MID - 13.5},120 ${MID - 11},${ANGLE_Y + 1} Z`;
+const XIPHOID = `M${MID - 6},${XIPHI_Y + 0.5} L${MID + 6},${XIPHI_Y + 0.5} C${MID + 5},175 ${MID + 3},183 ${MID},186 C${MID - 3},183 ${MID - 5},175 ${MID - 6},${XIPHI_Y + 0.5} Z`;
+const STERNUM_HALF = (y) => (y < ANGLE_Y ? 14 : y < 140 ? 12.5 : 10); // half-width, for placing V1 and V2
+
+// The ribs: [dx, y] points along each rib's centre on the patient's left,
+// from its front end, and the index of the costochondral junction (cartilage
+// before it, bone after). Ribs 1 to 7 start under the sternum; 8 to 10 start
+// on the cartilage of the rib above. The last point turns up: the rib curving
+// back round the side of the chest.
+const RIBS = [
+  [1, [[13, 80], [24, 81], [37, 76], [47, 68], [51, 62]], 1],
+  [2, [[11, ANGLE_Y], [26, 99], [44, 95], [60, 86], [68, 77]], 1],
+  [3, [[11, 110], [29, 115], [50, 111], [67, 101], [75, 91]], 1],
+  [4, [[11, 124], [33, 132], [55, 128], [72, 117], [79, 106]], 1],
+  [5, [[11, 138], [24, 143], [40, 150], [60, 146], [76, 134], [82, 122]], 2],
+  [6, [[10, 152], [24, 160], [46, 169], [64, 165], [79, 151], [84, 138]], 2],
+  [7, [[8, XIPHI_Y - 1], [24, 177], [52, 188], [68, 183], [80, 168], [85, 155]], 2],
+  [8, [[30, 180], [46, 193], [58, 202], [71, 198], [81, 185], [85, 172]], 2],
+  [9, [[46, 193], [56, 205], [63, 213], [74, 210], [81, 199], [84, 188]], 2],
+  [10, [[57, 206], [63, 216], [68, 224], [76, 221], [81, 212], [83, 202]], 2],
+];
+const RIB_W = { bone: 6, cart: 5 }; // band widths
+// The backs of the ribs, seen faintly through the chest: from where each rib
+// turns at the side, arching over to the spine at its own vertebra, which is
+// higher than the rib's front end (the sternal angle is level with the 4th to
+// 5th thoracic vertebrae, the xiphisternal joint with the 9th).
+const VERT_Y = (n) => 66 + (n - 2) * 15.5; // thoracic vertebra n, at the spine
+const backRib = (n, pts) => {
+  const u = pts[pts.length - 1];
+  const t = VERT_Y(n);
+  const top = Math.min(u[1] - 8, t - 6);
+  return [u, [u[0] - 3, u[1] - 7], [u[0] - 14, top], [42, t - 4], [22, t - 1], [10, t + 1]];
 };
 
-const MCL_X = 196; // middle of the left clavicle
-const AAL_X = 220; // front fold of the armpit
-const MAL_X = 240; // mid-axillary line, at the side of the chest
+// Points along each rib's centre (patient's left, [dx, y]), from its front end.
+const RIB_LINE = Object.fromEntries(RIBS.map(([n, pts]) => [n, pathPoints(smoothD(pts), 24)]));
+// The height of rib n's centre where it first reaches dx (front part of the rib).
+function ribAtDx(n, dx) {
+  const p = RIB_LINE[n];
+  for (let i = 1; i < p.length; i++) {
+    if (p[i][0] >= dx && p[i - 1][0] <= dx) {
+      const k = (dx - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1);
+      return p[i - 1][1] + k * (p[i][1] - p[i - 1][1]);
+    }
+  }
+  return NaN;
+}
+// The same at a screen x on either side (the cage is symmetric).
+export const ribCentreY = (n, x) => ribAtDx(n, Math.abs(x - MID));
+// The middle of the nth space between the ribs (below rib n) at screen x.
+const spaceY = (n, x) => (ribCentreY(n, x) + ribCentreY(n + 1, x)) / 2;
+
+// The clavicle on the patient's left, from the sternoclavicular joint to the
+// acromion: a gentle S, as it looks from the front.
+const CLAVICLE = [[14, 71], [30, 66], [48, 69], [66, 66], [82, 61], [90, 63]];
+const MCL_X = MID + (CLAVICLE[0][0] + CLAVICLE[CLAVICLE.length - 1][0]) / 2; // mid-clavicular line
+// The front fold of the armpit (lower edge of the chest muscle), which the
+// anterior axillary line drops from.
+const AXFOLD = [[95, 100], [84, 117], [70, 128], [54, 133]];
+const AAL_X = MID + AXFOLD[2][0];
+const MAL_DX = 90; // mid-axillary line: the side of the chest, seen from the front
 
 export function chestElectrodes() {
-  const v4y = (ribAt(RIB_Y[4], MCL_X) + ribAt(RIB_Y[5], MCL_X)) / 2; // fifth space, mid-clavicular line
+  const x1 = MID - STERNUM_HALF(130) - 5.5; // just right of the sternum (screen left)
+  const x2 = MID + STERNUM_HALF(130) + 5.5;
+  const v4y = spaceY(5, MCL_X); // fifth space, mid-clavicular line
   const V = {
-    V1: [STERNUM.x0 - 8, SPACE_Y(4)],
-    V2: [STERNUM.x1 + 8, SPACE_Y(4)],
+    V1: [x1, spaceY(4, x1)],
+    V2: [x2, spaceY(4, x2)],
     V4: [MCL_X, v4y],
-    V5: [AAL_X, v4y],
-    V6: [MAL_X, v4y],
+    V5: [AAL_X, v4y], // level with V4, not along the space
+    V6: [MID + MAL_DX, v4y],
   };
   V.V3 = [(V.V2[0] + V.V4[0]) / 2, (V.V2[1] + V.V4[1]) / 2];
   return V;
@@ -797,58 +836,144 @@ export const CHEST_PLACES = [
 ];
 
 const EP_LABEL =
-  "The front of the upper body, with the patient's right on the viewer's left. Limb electrodes on the right arm, the left arm, " +
-  'the left leg and the right leg (the earth). Chest electrodes: V1 in the fourth space between the ribs just right of the ' +
+  "The front of the trunk, with the patient's right on the viewer's left, and the rib cage under the skin: the sternum, " +
+  'the clavicles, and the ribs, the second rib joining the sternum at the sternal angle, with the spaces between the ribs ' +
+  'counted down from it. Limb electrodes on the right arm, the left arm, the left leg and the right leg (the earth), here on ' +
+  'the upper arms and the lower abdomen. Chest electrodes: V1 in the fourth space between the ribs just right of the ' +
   'sternum, V2 in the fourth space just left of it, V4 in the fifth space in the mid-clavicular line, V3 midway between V2 ' +
-  'and V4, V5 level with V4 at the front fold of the armpit, and V6 level with V4 in the mid-axillary line.';
+  'and V4, V5 level with V4 at the front fold of the armpit (the anterior axillary line), and V6 level with V4 in the ' +
+  'mid-axillary line, at the side of the chest.';
+
+const LIMB_NOTE = 'Limb electrodes: wrists and ankles, or upper arms and lower abdomen; the trace is nearly the same.';
+const SIDE_NOTE = 'V6 is on the side of the chest.';
+let epCount = 0;
+// Text size in the picture: 12 units, so at least about 11 px on a 273 px column.
+const FS = 12;
 
 export function electrodePlacementDiagram(root) {
+  const id = `dgb-ep${++epCount}`;
   const fig = shell(root, 'dgb-elec');
   const pic = h('div', { className: 'dgb-pic' }, fig);
-  const svg = el('svg', { viewBox: EP_VB.join(' '), class: 'ecg-svg dgb-svg', role: 'img', 'aria-label': EP_LABEL }, pic);
+  const svg = el('svg', { viewBox: `0 0 ${EP_W} ${EP_H}`, class: 'ecg-svg dgb-svg', role: 'img', 'aria-label': EP_LABEL }, pic);
 
-  // Body, then the bones as light lines.
-  el('path', { d: bodyFill(), class: 'dgb-body' }, svg);
-  el('path', { d: `${halfD(false)} ${halfD(true)} M146,352 C147,340 149,330 150,326 C151,330 153,340 154,352`, class: 'dgb-body-edge' }, svg);
-  const bones = el('g', { class: 'dgb-bones' }, svg);
-  for (const mirror of [false, true]) {
-    RIB_Y.forEach((y) => el('path', { d: ribD(y, mirror), class: 'dgb-rib' }, bones));
-  }
-  el('path', { d: `M${STERNUM.x0},62 L${STERNUM.x1},62 L${STERNUM.x1 - 1},186 L150,198 L${STERNUM.x0 + 1},186 Z`, class: 'dgb-sternum' }, bones);
-  for (const mirror of [false, true]) {
-    const p = [[146, 60], [128, 66], [98, 50], [64, 55]].map(([x, y]) => [mirror ? MX(x) : x, y]);
-    el('path', { d: `M${p[0]} C${p[1]} ${p[2]} ${p[3]}`, class: 'dgb-clavicle' }, bones);
-  }
-
-  // The mid-clavicular line on the patient's left, where V4 goes.
-  el('line', { x1: MCL_X, x2: MCL_X, y1: 52, y2: 194, class: 'dgb-guide' }, svg);
-  const g = el('g', { class: 'dgb-labels' }, svg);
-  label(g, MCL_X, 207, ['mid-clavicular', 'line'], { size: 10.5, anchor: 'middle', cls: 'dgb-small' });
-  label(g, 104, 50, 'clavicle', { size: 10.5, anchor: 'middle', cls: 'dgb-small' });
-  label(g, STERNUM.x0 - 4, 182, 'sternum', { size: 10.5, anchor: 'end', cls: 'dgb-small' });
-  label(g, STERNUM.x0 - 18, SPACE_Y(4) + 4, '4th space', { size: 10.5, anchor: 'end', cls: 'dgb-small' });
-  label(g, STERNUM.x0 - 4, SPACE_Y(5) + 4 + 6, '5th space', { size: 10.5, anchor: 'end', cls: 'dgb-small' });
-  sides(g, EP_VB[0], EP_VB[2]);
-
-  // Limb electrodes.
-  const limb = (p, text, at, anchor, lead) => {
-    const e = el('g', { class: 'dgb-electrode limb', 'data-electrode': text }, svg);
-    el('circle', { cx: p[0], cy: p[1], r: 7 }, e);
-    if (lead) leader(g, lead, [p[0] + (lead[0] < p[0] ? -7 : 7), p[1]]);
-    label(g, at[0], at[1], text.split('|'), { size: 11.5, anchor, cls: 'dgb-limb' });
+  // Fades: the upper arms above the elbow, the trunk below the hips.
+  const defs = el('defs', {}, svg);
+  const fade = (gid) => {
+    const g = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#fff' }, g);
+    el('stop', { offset: 1, 'stop-color': '#000' }, g);
   };
-  limb([28, 232], 'right arm', [28, 280], 'middle');
-  limb([MX(28), 232], 'left arm', [MX(28), 280], 'middle');
-  limb([108, 334], 'right leg|(earth)', [64, 331], 'end', [66, 334]);
-  limb([MX(108), 334], 'left leg', [MX(64), 338], 'start', [MX(66), 334]);
+  fade(`${id}-f`);
+  const top = el('linearGradient', { id: `${id}-t`, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  el('stop', { offset: 0.55, 'stop-color': '#000' }, top);
+  el('stop', { offset: 1, 'stop-color': '#fff' }, top);
+  const mask = el('mask', { id: `${id}-m`, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: EP_W, height: EP_H }, defs);
+  const armCol = MID - (ARM_INSIDE[0][0] + TRUNK_SIDE[4][0]) / 2; // between the arm and the waist
+  el('rect', { x: 0, y: 0, width: EP_W, height: TRUNK_FADE[0], fill: '#fff' }, mask);
+  el('rect', { x: 0, y: 0, width: EP_W, height: 34, fill: `url(#${id}-t)` }, mask); // the neck, cut above
+  el('rect', { x: 0, y: TRUNK_FADE[0], width: EP_W, height: TRUNK_FADE[1] - TRUNK_FADE[0], fill: `url(#${id}-f)` }, mask);
+  for (const x0 of [0, MX(armCol)]) {
+    el('rect', { x: x0, y: ARM_FADE[0], width: armCol, height: ARM_FADE[1] - ARM_FADE[0], fill: `url(#${id}-f)` }, mask);
+    el('rect', { x: x0, y: ARM_FADE[1], width: armCol, height: EP_H - ARM_FADE[1], fill: '#000' }, mask);
+  }
+
+  // The skin: one closed shape for the fill (the patient's left half traced
+  // back up), and the two halves as open outlines.
+  const half = (side, rev = false) => {
+    const parts = [NECK_SHOULDER_ARM, ARM_INSIDE, TRUNK_SIDE].map((p) => p.map(side));
+    if (rev) parts.reverse().forEach((p) => p.reverse());
+    return parts.map((p, i) => (i === 0 ? smoothD(p) : smoothD(p).replace(/^M/, 'L'))).join(' ');
+  };
+  const body = el('g', { class: 'dgb-body-g', mask: `url(#${id}-m)` }, svg);
+  el('path', { d: `${half(onRight)} ${half(onLeft, true).replace(/^M/, 'L')} Z`, class: 'dgb-body' }, body);
+  el('path', { d: `${half(onRight)} ${half(onLeft)}`, class: 'dgb-body-edge' }, body);
+  // Soft folds: the front fold of each armpit, the navel.
+  for (const side of [onLeft, onRight]) el('path', { d: smoothD(AXFOLD.map(side)), class: 'dgb-fold' }, body);
+  el('path', { d: `M${MID - 3},283 Q${MID},287.5 ${MID + 3},283`, class: 'dgb-fold' }, body);
+
+  // The bones, light, under the skin: ribs from the lowest up (so each
+  // cartilage tucks under the one above), then the sternum and clavicles.
+  const bones = el('g', { class: 'dgb-bones' }, svg);
+  const back = el('g', { class: 'dgb-back' }, bones);
+  el('rect', { x: MID - 7, y: 56, width: 14, height: 180, rx: 3, class: 'dgb-spine' }, back);
+  for (let n = 1; n <= 12; n++) el('line', { x1: MID - 7, x2: MID + 7, y1: f1(VERT_Y(n) + 7.7), y2: f1(VERT_Y(n) + 7.7), class: 'dgb-disc' }, back);
+  for (const [n, pts] of RIBS) {
+    for (const side of [onLeft, onRight]) {
+      const d = smoothD(backRib(n, pts).map(side));
+      el('path', { d, class: 'dgb-bone-edge', 'stroke-width': 5.4 }, back);
+      el('path', { d, class: 'dgb-bone', 'stroke-width': 4.2 }, back);
+    }
+  }
+  for (const [n, pts, j] of [...RIBS].reverse()) {
+    for (const side of [onLeft, onRight]) {
+      const p = pts.map(side);
+      const g = el('g', { class: 'dgb-rib', 'data-rib': n }, bones);
+      el('path', { d: smoothD(p, 0, j), class: 'dgb-cart-edge', 'stroke-width': RIB_W.cart + 1.4 }, g);
+      el('path', { d: smoothD(p, j), class: 'dgb-bone-edge', 'stroke-width': RIB_W.bone + 1.4 }, g);
+      el('path', { d: smoothD(p, 0, j), class: 'dgb-cart', 'stroke-width': RIB_W.cart }, g);
+      el('path', { d: smoothD(p, j), class: 'dgb-bone', 'stroke-width': RIB_W.bone }, g);
+    }
+  }
+  for (const [d, part] of [[MANUBRIUM, 'manubrium'], [STERNUM_BODY, 'body'], [XIPHOID, 'xiphoid']]) el('path', { d, class: `dgb-sternum ${part}` }, bones);
+  for (const side of [onLeft, onRight]) {
+    const d = smoothD(CLAVICLE.map(side));
+    el('path', { d, class: 'dgb-bone-edge', 'stroke-width': 7.4 }, bones);
+    el('path', { d, class: 'dgb-bone', 'stroke-width': 6 }, bones);
+  }
+
+  // Guides on the patient's left: the mid-clavicular line from the middle of
+  // the clavicle, the anterior axillary line from the front fold of the
+  // armpit, and the level of V4 out to the side.
+  const V = chestElectrodes();
+  const guides = el('g', { class: 'dgb-guides' }, svg);
+  const g = el('g', { class: 'dgb-labels' }, svg);
+  const mclTop = 66;
+  const mclEnd = 232;
+  const aalEnd = 256;
+  el('line', { x1: MCL_X, x2: MCL_X, y1: mclTop, y2: mclEnd, class: 'dgb-guide mcl' }, guides);
+  el('line', { x1: AAL_X, x2: AAL_X, y1: AXFOLD[2][1], y2: aalEnd, class: 'dgb-guide aal' }, guides);
+  el('line', { x1: V.V4[0] - 13, x2: V.V6[0] + 13, y1: f1(V.V4[1]), y2: f1(V.V4[1]), class: 'dgb-guide level' }, guides);
+  label(g, MCL_X + 3, mclEnd + 12, 'mid-clavicular line', { size: FS, anchor: 'end', cls: 'dgb-small' });
+  label(g, AAL_X + 3, aalEnd + 12, 'anterior axillary line', { size: FS, anchor: 'end', cls: 'dgb-small' });
+
+  // Counting the ribs, on the patient's right: the sternal angle, where the
+  // 2nd rib joins; each rib numbered on its cartilage, each space beneath its rib.
+  const numX = MID - 30;
+  const wordX = numX - 7;
+  for (let n = 2; n <= 6; n++) label(g, numX, ribCentreY(n, numX) + 4, String(n), { size: FS, anchor: 'middle', cls: 'dgb-ribnum' });
+  const ord = ['', '1st', '2nd', '3rd', '4th', '5th'];
+  for (let n = 2; n <= 5; n++) label(g, wordX, spaceY(n, wordX - 6) + 4, `${ord[n]} space`, { size: FS, anchor: 'end', cls: 'dgb-small dgb-space' });
+  label(g, wordX, ANGLE_Y - 7, 'sternal angle', { size: FS, anchor: 'end', cls: 'dgb-small' });
+  leader(g, [wordX + 2, ANGLE_Y - 9], [MID - 12, ANGLE_Y], 'dgb-angle');
+  label(g, 86, 50, 'clavicle', { size: FS, anchor: 'middle', cls: 'dgb-small' });
+  leader(g, [88, 53], [MID - 58, 68.5]);
+  label(g, wordX, 186, 'sternum', { size: FS, anchor: 'end', cls: 'dgb-small' });
+  leader(g, [wordX + 2, 183], [MID - 10, 158]);
+  sides(g, 0, EP_W, 15, FS);
+
+  // Limb electrodes, on the upper arms and the lower abdomen.
+  const limb = (p, text, at, anchor, lead) => {
+    const e = el('g', { class: 'dgb-electrode limb', 'data-electrode': text.replace('|', ' ') }, svg);
+    el('circle', { cx: f1(p[0]), cy: f1(p[1]), r: 7 }, e);
+    if (lead) leader(g, lead, [p[0] + (lead[0] < p[0] ? -7 : 7), p[1]]);
+    label(g, at[0], at[1], text.split('|'), { size: FS + 0.5, anchor, cls: 'dgb-limb' });
+  };
+  const armX = MID - (NECK_SHOULDER_ARM[9][0] + ARM_INSIDE[1][0]) / 2;
+  limb([armX, 196], 'right arm', [armX, 262], 'middle');
+  limb([MX(armX), 196], 'left arm', [MX(armX), 262], 'middle');
+  limb([MID - 46, 306], 'right leg|(earth)', [MID - 86, 304], 'end', [MID - 84, 307]);
+  limb([MID + 46, 306], 'left leg', [MID + 86, 310], 'start', [MID + 84, 307]);
 
   // Chest electrodes, numbered.
-  const V = chestElectrodes();
   for (const [name, [x, y]] of Object.entries(V)) {
     const e = el('g', { class: 'dgb-electrode chest', 'data-electrode': name, 'data-x': f1(x), 'data-y': f1(y) }, svg);
-    el('circle', { cx: f1(x), cy: f1(y), r: 7.5 }, e);
-    label(e, x, y + 3.8, name.slice(1), { size: 10.5, anchor: 'middle', cls: 'dgb-badge-num' });
+    el('circle', { cx: f1(x), cy: f1(y), r: 7.2 }, e);
+    label(e, x, y + 11 * 0.36, name.slice(1), { size: FS, anchor: 'middle', cls: 'dgb-badge-num' });
   }
+
+  // Notes under the picture.
+  const note = [SIDE_NOTE, ...wrapEven(LIMB_NOTE, EP_W - 16, FS)];
+  label(g, MID, EP_H - 6 - (note.length - 1) * FS * LH, note, { size: FS, anchor: 'middle', cls: 'dgb-small dgb-note' });
 
   // The legend, under the picture.
   const legend = h('div', { className: 'dgb-elec-legend' }, fig);
@@ -859,7 +984,12 @@ export function electrodePlacementDiagram(root) {
   );
   itemList(legend, [{ n: '', title: 'Limb electrodes', text: 'right arm, left arm and left leg; the right leg electrode is the earth', cls: 'limb' }], 'limbs');
   caption(fig, 'Ten electrodes give twelve leads.');
-  return { figure: fig, svg, electrodes: V };
+  return {
+    figure: fig,
+    svg,
+    electrodes: V,
+    anatomy: { ribCentreY, spaceY, angleY: ANGLE_Y, mclX: MCL_X, aalX: AAL_X, sternumHalf: STERNUM_HALF, ribHalf: RIB_W.cart / 2, ribs: RIBS.map(([n, pts]) => [n, pts[0][1]]) },
+  };
 }
 
 // ---------------------------------------------------------------------------
