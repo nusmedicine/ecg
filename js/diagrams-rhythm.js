@@ -440,6 +440,25 @@ const ORIGINS = [
   },
 ];
 const ORIGIN_ROWS = ['P wave', 'P and QRS', 'QRS'];
+const VT_NOTE = 'P waves, where visible, are unrelated to the QRS complexes';
+// The QRS complex of a beat of this type, from its event time tV (s).
+const qrsSpanCache = {};
+function qrsSpan(type = 'normal') {
+  if (!qrsSpanCache[type]) {
+    const m = buildBeat({ p: null, qrs: type }).marks;
+    qrsSpanCache[type] = [m.qOn - m.qNode, m.qOff - m.qNode];
+  }
+  return qrsSpanCache[type];
+}
+// P waves that show as separate deflections: not inside or touching a QRS
+// complex.
+function visibleP(R, tA, a, b) {
+  return !R.events.some((e) => {
+    if (e.tV == null) return false;
+    const [qa, qb] = qrsSpan(e.qrs);
+    return tA + a < e.tV + qb && tA + b > e.tV + qa;
+  });
+}
 const ORIGIN_COLUMNS = 620; // five columns from this width
 const ORIGIN_WIN = 1.5; // s of strip in each column
 
@@ -527,6 +546,7 @@ export function originsDiagram(root) {
           if (e.tA == null || !e.p) continue;
           const [a, b] = pSpan(e.p);
           if (e.tA + a < s.t0 || e.tA + b > t1) continue;
+          if (!visibleP(s.R, e.tA, a, b)) continue;
           el('rect', { x: f1(X(e.tA + a)), y: f1(y + 1), width: f1((b - a) * pxs), height: f1(sh - 2), class: 'dgr-pshade', 'data-t0': (e.tA + a).toFixed(3), 'data-t1': (e.tA + b).toFixed(3) }, sg);
           shades.push([e.tA + a, e.tA + b]);
         }
@@ -568,7 +588,14 @@ export function originsDiagram(root) {
           const r = strip(s, X0(i), y, colW, false);
           info.cols.push({ key: s.key, x: X0(i), w: colW, t0: s.t0, t1: r.t1, shades: r.shades });
         });
-        y += sh + 8;
+        y += sh + 4;
+        // Under the ventricles' strip: what the P waves there are.
+        {
+          const i = strips.findIndex((s) => s.key === 'vt');
+          const nl = wrap(VT_NOTE, colW - 2, 11);
+          text(g, X0(i) + 1, y + 11, nl, { size: 11, cls: 'dgr-note' });
+          y += blockH(nl.length, 11) + 6;
+        }
         // The three findings, as a table.
         ORIGIN_ROWS.forEach((rl, k) => {
           el('line', { x1: 0, x2: W, y1: f1(y), y2: f1(y), class: 'dgr-rule' }, g);
@@ -594,6 +621,11 @@ export function originsDiagram(root) {
           const r = strip(s, sx, sy, sw, true);
           info.cols.push({ key: s.key, x: sx, w: sw, t0: s.t0, t1: r.t1, shades: r.shades });
           y = Math.max(y + H.h, sy + sh) + 8;
+          if (s.key === 'vt') {
+            const nl = wrap(VT_NOTE, sw - 2, 11);
+            text(g, sx + 1, sy + sh + 13, nl, { size: 11, cls: 'dgr-note' });
+            y = Math.max(y, sy + sh + 4 + blockH(nl.length, 11) + 8);
+          }
           const lw = 74;
           ORIGIN_ROWS.forEach((rl, k) => {
             const cell = wrap(s.read[k], W - lw - 4, TS);

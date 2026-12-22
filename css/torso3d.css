@@ -27,6 +27,8 @@
 .t3d-label.pos { color: var(--pos); }
 .t3d-label.neg { color: var(--neg); }
 .t3d-label.flat { color: #64748b; }
+/* A name in a row of chest names: a pale backing keeps it readable over the arrow. */
+.t3d-label.row { background: rgba(255, 255, 255, 0.78); }
 .t3d-label.sel {
   background: #fff; border: 1.5px solid var(--lead); color: var(--lead);
   text-shadow: none; padding: 2px 4px;
@@ -36,6 +38,9 @@
 .t3d-gizmo line { stroke: #94a3b8; stroke-width: 1.5; }
 .t3d-gizmo circle { fill: #64748b; }
 .t3d-gizmo text { font-size: 11px; fill: #64748b; }
+.t3d-narrow .t3d-gizmo { top: 4px; bottom: auto; left: 2px; width: 70px; height: 61px; }
+.t3d-narrow .t3d-gizmo text { font-size: 15px; }
+.t3d-narrow .t3d-gizmo line { stroke-width: 2; }
 
 .t3d-msg {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -53,6 +58,8 @@
 .t3d-leads { margin-top: 0.6rem; }
 .t3d-leads .btn { min-width: 2.4rem; padding-left: 0.3rem; padding-right: 0.3rem; }
 .t3d-readout { min-height: 1.5em; }
+/* Let the time slider shrink, so the player row fits a 320 px phone. */
+.t3d .ecg-player input { min-width: 0; }
 
 /* Buttons big enough to tap on phones and touch screens. */
 @media (max-width: 600px), (pointer: coarse) {

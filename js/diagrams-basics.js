@@ -713,7 +713,7 @@ function drawCell(svg, W, ecg, m) {
 // Shapes are written for the patient's left (screen right) as [dx, y], dx
 // measured out from the midline, and mirrored for the other side.
 const EP_W = 300;
-const EP_H = 410;
+const EP_H = 348;
 const MID = 150;
 const MX = (x) => 2 * MID - x;
 const onLeft = ([dx, y]) => [MID + dx, y]; // the patient's left (screen right)
@@ -942,12 +942,12 @@ export function electrodePlacementDiagram(root) {
   const wordX = numX - 7;
   for (let n = 2; n <= 6; n++) label(g, numX, ribCentreY(n, numX) + 4, String(n), { size: FS, anchor: 'middle', cls: 'dgb-ribnum' });
   const ord = ['', '1st', '2nd', '3rd', '4th', '5th'];
-  for (let n = 2; n <= 5; n++) label(g, wordX, spaceY(n, wordX - 6) + 4, `${ord[n]} space`, { size: FS, anchor: 'end', cls: 'dgb-small dgb-space' });
-  label(g, wordX, ANGLE_Y - 7, 'sternal angle', { size: FS, anchor: 'end', cls: 'dgb-small' });
+  for (let n = 2; n <= 5; n++) label(g, wordX, spaceY(n, wordX - 6) + 4, `${ord[n]} space`, { size: FS, anchor: 'end', cls: 'dgb-small dgb-ladder dgb-space' });
+  label(g, wordX, ANGLE_Y - 7, 'sternal angle', { size: FS, anchor: 'end', cls: 'dgb-small dgb-ladder' });
   leader(g, [wordX + 2, ANGLE_Y - 9], [MID - 12, ANGLE_Y], 'dgb-angle');
   label(g, 86, 50, 'clavicle', { size: FS, anchor: 'middle', cls: 'dgb-small' });
   leader(g, [88, 53], [MID - 58, 68.5]);
-  label(g, wordX, 186, 'sternum', { size: FS, anchor: 'end', cls: 'dgb-small' });
+  label(g, wordX, 186, 'sternum', { size: FS, anchor: 'end', cls: 'dgb-small dgb-ladder' });
   leader(g, [wordX + 2, 183], [MID - 10, 158]);
   sides(g, 0, EP_W, 15, FS);
 
@@ -971,9 +971,8 @@ export function electrodePlacementDiagram(root) {
     label(e, x, y + 11 * 0.36, name.slice(1), { size: FS, anchor: 'middle', cls: 'dgb-badge-num' });
   }
 
-  // Notes under the picture.
-  const note = [SIDE_NOTE, ...wrapEven(LIMB_NOTE, EP_W - 16, FS)];
-  label(g, MID, EP_H - 6 - (note.length - 1) * FS * LH, note, { size: FS, anchor: 'middle', cls: 'dgb-small dgb-note' });
+  // The note under the picture, as text that wraps at the figure's width.
+  h('p', { className: 'dgb-elec-note', textContent: `${SIDE_NOTE} ${LIMB_NOTE}` }, fig);
 
   // The legend, under the picture.
   const legend = h('div', { className: 'dgb-elec-legend' }, fig);

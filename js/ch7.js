@@ -567,8 +567,8 @@ export const CASES = [
   {
     rhythm: 'sinus',
     vopts: { lvh: 0.85 },
-    // Very tall complexes: drawn at a smaller scale (the grid lines stay 0.5 mV apart).
-    mv: 3,
+    // Very tall complexes: the rhythm strip is drawn taller (same scale).
+    tall: true,
     answers: ['normal', 'sinus', 'normal', 'normal', 'tall', 'strain'],
     brief: ['about 70 a minute', '', 'about +25°', '160 ms', 'about 100 ms; S in V1 + R in V6 = 46 mm', 'ST down, T inverted in I, II, aVL, V5, V6'],
     notes: [
@@ -577,8 +577,8 @@ export const CASES = [
       'The QRS is mainly upright in both lead I and aVF, so the vector points into the lower left quadrant. ' +
         'Normal axis, about +25°.',
       PR_160,
-      'The QRS lasts about 100 ms, half a large square: narrow. But it is very tall, so this twelve-lead is drawn ' +
-        'smaller than the others (the horizontal lines are still 0.5 mV apart). The S wave in V1 is 25 mm deep and the ' +
+      'The QRS lasts about 100 ms, half a large square: narrow. But it is very tall: drawn at the usual scale, the ' +
+        'complexes run on into the leads above and below, as they do on a real tracing. The S wave in V1 is 25 mm deep and the ' +
         'R wave in V6 is 21 mm tall (V5 13 mm). S in V1 plus the taller R in V5 or V6 is 46 mm, more than 35 mm: a ' +
         'thick left ventricle.',
       'Where the QRS is tall (I, II, aVL, V5 and V6) the ST segment is slightly depressed (0.05 to 0.08 mV) and the ' +
@@ -689,26 +689,24 @@ export function caseTrainerIsland(root) {
   const ecg = h('div', { className: 'trainer-ecg' }, root);
   ecg.setAttribute('role', 'group');
   ecg.setAttribute('aria-label', 'Twelve-lead ECG and lead II rhythm strip');
-  // Two grids: the usual scale, and a smaller one for very tall complexes
-  // (a case with mv: 3). Only one is shown at a time.
-  const grids = new Map();
-  for (const mv of [1.4, 3]) {
-    const g = leadGrid(ecg, { cols: 4, w: 220, h: 110, tmax: WINDOW, mv, fixed: true });
-    for (const [name, t] of Object.entries(g.traces)) {
-      t.svg.setAttribute('role', 'img');
-      t.svg.setAttribute('aria-label', `Lead ${name}, first ${WINDOW} seconds`);
-    }
-    g.el.hidden = mv !== 1.4;
-    grids.set(mv, g);
+  // One twelve-lead at the usual scale (10 mm to 1 mV) for every case: very
+  // tall complexes run on into the leads above and below, as on a real
+  // tracing. The rhythm strip has a taller version, at the same scale, for
+  // a case marked `tall`.
+  const grid = leadGrid(ecg, { cols: 4, w: 220, h: 110, tmax: WINDOW, fixed: true, overlap: true });
+  for (const [name, t] of Object.entries(grid.traces)) {
+    t.svg.setAttribute('role', 'img');
+    t.svg.setAttribute('aria-label', `Lead ${name}, first ${WINDOW} seconds`);
   }
   const stripBox = h('div', { className: 'trainer-strip' }, ecg);
   const strips = new Map();
-  for (const mv of [1.4, 3]) {
-    const st = makeTrace(stripBox, { w: 900, h: 130, tmax: DURATION, mv, fixed: true, label: 'II rhythm strip' });
+  // Same millivolts per unit of height: (h / 2 - 4) / mv is the same for both.
+  for (const [tall, mv, ht] of [[false, 1.4, 130], [true, 2.4, 217]]) {
+    const st = makeTrace(stripBox, { w: 900, h: ht, tmax: DURATION, mv, fixed: true, label: 'II rhythm strip' });
     st.svg.setAttribute('role', 'img');
     st.svg.setAttribute('aria-label', `Lead II rhythm strip, ${DURATION} seconds`);
-    st.svg.style.display = mv === 1.4 ? '' : 'none';
-    strips.set(mv, st);
+    st.svg.style.display = tall ? 'none' : '';
+    strips.set(tall, st);
   }
   h(
     'p',
@@ -754,11 +752,10 @@ export function caseTrainerIsland(root) {
     if (!data.has(idx)) data.set(idx, stripFor(CASES[idx]));
     const s = data.get(idx);
     const n = Math.min(s.t.length, Math.round(WINDOW / (s.t[1] - s.t[0])) + 1);
-    const mv = CASES[idx].mv || 1.4;
-    for (const [k, g] of grids) g.el.hidden = k !== mv;
-    grids.get(mv).set({ t: s.t.slice(0, n), v: s.v.slice(0, n) });
-    for (const [k, st] of strips) st.svg.style.display = k === mv ? '' : 'none';
-    strips.get(mv).setData(s.t, traceFor(s, leadDir('II')));
+    const tall = !!CASES[idx].tall;
+    grid.set({ t: s.t.slice(0, n), v: s.v.slice(0, n) });
+    for (const [k, st] of strips) st.svg.style.display = k === tall ? '' : 'none';
+    strips.get(tall).setData(s.t, traceFor(s, leadDir('II')));
     step = 0;
     results = [];
     log.replaceChildren();

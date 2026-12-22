@@ -17,13 +17,30 @@
 .pat-paper text { font-size: 13px; }
 .pat-bracket line, .pat-height line { stroke: var(--lead); stroke-width: 1.6; }
 .pat-bracket text, .pat-height text { fill: var(--lead); font-weight: 600; }
-.pat-bracket.warn line, .pat-bracket.warn text { stroke: var(--neg); }
-.pat-bracket.warn text { fill: var(--neg); stroke: none; }
+.pat-bracket.warn line { stroke: var(--neg); }
+.pat-bracket.warn text { fill: var(--neg); }
+/* A halo of paper colour, so that labels stay readable where they cross the trace. */
+.pat-marks text { paint-order: stroke; stroke: #fffafa; stroke-width: 3px; stroke-linejoin: round; }
 .pat-height.t line, .pat-bracket.t line { stroke: var(--acc); }
 .pat-height.t text, .pat-bracket.t text { fill: var(--acc); }
 .pat-height.u line { stroke: var(--pos); }
 .pat-height.u text { fill: var(--pos); }
 .pat-bracket.half line { stroke: var(--vec); }
+/* Narrow islands: the plot is drawn with fewer units across, so its text is
+   set larger in those units to stay readable. */
+.pat-paper.narrow text { font-size: 17px; }
+.pat-paper.narrow .pat-title { font-size: 19px; }
+.pat-paper.narrow .pat-tick { font-size: 15px; }
+.pat-paper.narrow { max-width: 480px; margin-left: auto; margin-right: auto; }
+.pat-strip-box { margin-top: 0.75rem; }
+.pat-strip-box > .pat-paper { margin-top: 0; }
+@media (max-width: 600px) {
+  /* Sliders: the name on its own line, the value wrapping under the slider if need be. */
+  .pat-slider { flex: 1 1 100%; flex-wrap: wrap; gap: 0.15rem 0.6rem; }
+  .pat-slider > span:first-child { flex: 1 1 100%; }
+  .pat-slider input { flex: 1 1 120px; min-width: 0; }
+  .pat-out { min-width: 0; }
+}
 .pat-bracket.half text { fill: var(--vec); }
 .pat-vline line { stroke: var(--vec); stroke-width: 1.3; stroke-dasharray: 5 4; }
 .pat-vline text { fill: var(--vec); font-weight: 600; }
@@ -35,8 +52,6 @@
 .pat-readings li { margin: 0.1rem 0; }
 
 /* QT */
-.pat-scroll > svg.pat-qt-strip { min-width: 560px; }
-.pat-qt .pat-scroll .pat-paper { margin-top: 0; }
 .pat-qt-read { font-variant-numeric: tabular-nums; }
 .pat-qtc.ok { color: var(--pos); }
 .pat-qtc.long { color: #b45309; }
@@ -50,6 +65,15 @@
 .pat-hyp-row > svg, .pat-hyp-row > figure, .pat-hyp-row > div { flex: 1 1 200px; min-width: 180px; max-width: 280px; margin: 0; }
 .pat-hyp-row > figure.ecg-plane { flex: 1 1 110px; min-width: 100px; max-width: 220px; }
 .pat-hyp-row figure figcaption { font-size: 0.8rem; }
+.pat-hyp-row > p.pat-note { flex: 1 1 100%; max-width: none; margin: 0; }
+@media (max-width: 600px) {
+  /* Phones: the heart and the two planes in a two-by-two grid with the key,
+     each a half-width cell. */
+  .pat-hyp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.6rem; align-items: start; }
+  .pat-hyp-row > svg, .pat-hyp-row > figure, .pat-hyp-row > div, .pat-hyp-row > figure.ecg-plane { min-width: 0; max-width: none; }
+  .pat-hyp-row figure figcaption { font-size: 0.72rem; line-height: 1.25; }
+  .pat-hyp-row > p.pat-note { align-self: center; font-size: 0.8rem; }
+}
 .ecg-svg .pat-vec-normal line { stroke: #94a3b8; stroke-width: 3; }
 .ecg-svg .pat-vec-normal polygon { fill: #94a3b8; }
 .pat-rv.active { background: var(--acc); border-color: var(--acc); color: #fff; }
@@ -62,14 +86,24 @@
 .pat-sum-bar .pat-bar-fill.over { fill: var(--neg); }
 .pat-sum-bar .pat-bar-line { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
 .pat-sum-bar .pat-bar-label { font-size: 12px; fill: #475569; }
+@media (max-width: 600px) { .pat-sum-bar .pat-bar-label { font-size: 22px; } }
 
 /* Paced rhythms */
 .pat-scroll { overflow-x: auto; margin-top: 0.75rem; -webkit-overflow-scrolling: touch; }
 .pat-scroll > svg { min-width: 600px; }
-.pat-scroll.pat-zoom-scroll { margin-top: 0; }
-.pat-scroll.pat-zoom-scroll > svg { min-width: 460px; }
 .pat-spike-mark { fill: var(--lead); }
 .ecg-svg text.pat-spike-label { fill: var(--lead); font-size: 12px; font-weight: 600; }
+.ecg-svg.pat-paced-strip.narrow { max-width: 480px; margin: 0 auto; }
+.ecg-svg.pat-paced-strip.narrow text.trace-label, .ecg-svg.pat-paced-strip.narrow text.pat-spike-label { font-size: 16px; }
+
+/* A twelve-lead on one sheet: tall complexes run on into the strips above
+   and below (leadGrid({ overlap: true })). The sheet clips them only at its
+   edge, with some room at the top for the tallest R waves of the top row. */
+.ecg-grid12.overlap { gap: 0; padding: 3.6% 0 0.6%; background: #fffafa; border: 1px solid #f1d5d5; border-radius: 4px; overflow: hidden; }
+.ecg-grid12.overlap > .ecg-trace { overflow: visible; background: none; border: none; border-radius: 0; }
+@media (max-width: 560px) {
+  .ecg-grid12.overlap:not(.keep-cols) { padding-top: 7%; }
+}
 
 /* Practice */
 .pat-quiz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }

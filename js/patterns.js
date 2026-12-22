@@ -37,6 +37,24 @@ const mm = (mv) => Math.round(mv * 10); // 10 mm to 1 mV
 const fmtMv = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−');
 const shown = (e, on) => (e.style.display = on ? '' : 'none');
 
+// Phone widths. Figures with a long time axis are rebuilt for a narrow
+// island with a shorter time window and larger text, instead of scrolling
+// sideways. onWidth calls build(narrow) now and whenever the island crosses
+// NARROW px; with no width to go on (not laid out) it is wide.
+const NARROW = 600;
+function onWidth(root, build) {
+  let last = null;
+  const check = () => {
+    const w = root.clientWidth || 0;
+    const narrow = w > 0 && w < NARROW;
+    if (narrow === last) return;
+    last = narrow;
+    build(narrow);
+  };
+  check();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(check).observe(root);
+}
+
 // A labelled range input with its value shown beside it.
 function slider(parent, label, { min, max, step = 1, value, fmt }, onInput) {
   const wrap = h('label', { className: 'ecg-slider pat-slider' }, parent);
@@ -76,7 +94,8 @@ function extremes(samples, lead, t0, t1) {
 // A large single-lead plot on ECG paper (small squares 40 ms by 0.1 mV) with
 // a layer for brackets and labels. Used by the potassium and QT figures.
 // ---------------------------------------------------------------------------
-function paperPlot(parent, { w = 600, h: ht = 280, tmax, top = 1.2, bottom = -0.8, pad = 24, className = '' }) {
+// tick: the gap between time labels (s). bar: the size of the bracket ends.
+function paperPlot(parent, { w = 600, h: ht = 280, tmax, top = 1.2, bottom = -0.8, pad = 24, tick = 0.2, bar = 7, className = '' }) {
   const plotH = ht - pad;
   const X = (t) => (t / tmax) * w;
   const Y = (v) => ((top - v) / (top - bottom)) * plotH;
@@ -108,10 +127,10 @@ function paperPlot(parent, { w = 600, h: ht = 280, tmax, top = 1.2, bottom = -0.
       const g = el('g', { class: `pat-bracket ${cls}` }, layer);
       const yy = Y(y);
       el('line', { x1: X(t0), x2: X(t1), y1: yy, y2: yy }, g);
-      el('line', { x1: X(t0), x2: X(t0), y1: yy - 7, y2: yy + 7 }, g);
-      el('line', { x1: X(t1), x2: X(t1), y1: yy - 7, y2: yy + 7 }, g);
+      el('line', { x1: X(t0), x2: X(t0), y1: yy - bar, y2: yy + bar }, g);
+      el('line', { x1: X(t1), x2: X(t1), y1: yy - bar, y2: yy + bar }, g);
       const mid = (X(t0) + X(t1)) / 2;
-      const t = el('text', { x: mid, y: yy - 10, 'text-anchor': 'middle' }, g);
+      const t = el('text', { x: mid, y: yy - bar - 3, 'text-anchor': 'middle' }, g);
       t.textContent = text;
       return g;
     },
@@ -134,10 +153,11 @@ function paperPlot(parent, { w = 600, h: ht = 280, tmax, top = 1.2, bottom = -0.
       return g;
     },
   };
-  // Time labels every 200 ms under the paper.
-  for (let k = 0; k * 0.2 <= tmax + 1e-9; k++) {
-    const t = el('text', { x: Math.min(w - 4, Math.max(4, X(k * 0.2))), y: ht - 6, 'text-anchor': k ? (k * 0.2 > tmax - 0.05 ? 'end' : 'middle') : 'start', class: 'pat-tick' }, svg);
-    t.textContent = `${k * 200}`;
+  // Time labels (ms) under the paper, every 200 ms unless told otherwise.
+  for (let k = 0; k * tick <= tmax + 1e-9; k++) {
+    const at = k * tick;
+    const t = el('text', { x: Math.min(w - 4, Math.max(4, X(at))), y: ht - 6, 'text-anchor': k ? (at > tmax - 0.05 ? 'end' : 'middle') : 'start', class: 'pat-tick' }, svg);
+    t.textContent = `${Math.round(at * 1000)}`;
   }
   return {
     svg,
@@ -171,7 +191,7 @@ export const K_TEXT = {
   1: 'Stage 1: tall, narrow, pointed T waves, clearest in V2 to V4. Repolarisation is faster.',
   2: 'Stage 2: the P wave flattens and the PR interval lengthens. The atria conduct poorly.',
   3: 'Stage 3: the QRS complex widens and the P wave disappears. The ventricles conduct poorly.',
-  4: 'Stage 4: the QRS complex and T wave merge into one smooth wave. Conduction is failing, and cardiac arrest is close.',
+  4: 'Stage 4: the QRS complex and T wave merge into one wide, blunt, lopsided wave, with no P wave. Conduction is failing, and cardiac arrest is close.',
   low: 'Low potassium: the T wave flattens, the ST segment sags slightly, and a U wave follows the T wave.',
 };
 const K_DUR = 1.0;
@@ -224,9 +244,11 @@ export function potassiumIsland(root) {
   const select = h('select', { className: 'form-select form-select-sm' }, pickWrap);
   for (const n of LEADS_12) h('option', { value: n, textContent: n }, select);
   select.onchange = () => pick(select.value);
-  // On a narrow screen the enlarged lead keeps a readable size and scrolls.
-  const big = paperPlot(h('div', { className: 'pat-scroll pat-zoom-scroll' }, zoomBox), { tmax: K_DUR, top: 1.2, bottom: -0.8 });
-  big.svg.setAttribute('role', 'img');
+  // On a narrow screen the enlarged lead is drawn with fewer units across,
+  // so that its text and brackets stay readable without scrolling.
+  const bigBox = h('div', { className: 'pat-zoom-plot' }, zoomBox);
+  let big = null;
+  let narrow = false;
   const read = h('ul', { className: 'pat-readings' }, zoomBox);
   read.setAttribute('aria-live', 'polite');
 
@@ -237,6 +259,18 @@ export function potassiumIsland(root) {
   }
 
   let R = null;
+  onWidth(root, (n) => {
+    narrow = n;
+    bigBox.replaceChildren();
+    big = paperPlot(
+      bigBox,
+      n
+        ? { w: 380, h: 330, tmax: K_DUR, top: 1.2, bottom: -0.9, bar: 9, className: 'narrow' }
+        : { tmax: K_DUR, top: 1.2, bottom: -0.8 },
+    );
+    big.svg.setAttribute('role', 'img');
+    if (R) drawZoom();
+  });
   function draw() {
     const b = potassiumBeat(st.level);
     grid.set(sampleBeat(b));
@@ -254,17 +288,19 @@ export function potassiumIsland(root) {
     const m = R.beat.marks;
     big.marks.clear();
     const items = [];
-    const low = -0.55;
+    // Two rows of brackets under the trace, further apart when the text is larger.
+    const low = narrow ? -0.5 : -0.55;
+    const gap = narrow ? 0.26 : 0.15;
     if (R.pr != null) {
       big.marks.span(m.pOn, m.qOn, low, `PR ${R.pr}`, R.pr > 200 ? 'warn' : '');
       items.push(`PR interval <strong>${R.pr} ms</strong>${R.pr > 200 ? ' (long: over 200 ms)' : ''}`);
     } else if (R.p === 'gone') items.push('No P wave can be seen in front of the QRS complex.');
     else items.push('No P wave.');
     if (R.merged) {
-      big.marks.span(m.qOn, m.tOff, low - 0.15, 'QRS and T together', 'warn');
+      big.marks.span(m.qOn, m.tOff, low - gap, 'QRS and T together', 'warn');
       items.push('The QRS complex and T wave run into each other: there is no point where one ends and the other begins.');
     } else {
-      big.marks.span(m.qOn, m.qOff, low - 0.15, `QRS ${R.qrs}`, R.qrs >= 120 ? 'warn' : '');
+      big.marks.span(m.qOn, m.qOff, low - gap, `QRS ${R.qrs}`, R.qrs >= 120 ? 'warn' : '');
       items.push(`QRS complex <strong>${R.qrs} ms</strong>${R.qrs >= 120 ? ' (wide: 120 ms or more)' : ' (narrow)'}`);
       big.marks.height(R.r.t, R.r.v, `R ${fmtMv(R.r.v)}`, 'r');
       big.marks.height(R.t.t, R.t.v, `T ${fmtMv(R.t.v)}`, 't');
@@ -306,6 +342,9 @@ export function potassiumIsland(root) {
 // The QT interval and the heart rate.
 // ---------------------------------------------------------------------------
 const QT_STRIP = 3.6; // s
+// On a phone: a shorter strip, starting sooner, measured on its first beat.
+const QT_NARROW = { dur: 2.0, start: 0.1, beat: 0 };
+const QT_WIDE = { dur: QT_STRIP, start: 0.2, beat: 1 };
 // The QT interval a healthy heart has at this R-R interval (s): it shortens
 // with rate so that the corrected QT stays the same.
 export const expectedQt = (rr) => QT_NORMAL * Math.sqrt(rr / 0.8);
@@ -318,17 +357,18 @@ export function qtVerdict(qtc) {
 }
 
 // Beats, strip and numbers for one setting of the two sliders.
-export function qtSetting(rate, extraMs) {
+// layout: QT_WIDE (default) or QT_NARROW.
+export function qtSetting(rate, extraMs, { dur, start } = QT_WIDE) {
   const rr = 60 / rate;
   // Kept short of the next beat at the fastest rates.
   const qt = Math.min(expectedQt(rr) + extraMs / 1000, rr - 0.1);
   const vopts = { qt };
   const beat = buildBeat({ ...vopts, duration: rr });
   const events = [];
-  for (let k = 0, t = 0.2; t < QT_STRIP; k++, t = 0.2 + k * rr) {
+  for (let k = 0, t = start; t < dur; k++, t = start + k * rr) {
     events.push({ tA: +t.toFixed(4), p: 'sinus', tV: +(t + 0.16).toFixed(4), link: 'av', vopts, adapt: false });
   }
-  const samples = buildStrip(events, QT_STRIP, { dt: 0.002 });
+  const samples = buildStrip(events, dur, { dt: 0.002 });
   const QT = beat.marks.tOff - beat.marks.qOn;
   const m = beat.marks;
   const rAt = extremes(sampleBeat(beat, 0.001), 'II', m.qOn, m.qOff).hi.t - m.qNode;
@@ -347,21 +387,34 @@ export function qtIsland(root) {
     st.extra = v;
     draw();
   });
-  const plot = paperPlot(h('div', { className: 'pat-scroll' }, root), { w: 900, h: 250, tmax: QT_STRIP, top: 1.3, bottom: -0.5, className: 'pat-qt-strip' });
-  plot.svg.setAttribute('role', 'img');
-  plot.setTitle('II');
+  const box = h('div', { className: 'pat-strip-box' }, root);
   const out = h('p', { className: 'ecg-readout pat-qt-read' }, root);
   out.setAttribute('aria-live', 'polite');
   let S = null;
+  let plot = null;
+  let L = QT_WIDE;
+  onWidth(root, (narrow) => {
+    L = narrow ? QT_NARROW : QT_WIDE;
+    box.replaceChildren();
+    plot = paperPlot(
+      box,
+      narrow
+        ? { w: 360, h: 220, tmax: L.dur, top: 1.5, bottom: -0.5, tick: 0.4, bar: 8, className: 'pat-qt-strip narrow' }
+        : { w: 900, h: 250, tmax: L.dur, top: 1.3, bottom: -0.5, className: 'pat-qt-strip' },
+    );
+    plot.svg.setAttribute('role', 'img');
+    plot.setTitle('II');
+    if (S) draw();
+  });
 
   function draw() {
-    S = qtSetting(st.rate, st.extra);
+    S = qtSetting(st.rate, st.extra, L);
     plot.set(S.samples.t, traceFor(S.samples, leadDir('II')));
     plot.marks.clear();
     // Measure on the second beat: the QT interval and half the R-R
     // interval, both from the start of its QRS complex, so that "QT less
     // than half the R-R" can be read straight off the two brackets.
-    const e = S.events[1];
+    const e = S.events[L.beat];
     const qOn = e.tV;
     const tEnd = qOn + S.qt;
     const half = qOn + S.rr / 2;
@@ -380,7 +433,7 @@ export function qtIsland(root) {
       (st.rate > 90 ? ' Above about 90 a minute this quick check no longer works: use the QTc.' : '');
     plot.svg.setAttribute(
       'aria-label',
-      `Lead II strip at ${st.rate} a minute. QT ${ms(S.qt)} ms, QTc ${Math.round(S.qtc * 1000)} ms. The T wave ends ${where.replace(/<[^>]+>/g, '')} the halfway point.`,
+      `Lead II strip, ${L.dur} seconds, at ${st.rate} a minute. QT ${ms(S.qt)} ms, QTc ${Math.round(S.qtc * 1000)} ms. The T wave ends ${where.replace(/<[^>]+>/g, '')} the halfway point.`,
     );
   }
   draw();
@@ -448,7 +501,7 @@ export function hypertrophyIsland(root) {
     arrows[1].set(chest.c, chest.c, chest.c + k * v[0], chest.c + k * v[2]);
   };
   setArrows(mainArrow(NORMAL_BEAT), normalArrows);
-  const vecNote = h('p', { className: 'pat-note', textContent: 'Grey arrow: the main QRS vector of the normal heart. Brown arrow: this heart.' }, root);
+  const vecNote = h('p', { className: 'pat-note', textContent: 'Grey arrow: the main QRS vector of the normal heart. Brown arrow: this heart.' }, row);
 
   const sum = h('div', { className: 'pat-sum' }, root);
   const sumText = h('p', { className: 'ecg-readout pat-sum-text' }, sum);
@@ -465,7 +518,9 @@ export function hypertrophyIsland(root) {
   el('text', { x: BAR.w - 10, y: 41, 'text-anchor': 'end', class: 'pat-bar-label' }, bar).textContent = `${BAR.max} mm`;
 
   const normal = sampleBeat(NORMAL_BEAT);
-  const grid = leadGrid(root, { fixed: true, mv: 3, h: 150, onPick: (n) => grid.highlight(n), zoom: { lead: 'V1' } });
+  // The usual scale (10 mm to 1 mV), so the tall complexes run on into the
+  // neighbouring leads, as on a real tracing. The enlarged lead has room for them.
+  const grid = leadGrid(root, { fixed: true, overlap: true, onPick: (n) => grid.highlight(n), zoom: { lead: 'V1', mv: 3 } });
   grid.setRef(normal);
   const desc = h('p', { className: 'ecg-readout pat-desc' }, root);
   desc.setAttribute('aria-live', 'polite');
@@ -558,30 +613,42 @@ export function pacedIsland(root) {
   );
   const desc = h('p', { className: 'ecg-readout pat-desc' }, root);
   desc.setAttribute('aria-live', 'polite');
-  const scroll = h('div', { className: 'pat-scroll' }, root);
-  const W = 900;
-  const strip = makeTrace(scroll, { w: W, h: 150, tmax: PACE_DUR, mv: 1.4, fixed: true, label: 'II' });
-  strip.svg.setAttribute('role', 'img');
-  const spikeLayer = el('g', { class: 'pat-spikes' }, strip.svg);
+  const box = h('div', { className: 'pat-strip-box' }, root);
+  // On a phone: 3 seconds (about four beats), drawn with fewer units across.
+  let L = null;
+  let strip = null;
+  let spikeLayer = null;
   const grid = leadGrid(root, { fixed: true, onPick: (n) => grid.highlight(n), zoom: { lead: 'V1' } });
   grid.setRef(sampleBeat(NORMAL_BEAT));
   let spikes = [];
+  onWidth(root, (narrow) => {
+    L = narrow ? { w: 330, h: 140, dur: 3, cls: 'narrow' } : { w: 900, h: 150, dur: PACE_DUR, cls: '' };
+    box.replaceChildren();
+    strip = makeTrace(box, { w: L.w, h: L.h, tmax: L.dur, mv: 1.4, fixed: true, label: 'II' });
+    strip.svg.classList.add('pat-paced-strip');
+    if (L.cls) strip.svg.classList.add(L.cls);
+    strip.svg.setAttribute('role', 'img');
+    spikeLayer = el('g', { class: 'pat-spikes' }, strip.svg);
+    if (spikes.length) draw();
+  });
 
   function draw() {
     const P = PACED[st.wire];
-    const r = buildRhythm(P.rhythm, PACE_DUR);
+    const r = buildRhythm(P.rhythm, L.dur);
     strip.setData(r.samples.t, traceFor(r.samples, leadDir('II')));
     spikes = r.samples.spikes || [];
     spikeLayer.replaceChildren();
+    const big = L.cls === 'narrow';
     spikes.forEach((t, i) => {
-      const x = (t / PACE_DUR) * W;
-      el('polygon', { points: `${x - 5},14 ${x + 5},14 ${x},22`, class: 'pat-spike-mark' }, spikeLayer);
+      const x = (t / L.dur) * L.w;
+      const [a, b] = big ? [6, 16] : [5, 8];
+      el('polygon', { points: `${x - a},14 ${x + a},14 ${x},${14 + b}`, class: 'pat-spike-mark' }, spikeLayer);
       if (i === 0) {
-        const tx = el('text', { x: x + 8, y: 20, class: 'pat-spike-label' }, spikeLayer);
+        const tx = el('text', { x: x + a + 3, y: big ? 26 : 20, class: 'pat-spike-label' }, spikeLayer);
         tx.textContent = 'spike';
       }
     });
-    strip.svg.setAttribute('aria-label', `Lead II strip, ${PACE_DUR} seconds: ${r.label.toLowerCase()}, a pacing spike before every beat (marked with triangles).`);
+    strip.svg.setAttribute('aria-label', `Lead II strip, ${L.dur} seconds: ${r.label.toLowerCase()}, a pacing spike before every beat (marked with triangles).`);
     grid.set(sampleBeat(buildBeat(P.beat)));
     desc.textContent = P.text;
   }
@@ -667,13 +734,14 @@ export const PATTERN_ITEMS = [
   {
     id: 'k4',
     figure: 'strip',
-    strip: () => sampleStripOfBeat({ potassium: 4 }),
+    strip: () => buildRhythm('sineWave', STRIP_DUR).samples,
     question: 'This lead II strip is from a drowsy patient with kidney failure. What does it show?',
     options: opts('highK', 'vf', 'vt', 'paced'),
     answer: 'highK',
     explain: () =>
-      'A slow, regular, smooth wave, about 50 a minute, with no P waves and no point where a QRS complex ends and a T wave begins: a sine wave. ' +
-      'This is the last stage of a high potassium level, and cardiac arrest is close. Ventricular fibrillation has no regular rhythm, and ventricular tachycardia is fast.',
+      `A slow, wide wave, about ${sineRate()} a minute, with no P waves and no point where a QRS complex ends and a T wave begins. ` +
+      'Each beat is one blunt swing up and a broader, lower swing down, and no two beats are quite the same: a sine wave. ' +
+      'This is the last stage of a high potassium level, and cardiac arrest is close. Ventricular fibrillation is fast and chaotic, with no repeating beat at all, and ventricular tachycardia is fast.',
   },
   {
     id: 'lowK',
@@ -854,12 +922,10 @@ export const PATTERN_ITEMS = [
   },
 ];
 
-// A lead II strip made of one beat repeated (for the sine wave of stage 4).
-function sampleStripOfBeat(opts) {
-  const b = buildBeat(opts);
-  const events = [];
-  for (let t = 0.1; t < STRIP_DUR; t += b.duration) events.push({ tA: null, tV: +t.toFixed(4), link: 'v', comps: b.components.map((c) => ('t0' in c ? { ...c, t0: c.t0 - b.marks.qNode, t1: c.t1 - b.marks.qNode } : { ...c, t: c.t - b.marks.qNode })), adapt: false });
-  return buildStrip(events, STRIP_DUR);
+// The mean rate of the sine wave strip, a minute.
+function sineRate() {
+  const tv = buildRhythm('sineWave', STRIP_DUR).events.map((e) => e.tV);
+  return Math.round((60 * (tv.length - 1)) / (tv[tv.length - 1] - tv[0]) / 5) * 5;
 }
 
 // The question for one item, with its figure data (exported for tests).
@@ -885,15 +951,14 @@ export function patternsQuizIsland(root, { random = Math.random } = {}) {
   const score = h('span', { className: 'pat-score' }, bar);
   score.setAttribute('aria-live', 'polite');
   const figure = h('div', { className: 'pat-quiz-figure' }, root);
-  // Two twelve-lead grids: the usual scale, and a smaller scale for the
-  // very tall complexes of a thick left ventricle.
+  // One twelve-lead grid at the usual scale for every item. Very tall
+  // complexes (a thick left ventricle) run on into the neighbouring leads,
+  // as on a real tracing.
   const twelve = h('div', { className: 'pat-quiz-twelve' }, figure);
-  const grids = [leadGrid(twelve, { fixed: true, mv: 1.4 }), leadGrid(twelve, { fixed: true, mv: 3, h: 150 })];
-  for (const g of grids) {
-    for (const name of LEADS_12) {
-      g.traces[name].svg.setAttribute('role', 'img');
-      g.traces[name].svg.setAttribute('aria-label', `Lead ${name}`);
-    }
+  const grid = leadGrid(twelve, { fixed: true, overlap: true });
+  for (const name of LEADS_12) {
+    grid.traces[name].svg.setAttribute('role', 'img');
+    grid.traces[name].svg.setAttribute('aria-label', `Lead ${name}`);
   }
   const stripBox = h('div', { className: 'pat-scroll pat-quiz-strip' }, figure);
   const strip = makeTrace(stripBox, { w: 900, h: 150, tmax: STRIP_DUR, mv: 1.6, fixed: true, label: 'II' });
@@ -914,12 +979,7 @@ export function patternsQuizIsland(root, { random = Math.random } = {}) {
       figure.hidden = item.figure === 'none';
       shown(twelve, item.figure === 'twelve');
       shown(stripBox, item.figure === 'strip');
-      if (item.figure === 'twelve') {
-        const tall = !!item.beat.lvh;
-        shown(grids[0].el, !tall);
-        shown(grids[1].el, tall);
-        grids[tall ? 1 : 0].set(sampleBeat(q.beat));
-      }
+      if (item.figure === 'twelve') grid.set(sampleBeat(q.beat));
       if (item.figure === 'strip') strip.setData(q.strip.t, traceFor(q.strip, leadDir('II')));
       return q;
     },

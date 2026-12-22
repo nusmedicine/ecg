@@ -3,7 +3,7 @@
 // out-of-place beat, how the P waves relate to the QRS complexes (AV block),
 // escape rhythms, rate and regularity, and naming fast and arrest rhythms.
 
-import { RHYTHMS, RHYTHM_MENU, buildBeat, buildRhythm, traceFor, leadDir } from './engine.js';
+import { RHYTHMS, RHYTHM_MENU, P_WAVES, buildBeat, buildRhythm, traceFor, leadDir } from './engine.js';
 import { h, makeTrace, ladder, heartView, practiceSet } from './widgets.js';
 
 const DUR = 6; // seconds of strip
@@ -463,9 +463,11 @@ function identifyQuestion(key, events) {
         ? 'Sinus tachycardia has an upright P wave before every QRS complex and a flat line between; SVT has no P wave in front of the QRS complex; atrial fibrillation is irregular.'
         : 'Atrial fibrillation is irregular, and in complete heart block the P waves are separate, rounded and upright, with a flat line between them.');
   } else if (key === 'svt') {
-    const after = ms(median(events.filter((e) => e.tA != null && e.tV != null).map((e) => e.tA - e.tV)));
+    // The tip of the retrograde P wave, from the start of the QRS complex.
+    const tip = ms(median(events.filter((e) => e.tA != null && e.tV != null).map((e) => e.tA - e.tV)) + P_WAVES.retro[0].t);
     why =
-      `The QRS complexes are narrow and regular at about ${perMin(gap)} a minute. There is no P wave in front of them; a small inverted P wave follows each one, about ${after} ms after its start. ` +
+      `The QRS complexes are narrow and regular at about ${perMin(gap)} a minute. There is no P wave in front of them. A small inverted P wave sits at the very end of each one, its tip about ${tip} ms after the QRS complex starts: ` +
+      'in II, III and aVF it looks like a small S wave, and in V1 like a small extra r wave. ' +
       'The impulse is circling through the AV node, reaching the ventricles and the atria at nearly the same time: supraventricular tachycardia. ' +
       'Sinus tachycardia has an upright P wave in front, flutter has a saw-tooth baseline, and ventricular tachycardia is wide.';
   } else if (key === 'vf') {

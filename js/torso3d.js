@@ -790,35 +790,79 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     torsoMat.uniforms.camDir.value.copy(view);
     // Seen from above, the rib cage fades with the upper body.
     for (const [m, o] of skeletonMats) m.opacity = o * (1 - 0.85 * torsoMat.uniforms.cut.value);
+    for (const b of bones) b.mesh.renderOrder = b.c.dot(view) > 0 ? 2.5 : 1.5;
     renderer.render(scene, camera);
     const [cx, cy] = toScreen(new THREE.Vector3());
     // A plane seen edge-on squashes its cameras into a line: fade their names.
     const facing = { frontal: smooth(0.22, 0.42, Math.abs(view.z)), chest: smooth(0.22, 0.42, Math.abs(view.y)) };
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const pxRadius = (d) => (d.mesh.scale.x * H) / (2 * tanHalf * camera.position.distanceTo(d.mesh.position));
-    // From the side, V1 to V6 bunch together: their names move to a row
-    // below them, spread out, each joined to its dot by a leader line.
+    // Chest names that would crowd move to a row, spread out, each joined to
+    // its dot by a leader line: from the side all six (V1 to V6 bunch
+    // together), and with the model, from any side, those whose dots lie
+    // close together on the screen (the model's electrodes sit at different
+    // heights, so their names show from the front too). The row goes beyond the
+    // crowded dots (below them, or above if they are in the upper half), and
+    // steps further away if it would sit on a limb-lead dot or the compass.
     const sideways = (1 - facing.chest) * smooth(0.55, 0.85, Math.abs(view.x));
+    const pts = CHEST_NAMES.map((n) => {
+      const [sx, sy] = toScreen(dots[n].mesh.position);
+      return { n, sx, sy, r: pxRadius(dots[n]) };
+    });
+    const inRowOf = {};
+    for (const p of pts) {
+      const near = Math.min(...pts.filter((q) => q !== p).map((q) => Math.hypot(q.sx - p.sx, q.sy - p.sy)));
+      const crowd = model ? smooth(58, 40, near) : 0;
+      inRowOf[p.n] = Math.max(sideways, crowd);
+    }
     let row = null;
-    if (sideways > 0.01) {
-      // The names keep their order (V1 to V6, front to back), whichever
-      // way round the body is turned; the row's slots follow the dots.
-      let pts = CHEST_NAMES.map((n) => {
-        const [sx, sy] = toScreen(dots[n].mesh.position);
-        return { n, sx, sy, r: pxRadius(dots[n]) };
-      });
-      if (pts[0].sx > pts[pts.length - 1].sx) pts = pts.reverse();
-      const slots = pts.map((p) => p.sx).sort((a, b) => a - b);
-      pts = pts.map((p, i) => ({ ...p, sx: slots[i] }));
+    let members = pts.filter((p) => inRowOf[p.n] > 0.01);
+    if (members.length) {
+      // The names keep their order (V1 to V6), whichever way round the body
+      // is turned; the row's slots follow the dots.
+      if (members[0].sx > members[members.length - 1].sx) members = members.reverse();
+      const slots = members.map((p) => p.sx).sort((a, b) => a - b);
+      members = members.map((p, i) => ({ ...p, sx: slots[i] }));
       const xs = [];
-      pts.forEach((p, i) => xs.push(i ? Math.max(p.sx, xs[i - 1] + 30) : p.sx));
-      let shift = pts.reduce((s, p, i) => s + p.sx - xs[i], 0) / pts.length;
-      const yRow = Math.max(...pts.map((p) => p.sy + p.r)) + 34;
-      // On a narrow stage the row can reach the compass: keep it to its right.
+      members.forEach((p, i) => xs.push(i ? Math.max(p.sx, xs[i - 1] + 30) : p.sx));
+      let shift = members.reduce((s, p, i) => s + p.sx - xs[i], 0) / members.length;
+      const down = sideways > 0.5 || members.reduce((s, p) => s + p.sy, 0) / members.length >= cy;
+      const dir = down ? 1 : -1;
+      let yRow = down ? Math.max(...members.map((p) => p.sy + p.r)) + 30 : Math.min(...members.map((p) => p.sy - p.r)) - 30;
+      // Keep the row off the compass: move it to the compass's right.
       const g = gizmo.getBoundingClientRect?.();
       const s = stage.getBoundingClientRect?.();
-      if (g && s && g.width && yRow + 10 > g.top - s.top) shift = Math.max(shift, g.right - s.left + 16 - xs[0]);
-      row = Object.fromEntries(pts.map((p, i) => [p.n, [xs[i] + shift, yRow]]));
+      if (g && s && g.width && yRow + 10 > g.top - s.top && yRow - 10 < g.bottom - s.top) shift = Math.max(shift, g.right - s.left + 16 - xs[0]);
+      // Keep it off the limb-lead dots and the selected lead's name: of the
+      // heights from here to the stage's edge, and small sideways nudges,
+      // take the nearest place that is clear (or else the least crowded).
+      const others = LEAD_ORDER.filter((n) => !dots[n].chest).map((n) => {
+        const [sx, sy] = toScreen(dots[n].mesh.position);
+        const r = pxRadius(dots[n]);
+        return [sx, sy, r + 1, r + 7];
+      });
+      if (selected && !dots[selected].chest) {
+        const [sx, sy] = toScreen(dots[selected].mesh.position);
+        const r = pxRadius(dots[selected]);
+        const L = Math.hypot(sx - cx, sy - cy) || 1;
+        others.push([sx + ((sx - cx) / L) * (r + 10), sy + ((sy - cy) / L) * (r + 10), 11, 14 + (dots[selected].w || 20) / 2]);
+      }
+      const clashes = (y, dx) => others.filter(([ox, oy, ry, rx]) => Math.abs(oy - y) < ry + 9 && xs.some((x) => Math.abs(ox - (x + shift + dx)) < rx)).length;
+      let best = null;
+      for (let y = yRow; down ? y <= H - 10 : y >= 10; y += dir * 6) {
+        for (const dx of [0, -8, 8, -16, 16, -24, 24]) {
+          const c = clashes(y, dx);
+          const cost = c * 1000 + Math.abs(y - yRow) + Math.abs(dx) * 1.5;
+          if (!best || cost < best[2]) best = [y, dx, cost];
+        }
+        if (best[2] < 1000) break;
+      }
+      if (best) {
+        yRow = best[0];
+        shift += best[1];
+      }
+      yRow = Math.min(H - 10, Math.max(10, yRow));
+      row = Object.fromEntries(members.map((p, i) => [p.n, [xs[i] + shift, yRow]]));
     }
     // Each name sits just outside its dot, away from the centre of the screen;
     // if it would overlap a name already placed, it moves further out.
@@ -832,8 +876,10 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
       const n = Math.hypot(ox, oy);
       if (n < 8) [ox, oy] = [0, -1];
       else [ox, oy] = [ox / n, oy / n];
-      const inRow = row && d.chest ? sideways : 0;
-      let a = name === selected ? 1 : facing[d.chest ? 'chest' : 'frontal'];
+      const inRow = row && row[name] ? inRowOf[name] : 0;
+      // With the model the chest names always show (its electrodes never fall
+      // into one line); otherwise they fade when their disc is edge-on.
+      let a = name === selected || (model && d.chest) ? 1 : facing[d.chest ? 'chest' : 'frontal'];
       a = Math.max(a, inRow);
       d.w ||= d.label.offsetWidth || 20;
       const hw = d.w / 2 + 1;
@@ -857,17 +903,19 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
       if (a > 0.2) placed.push([d.lx, d.ly, hw]);
       d.label.style.transform = `translate(${d.lx.toFixed(1)}px, ${d.ly.toFixed(1)}px) translate(-50%, -50%)`;
       d.label.style.opacity = a.toFixed(2);
+      d.label.classList.toggle('row', inRow > 0.5);
       if (d.leader) {
         const show = inRow > 0.01;
         d.leader.style.opacity = show ? (inRow * 0.8).toFixed(2) : '0';
         if (show) {
+          const ey = d.ly + (d.ly > sy ? -8 : 8); // the near edge of the name
           const dx = d.lx - sx;
-          const dy = d.ly - 8 - sy;
+          const dy = ey - sy;
           const L = Math.hypot(dx, dy) || 1;
           d.leader.setAttribute('x1', (sx + (dx / L) * (r + 2)).toFixed(1));
           d.leader.setAttribute('y1', (sy + (dy / L) * (r + 2)).toFixed(1));
           d.leader.setAttribute('x2', d.lx.toFixed(1));
-          d.leader.setAttribute('y2', (d.ly - 8).toFixed(1));
+          d.leader.setAttribute('y2', ey.toFixed(1));
         }
       }
     }
@@ -961,8 +1009,49 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
   let showRibs = ribs;
   function setRibs(on) {
     showRibs = !!on;
-    if (model) for (const n of SKELETON) if (model.parts[n]) model.parts[n].visible = showRibs;
+    if (model) for (const c of bones) c.mesh.visible = showRibs;
     requestRender();
+  }
+  // The bones are split into pieces around the heart (12 sectors round the
+  // body's axis by 4 bands of height). Each frame a piece nearer the camera
+  // than the heart's centre is drawn after the heart and a farther one before
+  // it, so the heart sits in front of the back ribs and spine and behind the
+  // front ribs and breastbone from any side (all are see-through, so plain
+  // depth testing cannot order them).
+  const bones = []; // { mesh, c: centre in scene coordinates }
+  function splitBones(o) {
+    const g = o.geometry;
+    const pos = g.attributes.position;
+    const idx = g.index ? g.index.array : Uint32Array.from({ length: pos.count }, (_, i) => i);
+    o.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const groups = new Map();
+    for (let t = 0; t < idx.length; t += 3) {
+      v.set(0, 0, 0);
+      for (let k = 0; k < 3; k++) v.x += pos.getX(idx[t + k]) / 3, v.y += pos.getY(idx[t + k]) / 3, v.z += pos.getZ(idx[t + k]) / 3;
+      v.applyMatrix4(o.matrixWorld);
+      const sector = Math.floor(((Math.atan2(v.z, v.x) + Math.PI) / (2 * Math.PI)) * 12) % 12;
+      const band = Math.max(0, Math.min(3, Math.floor((v.y + 2.2) / 1.0)));
+      const key = sector * 4 + band;
+      let e = groups.get(key);
+      if (!e) groups.set(key, (e = { tris: [], c: new THREE.Vector3(), n: 0 }));
+      e.tris.push(idx[t], idx[t + 1], idx[t + 2]);
+      e.c.add(v);
+      e.n++;
+    }
+    for (const e of groups.values()) {
+      const piece = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(g.attributes)) piece.setAttribute(name, attr);
+      piece.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? new Uint32Array(e.tris) : new Uint16Array(e.tris), 1));
+      const mesh = new THREE.Mesh(keep(piece), o.material);
+      mesh.name = o.name;
+      mesh.position.copy(o.position);
+      mesh.quaternion.copy(o.quaternion);
+      mesh.scale.copy(o.scale);
+      o.parent.add(mesh);
+      bones.push({ mesh, c: e.c.divideScalar(e.n) });
+    }
+    o.parent.remove(o);
   }
   function useAnatomy(a) {
     if (model) return;
@@ -982,10 +1071,9 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
       keep(o.geometry);
       for (const m of [].concat(o.material)) m.dispose();
       o.material = PART_LOOK[o.name.replace(/[._]\d+$/, '')] || boneMat;
-      // The bones are drawn over the heart (both see-through), so the rib
-      // spaces stay readable in front of it.
-      o.renderOrder = SKELETON.some((n) => o.name.startsWith(n)) ? 2.5 : 2;
+      o.renderOrder = 2;
     });
+    for (const n of SKELETON) if (a.parts[n]) splitBones(a.parts[n]);
     const skin = a.parts.skin;
     const n = skin.geometry.attributes.position.count;
     skin.geometry.setAttribute('arm', new THREE.BufferAttribute(new Float32Array(n), 1));
@@ -1152,6 +1240,9 @@ function torsoScene({ THREE, OrbitControls, MarchingCubes }, stage, { arrowColor
     lastPR = pr;
     const ht = Math.round(Math.min(480, Math.max(300, w * 0.64)));
     stage.style.height = `${ht}px`;
+    // On a narrow stage the compass moves to the top left and shrinks (css),
+    // clear of lead III's name and of the row of chest names.
+    stage.classList.toggle('t3d-narrow', w < 520);
     W = w;
     H = ht;
     renderer.setPixelRatio(pr);

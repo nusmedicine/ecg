@@ -8,7 +8,7 @@
 $src = $PSScriptRoot
 $dst = Join-Path $env:TEMP 'ecg-tutor-build'
 
-robocopy $src $dst *.qmd *.yml *.css *.js *.glb /S /XD _book .quarto .claude site_libs /NFL /NDL /NJH /NJS | Out-Null
+robocopy $src $dst *.qmd *.yml *.css *.js *.glb LICENSE /S /XD _book .quarto .claude site_libs /NFL /NDL /NJH /NJS | Out-Null
 
 Push-Location $dst
 quarto render

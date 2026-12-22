@@ -116,6 +116,11 @@
 .dgb-electrode.limb circle { fill: #334155; }
 .dgb .ecg-svg .dgb-electrode text { fill: #fff; font-weight: 700; }
 .dgb .ecg-svg text.dgb-limb { fill: #1f2937; font-weight: 600; }
+/* The counting labels over the patient's right ribs: a thin halo in the skin
+   colour, so the ribs show through around them. */
+.dgb .ecg-svg text.dgb-ladder { fill: #475569; stroke: rgba(251, 241, 236, 0.9); stroke-width: 1.6px; }
+.dgb .ecg-svg text.dgb-ribnum { stroke-width: 1.6px; stroke: rgba(251, 241, 236, 0.9); }
+.dgb-elec-note { margin: 0.35rem auto 0; font-size: 0.85rem; line-height: 1.4; color: #475569; text-align: center; }
 .dgb-elec-legend { margin-top: 0.6rem; }
 .dgb-elec-legend .dgb-list.chest .dgb-num, .dgb-num.chest { background: var(--lead); }
 .dgb-elec-legend .dgb-list.limbs { margin-top: 0.2rem; }

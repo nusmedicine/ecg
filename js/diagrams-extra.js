@@ -277,49 +277,40 @@ function extreme(tr, t0, t1, sign) {
 }
 
 // A hand-drawn trace: points [x, y] in millimetres of paper (x: 1 mm = 40 ms,
-// y: 1 mm = 0.1 mV). The curve passes through every point; between points it
-// is a smooth curve that never overshoots (monotone cubic). A point with a
-// third element 'k' is a corner: the curve may change direction sharply there
-// (the peaks and troughs of the QRS complex).
+// y: 1 mm = 0.1 mV). The curve passes through every point, as one smooth
+// curve that never overshoots (monotone cubic). A point with a third element
+// 'k' is a turning point of the QRS complex. Where the trace turns back there
+// (the tip of an R or S wave, a high take-off) the curve is level at the
+// point, so each stroke of the QRS eases out of one tip and into the next, and
+// the tips are slightly rounded, as on a recorded trace; heights are exact.
+// Where it only bends (the QRS onset, the J point) it leaves along the gentler
+// side, so the QRS runs smoothly into the ST segment.
 function drawnPts(spec, step = 0.08) {
-  const runs = [];
-  let run = [spec[0]];
-  for (let i = 1; i < spec.length; i++) {
-    run.push(spec[i]);
-    if (spec[i][2] === 'k' && i < spec.length - 1) {
-      runs.push(run);
-      run = [spec[i]];
-    }
+  const n = spec.length;
+  const x = spec.map((p) => p[0]);
+  const y = spec.map((p) => p[1]);
+  const d = [];
+  for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i]));
+  const m = new Array(n);
+  m[0] = d[0];
+  m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    const turn = d[i - 1] * d[i] <= 0;
+    if (spec[i][2] === 'k') m[i] = turn ? 0 : Math.abs(d[i - 1]) < Math.abs(d[i]) ? d[i - 1] : d[i];
+    else m[i] = turn ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
   }
-  runs.push(run);
-  const out = [];
-  for (const r of runs) {
-    const n = r.length;
-    const x = r.map((p) => p[0]);
-    const y = r.map((p) => p[1]);
-    if (n === 2) {
-      if (!out.length) out.push([x[0], y[0]]);
-      out.push([x[1], y[1]]);
-      continue;
-    }
-    const d = [];
-    for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i]));
-    const m = new Array(n);
-    m[0] = d[0];
-    m[n - 1] = d[n - 2];
-    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
-    // Ends of a run that start or finish at a corner: a straight approach.
-    for (let i = 0; i < n - 1; i++) {
-      const hx = x[i + 1] - x[i];
-      const k = Math.max(2, Math.ceil(hx / step));
-      for (let j = out.length && i === 0 ? 1 : i === 0 ? 0 : 1; j <= k; j++) {
-        const u = j / k;
-        const h00 = 2 * u ** 3 - 3 * u ** 2 + 1;
-        const h10 = u ** 3 - 2 * u ** 2 + u;
-        const h01 = -2 * u ** 3 + 3 * u ** 2;
-        const h11 = u ** 3 - u ** 2;
-        out.push([x[i] + u * hx, h00 * y[i] + h10 * hx * m[i] + h01 * y[i + 1] + h11 * hx * m[i + 1]]);
-      }
+  const out = [[x[0], y[0]]];
+  for (let i = 0; i < n - 1; i++) {
+    const hx = x[i + 1] - x[i];
+    // Finer steps on the steep strokes of the QRS.
+    const k = Math.max(2, Math.ceil(hx / step), Math.ceil(Math.abs(y[i + 1] - y[i]) / (4 * step)));
+    for (let j = 1; j <= k; j++) {
+      const u = j / k;
+      const h00 = 2 * u ** 3 - 3 * u ** 2 + 1;
+      const h10 = u ** 3 - 2 * u ** 2 + u;
+      const h01 = -2 * u ** 3 + 3 * u ** 2;
+      const h11 = u ** 3 - u ** 2;
+      out.push([x[i] + u * hx, h00 * y[i] + h10 * hx * m[i] + h01 * y[i + 1] + h11 * hx * m[i + 1]]);
     }
   }
   return out;
@@ -515,11 +506,11 @@ const ST_J = 7.8; // mm: the end of the QRS complex (J point)
 const ST_RISE = 2; // mm at the J point
 const ST_BEAT = [
   [0, 0],
-  [2.2, 0],
-  [2.9, 0.9],
+  [2.4, 0],
+  [3.0, 0.9],
   [3.6, 1.4],
-  [4.3, 0.9],
-  [5.0, 0],
+  [4.2, 0.9],
+  [4.8, 0],
   [5.6, 0, 'k'],
   [5.95, -1, 'k'],
   [6.75, 11.5, 'k'],
@@ -699,6 +690,17 @@ const LAYOUT_12 = [
   ['II', 'aVL', 'V2', 'V5'],
   ['III', 'aVF', 'V3', 'V6'],
 ];
+// On a narrow screen: two columns of six, limb leads then chest leads, so
+// each lead is twice the size; the rhythm strip then shows 5 s.
+const LAYOUT_NARROW = [
+  ['I', 'V1'],
+  ['II', 'V2'],
+  ['III', 'V3'],
+  ['aVR', 'V4'],
+  ['aVL', 'V5'],
+  ['aVF', 'V6'],
+];
+const MAP_NARROW = 450;
 const ECG_SECONDS = 10;
 
 // A normal 12-lead ECG from the engine: 10 s of sinus rhythm.
@@ -739,17 +741,20 @@ export function methodMapDiagram(root) {
     after: (r) => legend(r, METHOD_STEPS, { head: 'The seven steps' }),
     draw(svg, W) {
       const { s, beats } = normalTwelve();
+      const narrow = W < MAP_NARROW;
+      const layout = narrow ? LAYOUT_NARROW : LAYOUT_12;
       const right = 30; // room for step 7 beside the whole
       const gw = W - 4 - right;
       const gx = 2;
-      const pxs = gw / ECG_SECONDS; // px per second
+      const cellT = ECG_SECONDS / 4; // each lead shows 2.5 s
+      const span = layout[0].length * cellT; // the seconds across the paper
+      const pxs = gw / span; // px per second
       const q = pxs * 0.04; // px per small square
       const mv = q * 10; // px per mV
       const tX = (t) => gx + t * pxs;
-      const cellT = ECG_SECONDS / 4;
       const labelBand = 14;
       // Each row of the grid is as tall as its biggest waves.
-      const rowR = LAYOUT_12.map((row) => {
+      const rowR = layout.map((row) => {
         let hi = 0.2;
         let lo = -0.2;
         row.forEach((name, c) => {
@@ -762,12 +767,13 @@ export function methodMapDiagram(root) {
         return { hi: hi + 0.08, lo: lo - 0.08 };
       });
       const II = leadOf(s, 'II');
-      const stripR = { hi: Math.max(...II.v) + 0.08, lo: Math.min(...II.v) - 0.08 };
+      const stripV = II.v.slice(0, Math.round(span / II.dt) + 1);
+      const stripR = { hi: Math.max(...stripV) + 0.08, lo: Math.min(...stripV) - 0.08 };
       const stripTop = 26; // room above the R waves for the R-to-R bracket
       const stripBottom = 40; // room below for the PR and QRS brackets
       // On a narrow screen the waves are small, so the rows are spaced out to
       // leave room for the badges between them.
-      const rowGap = W < 560 ? 22 : 0;
+      const rowGap = W < 560 && !narrow ? 22 : narrow ? 6 : 0;
       let y = 4 + (W < 560 ? 16 : 0);
       const rows = rowR.map((r, i) => {
         if (i) y += rowGap;
@@ -793,7 +799,7 @@ export function methodMapDiagram(root) {
         if (!(t1 > t0)) return;
         el('rect', { x: f1(tX(t0)), y: f1(y0), width: f1(tX(t1) - tX(t0)), height: f1(y1 - y0), class: 'dgx-stt', 'data-lead': lead }, stt);
       };
-      LAYOUT_12.forEach((row, ri) => {
+      layout.forEach((row, ri) => {
         const R = rows[ri];
         row.forEach((name, c) => {
           const t0 = c * cellT;
@@ -811,15 +817,15 @@ export function methodMapDiagram(root) {
           // Lead name, top left of the cell.
           const lb = tbox(tX(t0) + 4, R.top + 11, [name], 11.5, 'start', true);
           text(layer, tX(t0) + 4, R.top + 11, name, { size: 11.5, bold: true, cls: 'dgx-lead' });
-          P.box(lb);
+          P.box(grow(lb, 3)); // badges keep clear of the lead names
           if (c) el('line', { x1: f1(tX(t0)), x2: f1(tX(t0)), y1: f1(R.base - 6), y2: f1(R.base + 6), class: 'dgx-cut' }, layer);
           cells[name] = { t0, t1, tr, Y, R };
         });
       });
       // The rhythm strip: lead II for all 10 s.
       const sY = (v) => sBase - v * mv;
-      for (const b of beats) shade(b.qOff, Math.min(ECG_SECONDS, b.tOff), sTop + stripTop + labelBand - 2, sBase - stripR.lo * mv + 2, 'II strip');
-      const sPts = tracePts(II, tX, sY, 0, ECG_SECONDS);
+      for (const b of beats) if (b.qOff < span) shade(b.qOff, Math.min(span, b.tOff), sTop + stripTop + labelBand - 2, sBase - stripR.lo * mv + 2, 'II strip');
+      const sPts = tracePts(II, tX, sY, 0, span);
       el('path', { d: pathD(sPts), class: 'dgx-trace dgx-trace-12', 'data-lead': 'II strip' }, traces);
       P.poly(sPts);
       text(layer, gx + 4, sTop + stripTop + 11, 'II', { size: 11.5, bold: true, cls: 'dgx-lead' });
@@ -843,11 +849,15 @@ export function methodMapDiagram(root) {
         return [(x0 + x1) / 2, yb];
       };
       // Beats on the strip, away from the ends.
-      const mid = beats.filter((b) => b.tA > 1 && b.tOff < ECG_SECONDS - 0.5);
+      const mid = beats.filter((b) => b.tA > 1 && b.tOff < span - 0.5);
+      const pick = (i) => mid[Math.min(i, mid.length - 1)];
+      // Which beats carry which mark: spread out on the 10 s strip; on the
+      // 5 s strip, one mark per beat.
+      const use = narrow || mid.length < 8 ? { r1: 0, r2: 1, p: 2, pr: 2, qrs: 3 } : { r1: 3, r2: 4, p: 1, pr: 5, qrs: 7 };
       const rPeak = (b) => extreme(II, b.qOn, b.qOff, 1);
       // 1. Rate: R to R.
       {
-        const [b1, b2] = [mid[3] || mid[0], mid[4] || mid[1]];
+        const [b1, b2] = [pick(use.r1), pick(use.r2)];
         const r1 = rPeak(b1);
         const r2 = rPeak(b2);
         const yb = sY(Math.max(r1.v, r2.v)) - 8;
@@ -856,20 +866,20 @@ export function methodMapDiagram(root) {
       }
       // 2. Rhythm: a P wave in lead II.
       {
-        const b = mid[1] || mid[0];
+        const b = pick(use.p);
         const p = extreme(II, b.tA, b.tA + 0.12, 1);
         put(2, [tX(p.t), sY(p.v) - 2.5], ring('N NW NE W', [18, 24, 30, 38]));
       }
       // 4. PR interval and 5. QRS width: brackets under one beat each.
-      const lowest = Math.min(...II.v);
+      const lowest = Math.min(...stripV);
       const yl = sY(lowest) + 9;
       {
-        const b = mid[5] || mid[2];
+        const b = pick(use.pr);
         const m4 = bracket(tX(b.tA), tX(b.qOn), yl, -1, 4);
         put(4, [m4[0], m4[1] + 1], ring('S SW SE', [13, 16, 20]));
       }
       {
-        const b = mid[7] || mid[3];
+        const b = pick(use.qrs);
         const m5 = bracket(tX(b.qOn), tX(b.qOff), yl, -1, 5);
         put(5, [m5[0], m5[1] + 1], ring('S SE SW', [13, 16, 20]));
       }
@@ -915,7 +925,7 @@ export function methodMapDiagram(root) {
         badge(marks, c, 7, { attrs: { 'data-whole': 1 } });
         targets.push({ n: 7, at: c, to: null });
       }
-      return { height: sBottom + 4, info: { q, rows, targets, beats } };
+      return { height: sBottom + 4, info: { q, rows, targets, beats, narrow, span } };
     },
   });
 }
@@ -930,21 +940,24 @@ const WIDE_BRANCHES = [
     cond: 'Short PR interval, slurred start',
     leaf: 'Pre-excitation',
     beat: () => buildBeat({ wpw: { degree: 0.9, side: 'left' } }),
-    lead: 'aVF',
+    // Lead III shows the slow, slurred start of the QRS (the delta wave) best.
+    leads: ['III'],
   },
   {
     key: 'rbbb',
     cond: 'P wave in front, normal PR, abnormal end',
     leaf: 'Bundle branch block: look at V1',
     beat: () => buildBeat({ qrs: 'rbbb' }),
-    lead: 'V1',
+    // Lead II for the P wave in front (in V1 it is nearly flat), and V1 for
+    // the abnormal end of the QRS: the same beat in both.
+    leads: ['II', 'V1'],
   },
   {
     key: 'vent',
     cond: 'No P wave in front',
     leaf: 'Started in the ventricles. If fast and regular, treat as ventricular tachycardia',
     beat: () => buildBeat({ p: null, qrs: 'vent' }),
-    lead: 'II',
+    leads: ['II'],
   },
 ];
 const WIDE_NOTE = 'Wide with tall pointed T waves: think of high potassium';
@@ -960,27 +973,41 @@ function thumbRange() {
   let t1 = 0;
   for (const b of WIDE_BRANCHES) {
     const beat = b.beat();
-    const tr = beatLead(beat, b.lead, 0.002);
-    hi = Math.max(hi, ...tr.v);
-    lo = Math.min(lo, ...tr.v);
+    for (const L of b.leads) {
+      const tr = beatLead(beat, L, 0.002);
+      hi = Math.max(hi, ...tr.v);
+      lo = Math.min(lo, ...tr.v);
+    }
     t0 = Math.min(t0, Math.max(0, (beat.marks.pOn ?? beat.marks.qOn) - 0.05));
     t1 = Math.max(t1, Math.min(beat.duration, beat.marks.tOff + 0.06));
   }
   return { hi, lo, t0, t1 };
 }
-function thumbnail(g, x, y, w, beat, name, { hi, lo, t0, t1 } = thumbRange()) {
-  const tr = beatLead(beat, name, 0.002);
+// Several leads of the same beat are stacked, on one scale.
+// Each strip's paper is cropped to its own trace, but all are on one scale:
+// small squares of at most THUMB_Q px.
+const THUMB_Q = 8;
+const thumbWidth = (w, { t0, t1 } = thumbRange()) => Math.min(w, THUMB_Q * ((t1 - t0) / 0.04));
+function thumbnail(g, x, y, w, beat, names, { t0, t1 } = thumbRange()) {
   const q = w / ((t1 - t0) / 0.04);
-  const top = y;
-  const base = y + 16 + (hi + 0.08) * q * 10;
-  const ht = base - y + (-lo + 0.08) * q * 10;
   const X = (t) => x + (t - t0) * (q / 0.04);
-  const Y = (v) => base - v * q * 10;
-  paper(g, { x0: x, y0: top, w, h: ht, q, gx: X(0), gy: base });
-  const pts = tracePts(tr, X, Y, t0, t1);
-  el('path', { d: pathD(pts), class: 'dgx-trace', 'data-thumb': name }, g);
-  text(g, x + 4, y + 12, name, { size: 11.5, bold: true, cls: 'dgx-lead' });
-  return { h: ht, pts };
+  let top = y;
+  let pts = [];
+  names.forEach((name, i) => {
+    const tr = beatLead(beat, name, 0.002);
+    const hi = Math.max(0.15, ...tr.v);
+    const lo = Math.min(-0.15, ...tr.v);
+    const base = top + 16 + (hi + 0.06) * q * 10;
+    const ht = base - top + (-lo + 0.08) * q * 10;
+    const Y = (v) => base - v * q * 10;
+    paper(g, { x0: x, y0: top, w, h: ht, q, gx: X(0), gy: base });
+    const p = tracePts(tr, X, Y, t0, t1);
+    el('path', { d: pathD(p), class: 'dgx-trace', 'data-thumb': name }, g);
+    text(g, x + 4, top + 12, name, { size: 11.5, bold: true, cls: 'dgx-lead' });
+    if (!i) pts = p;
+    top += ht + (i < names.length - 1 ? 4 : 0);
+  });
+  return { h: top - y, pts };
 }
 
 // A box with wrapped text; returns its height.
@@ -1032,7 +1059,8 @@ export function wideQrsTreeDiagram(root) {
           const th = el('g', { class: 'dgx-leaf', 'data-key': b.key }, g);
           const box = el('rect', { x: f1(x), y: f1(ly), width: f1(cw), height: 10, rx: 5, class: 'dgx-box leaf' }, th);
           text(th, cx, ly + 7 + FS * 0.85, leafLines[i], { bold: true, anchor: 'middle', cls: 'dgx-box-t leaf' });
-          const tn = thumbnail(th, x + 7, ly + leafTextH, cw - 14, b.beat(), b.lead);
+          const tw = thumbWidth(cw - 14);
+          const tn = thumbnail(th, x + (cw - tw) / 2, ly + leafTextH, tw, b.beat(), b.leads);
           const lh = leafTextH + tn.h + 7;
           box.setAttribute('height', f1(lh));
           bottom = Math.max(bottom, ly + lh);
@@ -1060,8 +1088,8 @@ export function wideQrsTreeDiagram(root) {
           const ltH = blockH(lines.length) + 12;
           const box = el('rect', { x: f1(bx), y: f1(ly), width: f1(bw), height: 10, rx: 5, class: 'dgx-box leaf' }, th);
           text(th, bx + bw / 2, ly + 7 + FS * 0.85, lines, { bold: true, anchor: 'middle', cls: 'dgx-box-t leaf' });
-          const tw = Math.min(bw - 14, 180);
-          const tn = thumbnail(th, bx + (bw - tw) / 2, ly + ltH, tw, b.beat(), b.lead);
+          const tw = thumbWidth(Math.min(bw - 14, 180));
+          const tn = thumbnail(th, bx + (bw - tw) / 2, ly + ltH, tw, b.beat(), b.leads);
           const lh = ltH + tn.h + 7;
           box.setAttribute('height', f1(lh));
           info.branches.push({ key: b.key, x: bx, cw: bw });
@@ -1254,35 +1282,50 @@ export function timingChartDiagram(root) {
 // ---------------------------------------------------------------------------
 // Hand-drawn beats. Points are millimetres of paper: x from the start of the
 // panel (1 mm = 40 ms), y from the baseline (1 mm = 0.1 mV). A third element
-// 'k' marks a corner (the peaks of the QRS complex).
+// 'k' marks a turning point of the QRS complex (drawn with a slightly rounded
+// tip). Proportions follow a recorded beat at 25 mm/s: the P wave 2.4 mm wide
+// (96 ms) and 1 to 1.2 mm tall; a narrow QRS 2.1 to 2.3 mm (84 to 92 ms) from
+// its onset to the J point; the wide ones (bundle branch block) 3.2 to 3.6 mm.
 // ---------------------------------------------------------------------------
-const P_SMALL = [[0, 0], [1.6, 0], [2.2, 0.7], [2.8, 1], [3.4, 0.7], [4.0, 0], [5.0, 0, 'k']];
-const beatOf = (...parts) => [...P_SMALL, ...parts.flat()];
+const P_SMALL = [[0, 0], [1.6, 0], [2.2, 0.7], [2.8, 1], [3.4, 0.7], [4.0, 0]];
+const ON = [4.6, 0, 'k']; // QRS onset: PR interval 3.0 mm (120 ms)
+const beatOf = (...parts) => [...P_SMALL, ON, ...parts.flat()];
 
 const DRAWN = {
   // T-wave signs, V2 to V3.
-  normal: beatOf([[5.35, 3, 'k'], [6.1, -9, 'k'], [6.7, 0.5, 'k'], [7.8, 1.0], [9.0, 2.0], [10.2, 3.8], [11.2, 4.8], [11.7, 4.6], [12.5, 2.4], [13.3, 0.5], [14.0, 0], [17, 0]]),
-  hyperacute: beatOf([[5.35, 2.5, 'k'], [6.1, -8.5, 'k'], [6.7, 1.0, 'k'], [7.6, 2.4], [8.6, 5.0], [9.6, 8.6], [10.6, 12.2], [11.2, 13.4], [11.7, 12.8], [12.4, 9.0], [13.2, 4.0], [14.0, 1.0], [14.8, 0], [17, 0]]),
-  deWinter: beatOf([[5.35, 2.5, 'k'], [6.1, -8, 'k'], [6.7, -2.5, 'k'], [7.5, -1.8], [8.3, -0.4], [9.1, 1.8], [9.9, 5.4], [10.5, 8.6], [11.0, 9.6], [11.5, 8.6], [12.1, 5.4], [12.9, 1.8], [13.7, 0.2], [14.3, 0], [17, 0]]),
-  wellensDeep: beatOf([[5.35, 3, 'k'], [6.1, -8, 'k'], [6.7, 0.5, 'k'], [7.6, 0.6], [8.4, 0.2], [9.2, -1.5], [10.0, -4.5], [10.7, -6.8], [11.1, -7.2], [11.5, -6.8], [12.2, -4.5], [13.0, -1.5], [13.8, -0.2], [14.5, 0], [17, 0]]),
-  wellensBiphasic: beatOf([[5.35, 3, 'k'], [6.1, -8, 'k'], [6.7, 0.4, 'k'], [7.6, 0.8], [8.6, 1.8], [9.4, 2.6], [9.9, 2.7], [10.5, 1.6], [11.1, -1.2], [11.7, -2.8], [12.2, -3.0], [12.8, -2.2], [13.6, -0.6], [14.4, 0], [17, 0]]),
+  normal: beatOf([[5.0, 3, 'k'], [6.0, -9, 'k'], [6.7, 0.5, 'k'], [7.8, 1.0], [9.0, 2.0], [10.2, 3.8], [11.2, 4.8], [11.7, 4.6], [12.5, 2.4], [13.3, 0.5], [14.0, 0], [17, 0]]),
+  hyperacute: beatOf([[5.0, 2.5, 'k'], [6.0, -8.5, 'k'], [6.7, 1.0, 'k'], [7.6, 2.4], [8.6, 5.0], [9.6, 8.6], [10.6, 12.2], [11.2, 13.4], [11.7, 12.8], [12.4, 9.0], [13.2, 4.0], [14.0, 1.0], [14.8, 0], [17, 0]]),
+  deWinter: beatOf([[5.0, 2.5, 'k'], [6.0, -8, 'k'], [6.7, -2.5, 'k'], [7.5, -1.8], [8.3, -0.4], [9.1, 1.8], [9.9, 5.4], [10.5, 8.6], [11.0, 9.6], [11.5, 8.6], [12.1, 5.4], [12.9, 1.8], [13.7, 0.2], [14.3, 0], [17, 0]]),
+  wellensDeep: beatOf([[5.0, 3, 'k'], [6.0, -8, 'k'], [6.7, 0.5, 'k'], [7.6, 0.6], [8.4, 0.2], [9.2, -1.5], [10.0, -4.5], [10.7, -6.8], [11.1, -7.2], [11.5, -6.8], [12.2, -4.5], [13.0, -1.5], [13.8, -0.2], [14.5, 0], [17, 0]]),
+  wellensBiphasic: beatOf([[5.0, 3, 'k'], [6.0, -8, 'k'], [6.7, 0.4, 'k'], [7.6, 0.8], [8.6, 1.8], [9.4, 2.6], [9.9, 2.7], [10.5, 1.6], [11.1, -1.2], [11.7, -2.8], [12.2, -3.0], [12.8, -2.2], [13.6, -0.6], [14.4, 0], [17, 0]]),
 
   // Causes of ST elevation.
-  infarct: beatOf([[5.3, -1, 'k'], [5.9, 7, 'k'], [6.5, 3, 'k'], [7.4, 4.2], [8.4, 5.0], [9.3, 5.3], [10.2, 5.0], [11.0, 4.0], [11.8, 2.2], [12.6, 0.6], [13.3, 0], [17, 0]]),
-  earlyRepol: beatOf([[5.3, -0.6, 'k'], [5.9, 13, 'k'], [6.5, 2.6, 'k'], [6.75, 3.8], [7.0, 3.2], [7.4, 2.7], [8.2, 2.9], [9.0, 3.7], [9.9, 5.4], [10.8, 7.5], [11.3, 8.0], [11.8, 7.4], [12.6, 4.2], [13.4, 1.2], [14.2, 0], [17, 0]]),
-  pericarditis: [[0, 0], [1.6, 0], [2.2, 0.8], [2.8, 1.2], [3.4, 0.8], [4.0, 0], [4.5, -0.7], [5.0, -0.8, 'k'], [5.6, 9, 'k'], [6.2, -0.6, 'k'], [6.5, 1.8, 'k'], [7.3, 2.0], [8.3, 2.6], [9.3, 3.8], [10.2, 4.8], [10.7, 5.0], [11.2, 4.6], [12.0, 2.4], [12.8, 0.6], [13.5, 0], [17, 0]],
-  lvh: beatOf([[5.3, 1.5, 'k'], [6.2, -14, 'k'], [6.9, 2.0, 'k'], [7.8, 2.6], [8.8, 3.6], [9.8, 5.4], [10.6, 6.6], [11.1, 6.8], [11.6, 6.2], [12.4, 3.4], [13.2, 1.0], [14.0, 0], [17, 0]]),
-  lbbb: beatOf([[5.35, 1.0, 'k'], [6.1, -10], [6.8, -13, 'k'], [7.6, -7], [8.6, 2.5, 'k'], [9.4, 3.2], [10.4, 4.6], [11.2, 5.6], [11.7, 5.8], [12.2, 5.3], [13.0, 2.8], [13.8, 0.6], [14.6, 0], [17, 0]]),
-  aneurysm: beatOf([[5.9, -12, 'k'], [6.8, 2.5, 'k'], [7.6, 2.7], [8.6, 2.6], [9.6, 2.1], [10.4, 1.0], [11.0, -0.6], [11.6, -1.5], [12.2, -1.2], [13.0, -0.2], [13.6, 0], [17, 0]]),
-  brugadaV1: beatOf([[5.3, 1.5, 'k'], [6.0, -5, 'k'], [6.9, 4.5, 'k'], [7.8, 3.8], [8.8, 2.6], [9.8, 0.8], [10.6, -1.2], [11.2, -2.4], [11.6, -2.6], [12.1, -2.2], [12.9, -0.8], [13.6, 0], [17, 0]]),
-  brugadaV2: beatOf([[5.3, 2, 'k'], [6.0, -6, 'k'], [6.9, 5, 'k'], [7.8, 4.3], [8.8, 3.0], [9.8, 1.0], [10.6, -1.2], [11.2, -2.6], [11.6, -2.8], [12.1, -2.4], [12.9, -0.9], [13.6, 0], [17, 0]]),
+  infarct: beatOf([[4.95, -1, 'k'], [5.65, 7, 'k'], [6.6, 3, 'k'], [7.4, 4.2], [8.4, 5.0], [9.3, 5.3], [10.2, 5.0], [11.0, 4.0], [11.8, 2.2], [12.6, 0.6], [13.3, 0], [17, 0]]),
+  earlyRepol: beatOf([[4.9, -0.6, 'k'], [5.6, 13, 'k'], [6.5, 2.6, 'k'], [6.75, 3.8], [7.0, 3.2], [7.4, 2.7], [8.2, 2.9], [9.0, 3.7], [9.9, 5.4], [10.8, 7.5], [11.3, 8.0], [11.8, 7.4], [12.6, 4.2], [13.4, 1.2], [14.2, 0], [17, 0]]),
+  pericarditis: [[0, 0], [1.6, 0], [2.2, 0.8], [2.8, 1.2], [3.4, 0.8], [4.0, 0], [4.25, -0.7], [4.6, -0.8, 'k'], [5.4, 9, 'k'], [6.2, -0.6, 'k'], [6.7, 1.8, 'k'], [7.3, 2.0], [8.3, 2.6], [9.3, 3.8], [10.2, 4.8], [10.7, 5.0], [11.2, 4.6], [12.0, 2.4], [12.8, 0.6], [13.5, 0], [17, 0]],
+  lvh: beatOf([[5.0, 1.5, 'k'], [6.05, -14, 'k'], [6.9, 2.0, 'k'], [7.8, 2.6], [8.8, 3.6], [9.8, 5.4], [10.6, 6.6], [11.1, 6.8], [11.6, 6.2], [12.4, 3.4], [13.2, 1.0], [14.0, 0], [17, 0]]),
+  lbbb: [...P_SMALL, [5.0, 0, 'k'], [5.35, 1.0, 'k'], [6.1, -10], [6.8, -13, 'k'], [7.6, -7], [8.6, 2.5, 'k'], [9.4, 3.2], [10.4, 4.6], [11.2, 5.6], [11.7, 5.8], [12.2, 5.3], [13.0, 2.8], [13.8, 0.6], [14.6, 0], [17, 0]],
+  aneurysm: beatOf([[5.7, -12, 'k'], [6.8, 2.5, 'k'], [7.6, 2.7], [8.6, 2.6], [9.6, 2.1], [10.4, 1.0], [11.0, -0.6], [11.6, -1.5], [12.2, -1.2], [13.0, -0.2], [13.6, 0], [17, 0]]),
+  brugadaV1: beatOf([[5.0, 1.5, 'k'], [5.9, -5, 'k'], [6.9, 4.5, 'k'], [7.8, 3.8], [8.8, 2.6], [9.8, 0.8], [10.6, -1.2], [11.2, -2.4], [11.6, -2.6], [12.1, -2.2], [12.9, -0.8], [13.6, 0], [17, 0]]),
+  brugadaV2: beatOf([[5.0, 2, 'k'], [5.9, -6, 'k'], [6.9, 5, 'k'], [7.8, 4.3], [8.8, 3.0], [9.8, 1.0], [10.6, -1.2], [11.2, -2.6], [11.6, -2.8], [12.1, -2.4], [12.9, -0.9], [13.6, 0], [17, 0]]),
 
   // The Brugada comparison, V1 and V2.
-  normalV1: beatOf([[5.3, 2, 'k'], [6.1, -9, 'k'], [6.7, 0.3, 'k'], [7.6, 0.5], [8.6, 0.8], [9.6, 1.4], [10.4, 1.8], [10.9, 1.6], [11.6, 0.6], [12.4, 0], [17, 0]]),
-  normalV2: beatOf([[5.3, 4, 'k'], [6.1, -10, 'k'], [6.7, 0.8, 'k'], [7.6, 1.2], [8.8, 2.4], [9.8, 4.0], [10.6, 5.0], [11.1, 4.7], [11.8, 2.6], [12.6, 0.6], [13.2, 0], [17, 0]]),
-  rbbbV1: beatOf([[5.3, 2.5, 'k'], [5.9, -3.5, 'k'], [6.95, 8, 'k'], [8.2, 0, 'k'], [9.0, 0], [9.8, -0.8], [10.6, -2.6], [11.2, -3.0], [11.8, -2.4], [12.6, -0.6], [13.2, 0], [17, 0]]),
-  rbbbV2: beatOf([[5.3, 3, 'k'], [6.0, -6, 'k'], [7.0, 5, 'k'], [8.2, 0, 'k'], [9.0, 0], [9.8, -0.6], [10.6, -1.8], [11.2, -2.1], [11.8, -1.5], [12.6, -0.3], [13.2, 0], [17, 0]]),
+  normalV1: beatOf([[5.0, 2, 'k'], [6.0, -9, 'k'], [6.7, 0.3, 'k'], [7.6, 0.5], [8.6, 0.8], [9.6, 1.4], [10.4, 1.8], [10.9, 1.6], [11.6, 0.6], [12.4, 0], [17, 0]]),
+  normalV2: beatOf([[5.0, 4, 'k'], [6.0, -10, 'k'], [6.7, 0.8, 'k'], [7.6, 1.2], [8.8, 2.4], [9.8, 4.0], [10.6, 5.0], [11.1, 4.7], [11.8, 2.6], [12.6, 0.6], [13.2, 0], [17, 0]]),
+  rbbbV1: [...P_SMALL, [5.0, 0, 'k'], [5.3, 2.5, 'k'], [5.9, -3.5, 'k'], [6.95, 8, 'k'], [8.2, 0, 'k'], [9.0, 0], [9.8, -0.8], [10.6, -2.6], [11.2, -3.0], [11.8, -2.4], [12.6, -0.6], [13.2, 0], [17, 0]],
+  rbbbV2: [...P_SMALL, [5.0, 0, 'k'], [5.3, 3, 'k'], [6.0, -6, 'k'], [7.0, 5, 'k'], [8.2, 0, 'k'], [9.0, 0], [9.8, -0.6], [10.6, -1.8], [11.2, -2.1], [11.8, -1.5], [12.6, -0.3], [13.2, 0], [17, 0]],
 };
+// QRS onset and J point (mm) of each drawn beat, for the checks.
+export const DRAWN_QRS = Object.fromEntries(
+  Object.entries(DRAWN).map(([k, s]) => {
+    const ks = s.filter((p) => p[2] === 'k');
+    // The J point: the last turning point; for early repolarisation, the end of the notch.
+    const j = k === 'earlyRepol' ? 7.0 : ks[ks.length - 1][0];
+    return [k, { on: ks[0][0], j, p: [1.6, 4.0], pMax: Math.max(...s.filter((q) => q[0] <= 4.0).map((q) => q[1])) }];
+  }),
+);
+export const DRAWN_BEATS = DRAWN;
+export const drawnTrace = (spec) => drawnPts(spec);
 const BEAT_MM = [1.0, 15.2]; // the stretch of paper shown for one drawn beat
 const specRange = (specs) => {
   const ys = specs.flat().map((p) => p[1]);
@@ -1516,18 +1559,18 @@ const SYM = { up: '▲', down: '▼', level: '–' };
 // The 12 leads in the standard layout, each cell marked up, down or level.
 const CELL_W = 42;
 const CELL_H = 21;
-function leadMap(g, x, y, map) {
+function leadMap(g, x, y, map, cw = CELL_W) {
   const mg = el('g', { class: 'dgx-lmap' }, g);
   LAYOUT_12.forEach((row, r) =>
     row.forEach((name, c) => {
       const s = map[name];
-      const cx = x + c * CELL_W;
+      const cx = x + c * cw;
       const cy = y + r * CELL_H;
-      el('rect', { x: f1(cx + 0.5), y: f1(cy + 0.5), width: CELL_W - 1, height: CELL_H - 1, class: `dgx-cell ${s}`, 'data-lead': name, 'data-st': s }, mg);
-      text(mg, cx + CELL_W / 2, cy + 14.5, `${name} ${SYM[s]}`, { size: 11, anchor: 'middle', cls: `dgx-cell-t ${s}` });
+      el('rect', { x: f1(cx + 0.5), y: f1(cy + 0.5), width: cw - 1, height: CELL_H - 1, class: `dgx-cell ${s}`, 'data-lead': name, 'data-st': s }, mg);
+      text(mg, cx + cw / 2, cy + 14.5, `${name} ${SYM[s]}`, { size: 11, anchor: 'middle', cls: `dgx-cell-t ${s}` });
     }),
   );
-  return { w: 4 * CELL_W, h: 3 * CELL_H };
+  return { w: 4 * cw, h: 3 * CELL_H };
 }
 
 export function stLookalikesDiagram(root) {
@@ -1558,59 +1601,69 @@ export function stLookalikesDiagram(root) {
         text(kg, kx + 30, y + 13.5, word, { cls: 'dgx-key-t' });
         kx += w;
       }
-      y += 30;
+      y += 28;
+      // One scale for every beat, so the rows compare: small squares of q px,
+      // the tallest beat (deep S waves) about 130 px. Each beat's paper is
+      // cropped to its own trace, so short beats take short rows.
       const span = BEAT_MM[1] - BEAT_MM[0];
-      const mapW = 4 * CELL_W;
+      const ranges = LOOKALIKES.map((L) => {
+        const ys = drawnPts(L.spec).filter((p) => p[0] >= BEAT_MM[0] && p[0] <= BEAT_MM[1]).map((p) => p[1]);
+        return [Math.floor(Math.min(...ys) - 0.6), Math.ceil(Math.max(...ys) + 0.6)];
+      });
+      const tallest = Math.max(...ranges.map(([lo, hi]) => hi - lo));
+      const cellW = W < 300 ? 38 : CELL_W;
+      const mapW = 4 * cellW;
       const mapH = 3 * CELL_H;
-      const gap = 14;
-      // Wide: name and line | beat | map. Middle: name and line above, beat
-      // and map beside each other. Narrow: all stacked.
-      const beatW0 = Math.min(136, W - 4);
-      const wide = W - mapW - beatW0 - 2 * gap >= 200;
-      const besides = !wide && W - mapW - gap >= 110;
-      const beatW = wide ? beatW0 : besides ? Math.min(136, W - mapW - gap - 4) : Math.min(170, W - 4);
-      const q = beatW / span;
+      const gap = W < 300 ? 8 : 14;
+      // The beat's width: up to 5.6 px a small square; on a phone, what is
+      // left beside the lead map.
+      const q = Math.min(5.6, 130 / tallest, (W - 4 - mapW - gap) / span);
+      const beatW = q * span;
+      // Wide: name and features | beat | map, in one line. Otherwise the
+      // words above, the beat and the map side by side under them.
+      const wide = W - mapW - beatW - 2 * gap - 4 >= 150;
+      const besides = true;
+      const textCol = wide ? W - mapW - beatW - 2 * gap - 4 : W - 4;
+      const rowGap = wide ? 12 : 16;
       LOOKALIKES.forEach((L, i) => {
         const g = el('g', { class: 'dgx-look-row', 'data-key': L.key }, svg);
-        if (i) el('line', { x1: 2, x2: f1(W - 2), y1: f1(y - 8), y2: f1(y - 8), class: 'dgx-divider' }, g);
-        const [lo, hi] = specRange([L.spec]);
+        if (i) el('line', { x1: 2, x2: f1(W - 2), y1: f1(y - rowGap / 2 - 1), y2: f1(y - rowGap / 2 - 1), class: 'dgx-divider' }, g);
+        const [lo, hi] = ranges[i];
         const bh = (hi - lo) * q;
-        const textCol = wide ? W - mapW - beatW - 2 * gap - 4 : W - 4;
         const nameL = wrap(`${String.fromCharCode(97 + i)}. ${L.name}`, textCol, 12.5, true);
         const shapeL = wrap(L.shape, textCol, FS);
         const lineL = wrap(L.line, textCol, FS, true);
         const tg = el('g', { class: 'dgx-look-text' }, g);
         let ty = y + 12.5 * 0.85;
         text(tg, 2, ty, nameL, { size: 12.5, bold: true, cls: 'dgx-look-name' });
-        ty += blockH(nameL.length, 12.5) + 4;
+        ty += blockH(nameL.length, 12.5) + 3;
         text(tg, 2, ty, shapeL, { cls: 'dgx-look-shape' });
-        ty += blockH(shapeL.length) + 4;
+        ty += blockH(shapeL.length) + 3;
         text(tg, 2, ty, lineL, { bold: true, cls: 'dgx-look-line' });
         const textH = ty - y + blockH(lineL.length) - FS * 0.85;
+        const art = Math.max(bh, mapH);
         let rowH;
+        let bx;
+        let by;
+        let mx;
         if (wide) {
-          const bx = W - 2 - mapW - gap - beatW;
-          const D = drawnPanel(g, { x: bx, y, q, mx0: BEAT_MM[0], mx1: BEAT_MM[1], my0: lo, my1: hi, spec: L.spec, lead: L.lead });
-          leadMap(g, W - 2 - mapW, y, L.map);
-          rowH = Math.max(textH, bh, mapH);
-          info.rows.push({ key: L.key, pts: D.pts });
+          bx = W - 2 - mapW - gap - beatW;
+          mx = W - 2 - mapW;
+          by = y;
+          rowH = Math.max(textH, art);
         } else {
-          const y2 = y + textH + 8;
-          if (besides) {
-            const D = drawnPanel(g, { x: 2, y: y2, q, mx0: BEAT_MM[0], mx1: BEAT_MM[1], my0: lo, my1: hi, spec: L.spec, lead: L.lead });
-            leadMap(g, 2 + beatW + gap, y2, L.map);
-            rowH = textH + 8 + Math.max(bh, mapH);
-            info.rows.push({ key: L.key, pts: D.pts });
-          } else {
-            const D = drawnPanel(g, { x: 2, y: y2, q, mx0: BEAT_MM[0], mx1: BEAT_MM[1], my0: lo, my1: hi, spec: L.spec, lead: L.lead });
-            leadMap(g, 2, y2 + bh + 8, L.map);
-            rowH = textH + 8 + bh + 8 + mapH;
-            info.rows.push({ key: L.key, pts: D.pts });
-          }
+          bx = 2;
+          mx = W - 2 - mapW;
+          by = y + textH + 6;
+          rowH = textH + 6 + art;
         }
-        y += rowH + 18;
+        // Beat and map centred on each other.
+        const D = drawnPanel(g, { x: bx, y: by + (art - bh) / 2, q, mx0: BEAT_MM[0], mx1: BEAT_MM[1], my0: lo, my1: hi, spec: L.spec, lead: L.lead });
+        leadMap(g, mx, by + (art - mapH) / 2, L.map, cellW);
+        info.rows.push({ key: L.key, pts: D.pts, h: bh });
+        y += rowH + rowGap;
       });
-      return { height: y - 12, info: { ...info, wide, besides, q } };
+      return { height: y - rowGap + 2, info: { ...info, wide, besides, q } };
     },
   });
 }

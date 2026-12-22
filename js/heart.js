@@ -795,7 +795,7 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   const regions = {};
   const outlineClip = clip('outline', OUTLINE);
   bend(clipPaths.outline, 'outline');
-  const body = el('g', { 'clip-path': outlineClip }, g);
+  const body = el('g', { 'clip-path': outlineClip, id: `${id}-body` }, g);
   el('rect', { x: -300, y: -300, width: 600, height: 600, class: 'hv-rest' }, body); // fills hairline seams
   const REGION_MAP = { ra: 'A', la: 'A', septum: 'Vm', lv: 'VL', rv: 'VR' };
   for (const rid of REGION_IDS) {
@@ -861,8 +861,17 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   }
   // Papillary muscles, standing in each ventricle, and the chordae from
   // their tips to the leaflets: one path, redrawn as the ventricles move and
-  // the leaflets swing (see applyMech).
-  const papEl = el('path', { d: bent(BEND.pap, mapsFor(null)), class: 'hv-pap' }, g);
+  // the leaflets swing (see applyMech), drawn as edges only. The muscles are
+  // filled with a copy of the muscle and its waves (a <use> of the body,
+  // clipped to the path), so they take their ventricle's activation shading
+  // with no extra writes: the copy follows the original.
+  const papEl = el('path', { d: bent(BEND.pap, mapsFor(null)), class: 'hv-pap', id: `${id}-pap` }, defs);
+  {
+    const cp = el('clipPath', { id: `${id}-papclip` }, defs);
+    el('use', { href: `#${id}-pap` }, cp);
+    el('use', { href: `#${id}-body` }, el('g', { 'clip-path': `url(#${id}-papclip)` }, g));
+    el('use', { href: `#${id}-pap`, class: 'hv-pap-edge' }, g);
+  }
   // The outflow tracts, in front of the cut (see OUTFLOW): the wall strips,
   // then the channels. The conduction system is drawn over them.
   bend(el('path', { d: bent(BEND.outflowWall, mapsFor(null)), class: 'hv-ofwall' }, g), 'outflowWall');

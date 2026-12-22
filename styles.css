@@ -169,6 +169,18 @@
   background: var(--lead); border-color: var(--lead); color: #fff;
 }
 
+/* Great vessels, in every heart figure: arteries leaving the left heart (and
+   the pulmonary veins, which carry blood from the lungs) a warm red, distinct
+   from the rose of the muscle; the venae cavae and the pulmonary arteries a
+   blue-grey. */
+:root {
+  --art-fill: #f2b5ac; --art-edge: #b9483e;
+  --ven-fill: #dde2ec; --ven-edge: #95a1b7;
+}
+/* The coronary-arteries figure (js/diagrams-basics.js) draws the same tubes. */
+.ecg-svg .dgb-tube.art { stroke: var(--art-fill); }
+.ecg-svg .dgb-tube-edge.art { stroke: var(--art-edge); }
+
 /* Heart picture (js/heart.js). Muscle at rest is rose; a depolarising front
    is amber and leaves a quieter amber tint behind it; a repolarising front is
    blue and leaves the muscle at rest again. */
@@ -188,17 +200,17 @@
 .hv-leaflet { fill: none; stroke: #b48580; stroke-width: 2.2; stroke-linecap: round; }
 .hv-of { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; } /* outflow tracts */
 .hv-ofwall { fill: var(--h-rest); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; }
-.hv-pap { fill: var(--h-rest); stroke: var(--h-edge); stroke-width: 0.7; stroke-linejoin: round; } /* papillary muscles and chordae */
+.hv-pap { fill: none; stroke: var(--h-edge); stroke-width: 0.7; stroke-linejoin: round; } /* papillary muscles and chordae: edges (filled by a clipped copy of the muscle) */
 .hv-cusps path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
-.hv-cusps.art path { stroke: #a8716b; }
+.hv-cusps.art path { stroke: #8f3027; }
 .hv-cusps.ven path { stroke: #6f7d98; }
 .hv-flow { fill: none; stroke: #b5524a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hv-tube { fill: none; stroke-linecap: butt; }
 .hv-tube-edge { fill: none; stroke-linecap: butt; }
-.hv-tube.art { stroke: #f2d8d4; }
-.hv-tube-edge.art { stroke: #c4948e; }
-.hv-tube.ven { stroke: #dde2ec; }
-.hv-tube-edge.ven { stroke: #95a1b7; }
+.hv-tube.art { stroke: var(--art-fill); }
+.hv-tube-edge.art { stroke: var(--art-edge); }
+.hv-tube.ven { stroke: var(--ven-fill); }
+.hv-tube-edge.ven { stroke: var(--ven-edge); }
 .ecg-svg text.hv-vlabel { fill: #8a94a6; font-size: 10px; font-weight: 600; }
 .hv-band { fill: none; stroke: var(--h-rest); stroke-width: 9; stroke-linecap: butt; }
 .hv-band.edge { stroke: var(--h-edge); stroke-width: 11; }

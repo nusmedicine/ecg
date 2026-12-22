@@ -85,6 +85,10 @@ export const P_WAVES = {
   // An atrial focus somewhere other than the sinus node.
   // Drawn as an up-then-down P so that it is visibly a different shape in lead II.
   ectopic: [G(0.03, 0.014, [0.1, 0.1, 0]), G(0.065, 0.014, [-0.02, -0.09, 0.03])],
+  // Backwards from the AV junction during re-entry (SVT): short and sharp,
+  // about 0.13 mV down in II and III, 0.15 mV in aVF and 0.11 mV up in V1. Its tip
+  // comes 24 ms after the event's tA.
+  retro: [G(0.024, 0.012, [0, -0.15, 0.12])],
 };
 
 // T wave timing. A T wave is a lopsided bump that rises over T_RISE of its
@@ -168,8 +172,8 @@ const stretch = (comps, k, amp = 1) => comps.map((c) => ({ ...c, t: c.t * k, sig
 //              symmetric T waves (about 2.2 times the normal height), QT not
 //              long; 2 also a flat, wide P and (in buildBeat) a PR of 240 ms;
 //              3 also a QRS about 160 ms wide and the P nearly gone; 4 a sine
-//              wave (QRS and T merged, no P; buildBeat makes the beat 1.2 s
-//              long, about 50 a minute)
+//              wave (QRS and T merged into wide, blunt, lopsided swings, no
+//              P; buildBeat makes the beat 1.35 s long, about 45 a minute)
 //   lowPotassium  true: flat or slightly inverted T, a U wave after it
 //              (largest in V2 and V3) and slight ST depression
 //   qt         the QT in seconds (e.g. 0.56): the T wave is moved and widened
@@ -184,10 +188,32 @@ const stretch = (comps, k, amp = 1) => comps.map((c) => ({ ...c, t: c.t * k, sig
 //              the caller's, through the beat's duration)
 //   paced      true: a pacing spike and a wide QRS shaped like left bundle
 //              branch block (buildBeat leaves out the P wave unless one is asked for)
+//   tScale     multiply the T wave by this (e.g. 0.2: a low T, as drawn in
+//              flutter so that it does not add bumps among the flutter waves)
+//   sine       { amp, width, lobe2 }: the beat-to-beat variation of the
+//              potassium 4 sine wave (all 1 by default)
 //   lafb       true: block in the front division of the left bundle branch
 //              (left anterior fascicular block): left axis deviation, QRS
 //              still narrow; with qrs 'rbbb', two of the three routes blocked
 // (buildBeat also takes atrialPaced: true, a pacing spike before the P wave.)
+// The sine wave of a very high potassium level: QRS and T merged into one
+// wide, slow swing. Blunt, lopsided lobes: a broad upswing with a rounded,
+// flattened top (two overlapping bumps), a broader and lower downswing, and
+// a small late return. amp, width and lobe2 (the downswing's size) vary a
+// little from beat to beat in a strip. (The arrow is turned a little forward
+// so the wave shows in V3 as well.)
+const SINE_DIR = [0.55, 0.8, 0.35];
+function sineLobes({ amp = 1, width = 1, lobe2 = 1 }) {
+  const w = width;
+  const v = (k) => scale(SINE_DIR, k * amp);
+  return [
+    A(0.08 * w, 0.045 * w, 0.06 * w, v(0.45)),
+    A(0.15 * w, 0.045 * w, 0.07 * w, v(0.45)),
+    A(0.43 * w, 0.11 * w, 0.15 * w, v(-0.48 * lobe2)),
+    A(0.75 * w, 0.08 * w, 0.11 * w, v(0.1)),
+  ];
+}
+
 export function ventricularComplex({
   qrs = 'normal',
   rotate = 0,
@@ -200,6 +226,8 @@ export function ventricularComplex({
   rvStrain = false,
   paced = false,
   lafb = false,
+  tScale = 1,
+  sine = null,
 } = {}) {
   const Q = QRS_TYPES[paced ? 'paced' : qrs];
   let vent = Q.qrs;
@@ -283,16 +311,14 @@ export function ventricularComplex({
     dur *= 1.8;
   }
   if (potassium >= 4) {
-    // Sine wave: one broad swing up and one down, QRS and T merged.
-    // (The arrow is turned a little forward so the wave shows in V3 as well.)
-    const sw = [0.55, 0.8, 0.35];
-    vent = [G(0.1, 0.05, scale(sw, 0.9)), G(0.27, 0.06, scale(sw, -0.5)), G(0.42, 0.06, scale(sw, 0.12))];
-    dur = 0.2;
-    tEnd = 0.5;
-    tW = 0.3;
+    vent = sineLobes(sine || {});
+    dur = 0.25;
+    tEnd = 0.88;
+    tW = 0.6;
     noT = true;
     st = null;
   }
+  if (tScale !== 1) T = scale(T, tScale);
   if (lowPotassium) {
     T = scale(T, -0.12);
     st = add(st || [0, 0, 0], [-0.04, -0.05, -0.02]);
@@ -344,7 +370,7 @@ function pWave(p, potassium) {
 //             default sinus, or none for a paced beat or potassium 4
 //   pr        PR interval (s); 0.16 by default, 0.24 with potassium 2 and 3
 //   pOn       start of the P wave (s)
-//   duration  length of the beat (s): 0.8 (75 a minute), 1.2 with potassium 4
+//   duration  length of the beat (s): 0.8 (75 a minute), 1.35 with potassium 4
 //   atrialPaced  true: a pacing spike just before the P wave (a wire in the
 //             right atrium); the QRS is normal
 // marks: pOn, qNode (ventricles fire), qOn, qOff, tOn, tPeak, tOff, and
@@ -354,10 +380,11 @@ export function buildBeat(opts = {}) {
   const k = vopts.potassium || 0;
   const p = pOpt !== undefined ? pOpt : vopts.paced || k >= 4 ? null : 'sinus';
   const pr = prOpt ?? (k >= 2 && k < 4 ? 0.24 : 0.16);
-  const duration = dOpt ?? (k >= 4 ? 1.2 : 0.8);
+  const duration = dOpt ?? (k >= 4 ? 1.35 : 0.8);
   const qrs = vopts.paced ? 'vent' : vopts.qrs || 'normal';
   const V = ventricularComplex(vopts);
-  const qNode = p ? pOn + pr : 0.2;
+  // (The sine wave is so wide that it starts earlier, to fit in a 1 s beat.)
+  const qNode = p ? pOn + pr : k >= 4 ? 0.1 : 0.2;
   const { atrialPaced = false } = vopts;
   const components = [
     ...(p && atrialPaced ? [{ ...SPIKE, t: pOn - 0.006 }] : []),
@@ -1123,9 +1150,12 @@ export const RHYTHMS = {
     label: 'Regular narrow tachycardia (SVT)',
     site: 'junction',
     origin: 'junction',
-    make: (d) => ({ events: every(0.25, 1 / 3, d, (t) => ({ tA: +(t + 0.05).toFixed(3), p: 'low', tV: t, link: 'j' })) }),
+    // The retrograde P's tip falls 78 ms after the QRS starts, at the very end
+    // of the QRS: a small extra S wave in II, III and aVF and a small extra
+    // r wave in V1.
+    make: (d) => ({ events: every(0.25, 1 / 3, d, (t) => ({ tA: +(t + 0.054).toFixed(3), p: 'retro', tV: t, link: 'j' })) }),
     read: [
-      'No P wave in front of the QRS. A small inverted P sits just after each QRS in II: the atria are activated backwards, from the AV junction.',
+      'No P wave in front of the QRS. A small inverted P wave sits at the very end of each QRS: a notch that looks like a small S wave in II, III and aVF (and a small extra r wave in V1). The atria are activated backwards, from the AV junction.',
       'Each P follows its QRS at the same short distance. The rhythm is fast (about 180 a minute) and perfectly regular.',
       'Narrow: the ventricles are activated through the normal conduction system.',
     ],
@@ -1166,6 +1196,20 @@ export const RHYTHMS = {
       'Wide, and the width and the slurred start (the delta wave) change from beat to beat: each impulse gets to the ventricles partly through the accessory pathway, which does not slow it down.',
     ],
   },
+  // The sine wave of a very high potassium level: slow, wide, blunt swings
+  // with no P waves, each a little different from the last.
+  sineWave: {
+    label: 'Sine wave (very high potassium)',
+    site: 'ventricle',
+    origin: 'ventricle',
+    menu: false,
+    make: (d) => sineWaveEvents(d),
+    read: [
+      'None.',
+      'Slow (about 45 a minute) and nearly regular; the spacing, height and width of the swings change slightly from beat to beat.',
+      'No separate QRS complex and T wave: each beat is one wide, blunt, lopsided swing up and a broader one down. Cardiac arrest is close.',
+    ],
+  },
   pacedAtrial: {
     label: 'Atrial paced rhythm',
     site: 'atrium',
@@ -1192,13 +1236,28 @@ export const RHYTHMS = {
   },
 };
 
+// Sine wave: beats about 1.33 s apart (1.25 to 1.42), each with its own
+// small changes of height, width and downswing.
+function sineWaveEvents(d) {
+  const rnd = seeded(3);
+  const events = [];
+  for (let t = 0.1; t < d; ) {
+    const sine = { amp: +(0.9 + 0.2 * rnd()).toFixed(3), width: +(0.93 + 0.14 * rnd()).toFixed(3), lobe2: +(0.85 + 0.3 * rnd()).toFixed(3) };
+    events.push({ tA: null, tV: +t.toFixed(3), link: 'v', vopts: { potassium: 4, sine }, adapt: false });
+    t += 1.25 + 0.17 * rnd();
+  }
+  return { events };
+}
+
 // Atrial flutter at 300 a minute with n:1 conduction (n = 2 or 4).
 function flutterEvents(d, n) {
   const cycle = 0.2;
   const start = 0.1;
   const events = [];
   for (let i = 0, t = start; t < d; i++, t = +(start + i * cycle).toFixed(3)) {
-    if (i % n === 0) events.push({ tA: t, tV: +(t + 0.22).toFixed(3), link: 'av' });
+    // The T wave is drawn low, so that it does not add bumps among the
+    // flutter waves (in life it is mostly lost in them).
+    if (i % n === 0) events.push({ tA: t, tV: +(t + 0.22).toFixed(3), link: 'av', vopts: { tScale: 0.2 } });
     else events.push({ tA: t, tV: null, link: 'blocked' });
   }
   return { events, flutter: { start, cycle, amp: 0.25 } };

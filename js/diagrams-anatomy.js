@@ -601,23 +601,27 @@ export function territoriesDiagram(root) {
       `C${T(78, 78)} ${T(86, 80)} ${T(92, 80)}`;
     el('path', { d: dia, class: 'dga-diaphragm' }, svg);
     text(svg, 4, cy + 71, 'diaphragm', 'dga-small-label', 'start');
-    // Great vessels, drawn first so the heart covers their roots: open tubes
-    // (side walls, no line across the cut end). The superior vena cava runs up
-    // beside the ascending aorta almost to the rim; the aortic arch is kept low
-    // so that the heart itself can be large.
+    // Great vessels (as in the coronary-arteries figure and js/heart.js):
+    // open tubes (side walls, no line across the cut end). Behind the heart,
+    // drawn first so it covers their roots: the superior vena cava, running up
+    // beside the ascending aorta almost to the rim, and the aorta, rising from
+    // behind the pulmonary trunk toward the patient's right, arching (kept low,
+    // so that the heart itself can be large) and going down behind the heart.
+    // The pulmonary trunk is drawn after the heart (below): it leaves the top
+    // of the right ventricle in front of the aortic root, rises toward the
+    // patient's left and divides under the arch; its left branch passes in
+    // front of the descending aorta.
     const tube = (d, kind, w) => {
       el('path', { d, class: `dga-tube-edge ${kind}`, 'stroke-width': f1(k * w + 2.5) }, svg);
       el('path', { d, class: `dga-tube ${kind}`, 'stroke-width': f1(k * w) }, svg);
     };
     tube(`M${T(-47, -106)} L${T(-47, -50)}`, 'ven', 16); // superior vena cava
-    tube(`M${T(-8, -50)} C${T(-12, -78)} ${T(-2, -92)} ${T(19, -92)} C${T(36, -92)} ${T(46, -82)} ${T(46, -66)} L${T(46, -52)}`, 'art', 17.5); // aorta
-    tube(`M${T(14, -52)} C${T(16, -62)} ${T(22, -70)} ${T(34, -72)}`, 'ven', 15); // pulmonary trunk
+    tube(`M${T(-6, -50)} C${T(-12, -78)} ${T(-2, -92)} ${T(19, -92)} C${T(36, -92)} ${T(46, -82)} ${T(46, -66)} L${T(46, -52)}`, 'art', 17.5); // aorta
     // Vessel names: the vena cava just outside the rim at the top of its stub
-    // (inside, the aVR axis leaves no room beside it), the aorta beside its
-    // descending limb.
+    // (inside, the aVR axis leaves no room beside it), the aorta over its arch.
     text(svg, cx - 68, cy - 106, 'vena cava', 'dga-vessel', 'end');
     line(svg, [cx - 66, cy - 105], [X(-47) - 8.5, Y(-102)], 'dga-leader');
-    text(svg, X(46) + 14, cy - 56, 'aorta', 'dga-vessel', 'start');
+    text(svg, X(19), Y(-92) - 14, 'aorta', 'dga-vessel', 'middle');
     const defs = el('defs', {}, svg);
     el('path', { d: outline }, el('clipPath', { id }, defs));
     el('path', { d: outline, class: 'dga-muscle' }, svg);
@@ -633,6 +637,13 @@ export function territoriesDiagram(root) {
     el('path', { d: `M${T(-30, -58)} C${T(-46, -30)} ${T(-48, 14)} ${T(-40, 49)}`, class: 'dga-groove' }, clip);
     el('path', { d: `M${T(24, -56)} C${T(30, -16)} ${T(46, 34)} ${T(62, 69)}`, class: 'dga-groove' }, clip);
     el('path', { d: outline, class: 'dga-edge' }, svg);
+    // On the front of the heart: the right atrial appendage, an ear of the
+    // right atrium lying over the root of the aorta; the outflow of the right
+    // ventricle, rising to the pulmonary trunk (filled, edged only along its
+    // sides); then the trunk and its left branch, in front of the aorta.
+    el('path', { d: `M${T(-44, -50)} C${T(-42, -62)} ${T(-32, -70)} ${T(-17, -68)} C${T(-19, -62)} ${T(-22, -57)} ${T(-22, -50)} C${T(-30, -46)} ${T(-38, -46)} ${T(-44, -50)} Z`, class: 'dga-appendage' }, svg);
+    el('path', { d: `M${T(2, -44)} C${T(5, -52)} ${T(7, -58)} ${T(8, -63)} L${T(24, -63)} C${T(24, -56)} ${T(26, -50)} ${T(30, -44)}`, class: 'dga-conus' }, svg);
+    tube(`M${T(16, -61)} C${T(17, -72)} ${T(24, -80)} ${T(36, -82)} C${T(50, -84)} ${T(62, -84)} ${T(74, -83)}`, 'ven', 15); // pulmonary trunk and left branch
     // Chamber names. Only the right ventricle has room for its name; the
     // right atrium is named beside it, and the left ventricle (a strip on the
     // left border, mostly under the lateral band) outside the circle, pointing

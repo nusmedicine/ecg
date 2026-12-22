@@ -537,10 +537,13 @@ function leadZoom(parent, { leads, mv, fixed, lead: first, frame, onSelect }) {
   const plot = el('svg', { x: ZOOM.left, y: ZOOM.top, width: PLOT_W, height: PLOT_H, class: 'zoom-plot' }, svg);
   const tGrid = el('g', {}, plot);
   const steps = Math.floor(mv * 10 + 1e-9);
+  // Labels every 0.5 mV, or every 1 mV when the range is large.
+  const every = mv > 2 ? 10 : 5;
   for (let k = -steps; k <= steps; k++) {
     const y = yl(k / 10);
     el('line', { x1: 0, x2: PLOT_W, y1: y, y2: y, class: `zgrid${k === 0 ? ' base' : k % 5 ? '' : ' major'}` }, plot);
-    if (k % 5) continue;
+    // (Not at the very top or bottom edge, where the units are written.)
+    if (k % every || (every === 10 && Math.abs(k) === steps)) continue;
     const t = el('text', { x: ZOOM.left - 7, y: ZOOM.top + y + 4, 'text-anchor': 'end', class: 'zoom-tick' }, svg);
     t.textContent = fmtMv(k);
   }
@@ -657,15 +660,20 @@ function leadZoom(parent, { leads, mv, fixed, lead: first, frame, onSelect }) {
 //   frame: a list of beat marks that fixes the time windows, whatever the
 //          data. Quizzes need it: windows fitted to each case would give
 //          away its intervals in the axis labels.
+//   mv   : the enlarged view's range (default: the grid's)
+// With `overlap` the twelve strips sit on one sheet of paper with no gaps,
+// and a complex too tall for its strip runs on into the strips above or
+// below it, as on a printed ECG of very tall complexes; only the edge of the
+// sheet clips it. The scale stays the usual one.
 // Picking a strip, or a lead in the enlarged view's menu, calls
 // onPick(name) (which should end in highlight(name)) or, if there is no
 // onPick, highlights the lead directly.
 // ---------------------------------------------------------------------------
 export function leadGrid(
   parent,
-  { leads = LEADS_12, cols = 4, w = 200, h: ht = 110, tmax = 0.8, mv = 1.4, fixed = false, onPick, zoom = false } = {},
+  { leads = LEADS_12, cols = 4, w = 200, h: ht = 110, tmax = 0.8, mv = 1.4, fixed = false, onPick, zoom = false, overlap = false } = {},
 ) {
-  const grid = h('div', { className: 'ecg-grid12' }, parent);
+  const grid = h('div', { className: overlap ? 'ecg-grid12 overlap' : 'ecg-grid12' }, parent);
   grid.style.setProperty('--cols', cols);
   // On a phone, grids wider than two columns fold to two.
   if (cols <= 2) grid.classList.add('keep-cols');
@@ -686,7 +694,7 @@ export function leadGrid(
   }
   const firstLead = zoom?.lead || (leads.includes('II') ? 'II' : leads[0]);
   const big = zoom
-    ? leadZoom(parent, { leads, mv, fixed, lead: firstLead, frame: zoom.frame || null, onSelect: pickLead })
+    ? leadZoom(parent, { leads, mv: zoom.mv || mv, fixed, lead: firstLead, frame: zoom.frame || null, onSelect: pickLead })
     : null;
 
   function highlight(name) {

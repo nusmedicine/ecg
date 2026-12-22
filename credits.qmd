@@ -1,0 +1,44 @@
+# Image and software credits {.unnumbered}
+
+## Figures
+
+The two-dimensional figures in this book were drawn for it. They are not
+copies or tracings of other illustrations. The following were used as
+references for proportion and layout:
+
+- "Human Heart", NIAID NIH BioArt Source, entry 228
+  (<https://bioart.niaid.nih.gov/bioart/228>). Public domain.
+- Heart illustrations from Servier Medical Art (<https://smart.servier.com>),
+  licensed under CC BY 4.0.
+- From Wikimedia Commons: "Heart normal" (Wapcaplet), "Coronary arteries"
+  (Patrick J. Lynch, medical illustrator; C. Carl Jaffe, MD, cardiologist),
+  "Conduction system of the heart" (Madhero88), "Precordial leads in ECG"
+  (Mikael Häggström, CC0) and plate 112 of Gray's *Anatomy* (public domain).
+
+The ECG traces come from the book's own simulator, except where a figure says
+that its traces are drawn examples.
+
+## Three-dimensional body model
+
+The body in the three-dimensional figures in chapters 1 and 6 is adapted from
+BodyParts3D:
+
+> BodyParts3D, © The Database Center for Life Science licensed under CC
+> Attribution 4.0 International
+
+- Source: BodyParts3D version 4.0, Database Center for Life Science
+  (<https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html>).
+- Licence: Creative Commons Attribution 4.0 International
+  (<https://creativecommons.org/licenses/by/4.0/>).
+- Changes made: the skin was rebuilt as one smooth surface from the hips to
+  the neck, with the arms removed. The ventricles, which the source provides
+  only as cavities, were given an approximate wall. All parts were simplified,
+  grouped, moved so that the heart is at the centre, scaled and compressed.
+  The positions of the chest electrodes were worked out from the model's ribs,
+  sternum and clavicles.
+
+## Software
+
+- three.js, release 160, © three.js authors, MIT License.
+- meshoptimizer decoder, © Arseny Kapoulkine, MIT License.
+- The book is built with Quarto.

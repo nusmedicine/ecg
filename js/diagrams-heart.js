@@ -278,9 +278,11 @@ const LOOP = [
   { d: polyD(smooth(LV_WALL)), at: 0.5, off: 20, wall: true },
   // Back up the accessory pathway (beside it, outside the heart). Badge further out.
   { d: 'M 101,34 C 113,18 112,-6 101,-21', at: 0.5, off: 13 },
-  // Through the left atrial wall and down the atrial septum to the AV node.
-  // Badge inside the left atrium, under the roof.
-  { d: polyD(smooth([...LA_WALL.filter((p) => p[1] < -14), ...toAVNode])), at: 0.4, off: -17, wall: true },
+  // Across the back wall of the left atrium and behind the aortic root (it
+  // is drawn under the great arteries, which lie in front) to the atrial
+  // septum, then down the septum onto the AV node. Badge inside the left
+  // atrium, under the arrow.
+  { d: 'M 84,-26 C 66,-38 46,-41 30,-40 C 16,-39 4,-38 0,-34 C -2,-30 -3,-24 -4.5,-18', at: 0.16, off: -14, wall: true, behind: true },
 ];
 
 // Sinus rhythm with pre-excitation: from the SA node through the atrial walls,
@@ -429,7 +431,11 @@ export function reentryDiagram(root) {
   {
     const svg = hv.svg;
     const loc = el('g', { transform: LOCAL, class: 'dh-loop' }, svg);
-    const legs = LOOP.map((leg) => arrow(loc, leg.d, leg.wall ? 'wall' : '', leg.wall ? WALL_HEAD : undefined));
+    // Legs that pass behind the great arteries go in a group under them.
+    const under = el('g', { transform: LOCAL, class: 'dh-loop' }, svg);
+    const front = [...svg.children].find((n) => (n.getAttribute('class') || '').split(' ').includes('front'));
+    if (front) svg.insertBefore?.(under, front);
+    const legs = LOOP.map((leg) => arrow(leg.behind ? under : loc, leg.d, leg.wall ? 'wall' : '', leg.wall ? WALL_HEAD : undefined));
     const g = el('g', {}, svg);
     // Labels for the two structures the loop joins.
     // The AV node, named beside it, in the right ventricle's outflow.
