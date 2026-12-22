@@ -1,4 +1,5 @@
-// Chapter 7 island: practice cases for the seven-step systematic read.
+// Chapter 8 island (the file keeps its old name): practice cases for the
+// seven-step systematic read.
 //
 // Every number quoted in the explanations below was measured from the
 // simulator (rate from the mean R-R interval, axis from frontalAxis, PR and
@@ -34,15 +35,18 @@ export const STEPS = [
     name: 'Rhythm',
     short: 'Rhythm',
     look:
+      'If the rhythm is fast, regular and narrow at about 150 a minute, look for the saw-tooth of atrial flutter. ' +
       'Are there P waves, upright in II? Is there one P before every QRS, with a constant PR interval? ' +
-      'Is the QRS narrow or wide? Is there a QRS complex after every P wave?',
+      'Is the QRS narrow or wide? Is there a QRS complex after every P wave? Is there a pacing spike before each beat?',
     question: 'Where do the beats start?',
     options: [
       ['sinus', 'Sinus node', 'Sinus node'],
       ['af', 'Atria, fibrillating', 'Atria, fibrillating'],
+      ['flutter', 'Atria, flutter waves', 'Atria, flutter waves'],
       ['junction', 'AV junction', 'AV junction'],
       ['ventricle', 'Ventricles', 'Ventricles'],
       ['chb', 'Atria and ventricles independently: complete (third-degree) heart block', 'Atria and ventricles independently'],
+      ['paced', 'A pacemaker', 'A pacemaker'],
     ],
   },
   {
@@ -76,7 +80,9 @@ export const STEPS = [
     short: 'QRS',
     look:
       'Under 120 ms (three small squares) is narrow. If it is wide, ask which part is abnormal: ' +
-      'the start, the end, or all of it. Then look for pathological Q waves.',
+      'the start, the end, or all of it, and look for a pacing spike in front and for tall, pointed T waves. ' +
+      'If it is narrow, look at its height: very tall R waves in V5 and V6 with deep S waves in V1 and V2? ' +
+      'Then look for pathological Q waves.',
     question: 'Width and shape?',
     options: [
       ['normal', 'Narrow and normal', 'Narrow and normal'],
@@ -85,6 +91,9 @@ export const STEPS = [
       ['lbbb', 'Wide: left bundle branch block', 'Left bundle branch block'],
       ['delta', 'Wide with delta wave', 'Wide with delta wave'],
       ['vent', 'Wide: ventricular origin', 'Wide, ventricular origin'],
+      ['paced', 'Wide after a pacing spike', 'Wide after a pacing spike'],
+      ['potassium', 'Wide, with tall pointed T waves', 'Wide, with tall pointed T waves'],
+      ['tall', 'Narrow but very tall', 'Narrow but very tall'],
     ],
   },
   {
@@ -92,10 +101,10 @@ export const STEPS = [
     short: 'ST and T',
     look:
       'Compare the ST segment with the baseline in every lead. List the leads with elevation and the ' +
-      'leads with depression. In left bundle branch block and ventricular rhythms the ST segment and T wave normally ' +
+      'leads with depression. In left bundle branch block, paced and ventricular rhythms the ST segment and T wave normally ' +
       'point opposite to the main QRS. Right bundle branch block does not move the ST segment. Then check the T waves: ' +
-      'normally upright in I, II and V3 to V6.',
-    question: 'What does the ST segment show?',
+      'normally upright in I, II and V3 to V6. Last, check that each T wave ends before the halfway point between two R waves.',
+    question: 'What do the ST segment and T wave show?',
     options: [
       ['level', 'Level', 'Level'],
       ['inferior', 'Elevation inferior (II, III, aVF)', 'Inferior elevation'],
@@ -104,6 +113,9 @@ export const STEPS = [
       ['inner', 'Widespread depression, elevation in aVR', 'Widespread depression, aVR elevated'],
       ['posterior', 'Depression in V1 to V3 only (posterior)', 'Depression in V1 to V3'],
       ['secondary', 'Changes secondary to the wide QRS', 'Secondary to the wide QRS'],
+      ['strain', 'ST and T opposite to a tall QRS', 'ST and T opposite to a tall QRS'],
+      ['peaked', 'Tall pointed T waves', 'Tall pointed T waves'],
+      ['longqt', 'Long QT interval', 'Long QT interval'],
     ],
   },
   {
@@ -286,17 +298,18 @@ export const CASES = [
     rhythm: 'sinus',
     vopts: { wpw: { degree: 0.9, side: 'left' } },
     answers: ['normal', 'sinus', 'right', 'short', 'delta', 'level'],
-    // The axis is +91.5°, on the normal/right boundary: accept either.
+    // The axis is about +105°, but lead I looks upright by height: accept normal too.
     // Step 6: the ST is level, but the QRS is wide, so "secondary" is a fair answer too.
     also: { 2: ['normal'], 5: ['secondary'] },
-    brief: ['about 70 a minute', '', '+91.5°, borderline', 'about 100 ms', 'about 150 ms', 'ST level; T inverted in V1'],
+    brief: ['about 70 a minute', '', 'about +105°', 'about 100 ms', 'about 150 ms', 'ST level; T inverted in V1'],
     notes: [
       RATE_70,
       'Every QRS has an upright P wave in II in front of it, the same distance away each time. The beats start in ' +
         'the sinus node. The P is unusually close to the QRS, but that is a question for step 4.',
-      'Lead I is almost exactly evenly split, as much of its QRS below the line as above, and aVF is clearly upright. ' +
-        'So the vector is at right angles to lead I and points down: about +90°. The simulator puts it at +91.5°, on ' +
-        'the border between normal and right axis deviation. This one is borderline, so both answers are accepted.',
+      'aVF is clearly upright. Lead I is the hard one: its R wave is taller than its downward delta wave is deep, but ' +
+        'the delta wave lasts much longer, so overall lead I is slightly negative. The vector points down and a little ' +
+        'to the right: about +105°, right axis deviation. Judged by height alone lead I looks upright, so "Normal" is ' +
+        'accepted too.',
       'From the start of the P wave to the start of the QRS is only about 100 ms, half a large square: short. The ' +
         'ventricles start early, through a pathway with no delay.',
       'The QRS lasts about 150 ms: wide. The abnormal part is the start, a slow, slurred upstroke: the delta wave. ' +
@@ -308,7 +321,7 @@ export const CASES = [
         'aVL is not a Q wave: the short PR gives it away.',
     ],
     report:
-      'Sinus rhythm at 70 a minute, axis about +90°, short PR (about 100 ms). Wide QRS (about 150 ms) with a ' +
+      'Sinus rhythm at 70 a minute, axis about +105°, short PR (about 100 ms). Wide QRS (about 150 ms) with a ' +
       'slurred start, upright in V1 and downward in I and aVL. ST segments level. This is pre-excitation through a ' +
       'left-sided accessory pathway.',
     diagnosis: 'Wolff-Parkinson-White pattern: pre-excitation through a left-sided pathway',
@@ -327,8 +340,8 @@ export const CASES = [
       'There are no P waves, so there is no PR interval to measure.',
       'The QRS lasts about 90 ms, under half a large square: narrow and normal. The beats came down through the AV ' +
         'node and the bundle branches.',
-      'The ST segment is level in every lead. The wobble of the fibrillating atria runs through it, up to about ' +
-        '0.1 mV either way, but it stays centred on the baseline.',
+      'The ST segment is level in every lead. The fine wobble of the fibrillating atria runs through it, under ' +
+        '0.1 mV either way (about 0.06 mV in II), but it stays centred on the baseline.',
     ],
     report:
       'Atrial fibrillation with an irregular ventricular rate of about 110 a minute, normal axis, narrow QRS. ' +
@@ -398,8 +411,8 @@ export const CASES = [
       'There is no P wave in front of the QRS complexes, so the PR interval is absent.',
       VENT.qrs,
       'The QRS is wide and abnormal throughout. In ventricular rhythms the ST segment and T wave normally point ' +
-        'opposite to the main QRS, so this step cannot be read in the usual way. At this rate each T wave runs into ' +
-        'the next QRS.',
+        'opposite to the main QRS, so this step cannot be read in the usual way. At this rate each T wave ends only ' +
+        'just before the next QRS, so there is almost no flat line between beats.',
     ],
     report:
       'Regular wide-complex rhythm at about 170 a minute with no P waves in front of the QRS. QRS 160 ms, axis about ' +
@@ -501,6 +514,135 @@ export const CASES = [
       'V7 to V9 to see the elevation directly.',
     diagnosis: 'Posterior infarct; record V7 to V9',
   },
+  {
+    rhythm: 'flutter',
+    vopts: {},
+    answers: ['fast', 'flutter', 'normal', 'none', 'normal', 'level'],
+    brief: ['about 150 a minute', 'flutter waves at 300 a minute', 'about +50°', 'flutter waves, no P waves', '90 ms', ''],
+    notes: [
+      'The R waves are two large squares apart (0.40 s). 300 ÷ 2 is 150 a minute: fast. They are evenly spaced.',
+      'A regular, narrow rhythm at about 150 a minute: look for flutter. In II the line between the QRS complexes is ' +
+        'never flat. It is a saw-tooth of flutter waves one large square apart, 300 a minute. One shows between the QRS ' +
+        'complexes and the other is hidden in the QRS complex and T wave, so only every second one is conducted.',
+      AXIS_50,
+      'There are no P waves, only flutter waves, so there is no PR interval to measure.',
+      'The QRS lasts about 90 ms, under half a large square: narrow and normal. The impulses that get through come ' +
+        'down the normal conduction system.',
+      'The ST segment is level. The flutter waves run through it and make it look uneven, but they rise and fall ' +
+        'about the baseline at the same pace as everywhere else on the strip.',
+    ],
+    report:
+      'Regular narrow rhythm at 150 a minute with flutter waves at 300 a minute, two for each QRS complex. Normal ' +
+      'axis, narrow QRS, no ST segment changes. This is atrial flutter with 2:1 conduction.',
+    diagnosis: 'Atrial flutter with 2:1 conduction',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { potassium: 3 },
+    answers: ['normal', 'sinus', 'normal', 'none', 'potassium', 'peaked'],
+    // No P wave can be seen, so where the beats start cannot be told from the trace.
+    // With no P wave in front, a wide QRS read as ventricular is fair too.
+    also: { 1: ['junction', 'ventricle'], 4: ['vent'] },
+    brief: ['about 70 a minute', 'no P waves seen', 'about +50°', 'no P waves', 'about 160 ms, slurred', 'T waves tall, narrow, pointed'],
+    notes: [
+      RATE_70,
+      'No P wave can be seen anywhere, yet the rhythm is regular and the QRS complexes are all the same. From this ' +
+        'trace alone you cannot tell where the beats start, so all three answers are accepted. In fact the sinus node ' +
+        'is still firing: a high potassium level has flattened the P waves until they cannot be seen.',
+      AXIS_50,
+      'No P wave can be seen, so there is no PR interval to measure.',
+      'Both answers are accepted. The QRS lasts about 160 ms, eight-tenths of a large square: wide, and slurred ' +
+        'throughout, with a blunt R wave and a broad S wave. With no P wave in front, a ventricular rhythm is possible. ' +
+        'But look ahead at the T waves: a wide QRS complex with tall, pointed T waves suggests a high potassium level.',
+      'The ST segment is level, but the T waves are tall, narrow and pointed: 0.52 mV in II and about 0.4 mV in V3 ' +
+        'to V6. In V3 and V4 they are much taller than the R wave. With a wide QRS complex and no visible P waves, ' +
+        'this is a high potassium level at a dangerous stage.',
+    ],
+    report:
+      'Regular rhythm at 70 a minute with no visible P waves, normal axis. Wide, slurred QRS (about 160 ms). Tall, ' +
+      'narrow, pointed T waves. This is a high potassium level, stage 3. It needs help at once: a blood potassium ' +
+      'level and treatment within minutes.',
+    diagnosis: 'High potassium level (wide QRS, tall pointed T waves): needs help at once',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { lvh: 0.85 },
+    // Very tall complexes: drawn at a smaller scale (the grid lines stay 0.5 mV apart).
+    mv: 3,
+    answers: ['normal', 'sinus', 'normal', 'normal', 'tall', 'strain'],
+    brief: ['about 70 a minute', '', 'about +25°', '160 ms', 'about 100 ms; S in V1 + R in V6 = 46 mm', 'ST down, T inverted in I, II, aVL, V5, V6'],
+    notes: [
+      RATE_70,
+      SINUS,
+      'The QRS is mainly upright in both lead I and aVF, so the vector points into the lower left quadrant. ' +
+        'Normal axis, about +25°.',
+      PR_160,
+      'The QRS lasts about 100 ms, half a large square: narrow. But it is very tall, so this twelve-lead is drawn ' +
+        'smaller than the others (the horizontal lines are still 0.5 mV apart). The S wave in V1 is 25 mm deep and the ' +
+        'R wave in V6 is 21 mm tall (V5 13 mm). S in V1 plus the taller R in V5 or V6 is 46 mm, more than 35 mm: a ' +
+        'thick left ventricle.',
+      'Where the QRS is tall (I, II, aVL, V5 and V6) the ST segment is slightly depressed (0.05 to 0.08 mV) and the ' +
+        'T wave is inverted (−0.34 mV in I and V6). In V1 and V2, where the S wave is deep, the ST segment is slightly ' +
+        'raised (0.10 and 0.08 mV) and the T wave upright. The ST segment and T wave point opposite to the QRS, as they ' +
+        'do when the thickening is marked. The ST elevation in V1 and V2 is expected and is not an infarct.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR. Narrow but very tall QRS: S in V1 plus R in V6 is 46 mm. ' +
+      'ST depression and T-wave inversion in I, II, aVL, V5 and V6, slight ST elevation in V1 and V2. This is a thick ' +
+      'left ventricle with repolarisation changes.',
+    diagnosis: 'Left ventricular hypertrophy with ST and T changes (strain)',
+  },
+  {
+    rhythm: 'sinus',
+    vopts: { qt: 0.52 },
+    // The QT stays long whatever the rate.
+    adapt: false,
+    answers: ['normal', 'sinus', 'normal', 'normal', 'normal', 'longqt'],
+    brief: ['about 70 a minute', '', 'about +50°', '160 ms', '90 ms', 'QT 525 ms, QTc about 565 ms'],
+    notes: [
+      RATE_70,
+      SINUS,
+      AXIS_50,
+      PR_160,
+      QRS_NORMAL,
+      'The ST segment is level and the T waves point the right way, but they come late. The QT interval is about ' +
+        '525 ms, more than two and a half large squares. The R waves are 860 ms apart, so the QTc is 525 ÷ √0.86, ' +
+        'about 565 ms: long, and above 500. Each T wave ends well past the halfway point between two R waves (430 ms ' +
+        'after the QRS starts). A QTc above 500 ms carries a risk of torsades de pointes: check the drugs and the ' +
+        'potassium and magnesium levels.',
+    ],
+    report:
+      'Sinus rhythm at 70 a minute, normal axis, normal PR and QRS. No ST segment changes. QT interval 525 ms, QTc ' +
+      'about 565 ms. This is a long QT interval.',
+    diagnosis: 'Long QT interval (QTc about 565 ms)',
+  },
+  {
+    rhythm: 'paced',
+    vopts: { paced: true },
+    answers: ['normal', 'paced', 'left', 'none', 'paced', 'secondary'],
+    brief: ['70 a minute', 'pacing spike before every QRS', 'about −65°', 'no P waves', '150 ms', 'ST and T opposite to the QRS'],
+    notes: [
+      'The R waves are a little over four large squares apart (0.86 s). 300 ÷ 4.3 is about 70 a minute: normal, and ' +
+        'exactly regular.',
+      'There are no P waves. A thin vertical spike comes just before every QRS complex: a pacemaker is firing each ' +
+        'beat, through a wire in the right ventricle. It is set to 70 a minute.',
+      'Lead I is upright and aVF is downward, so look at lead II: it is mostly downward too. The vector points up and ' +
+        'to the left, beyond −30°. Left axis deviation, about −65°. The wire sits low in the right ventricle, so the ' +
+        'impulse spreads upward.',
+      'There are no P waves, so there is no PR interval.',
+      'The QRS lasts about 150 ms: wide, and each one starts straight after a pacing spike. The impulse spreads from ' +
+        'the wire through muscle, right to left, so the QRS looks like left bundle branch block: deep and wide in V1 ' +
+        'to V3, upright in I, aVL and V6.',
+      'The QRS is wide, so read this step differently. The ST segment and T wave point opposite to the QRS: in V1 and ' +
+        'V2 the ST is raised (about 0.1 mV) and the T wave upright; in I, aVL and V6 the T wave is inverted. These are ' +
+        'the expected changes of a paced beat, and the ST elevation in V1 to V3 is expected.',
+    ],
+    report:
+      'Paced rhythm at 70 a minute: a pacing spike before every QRS complex, no P waves. Left axis deviation (about ' +
+      '−65°). Wide QRS (150 ms) shaped like left bundle branch block, with the ST segment and T wave opposite to it. ' +
+      'This is ventricular pacing.',
+    diagnosis: 'Ventricular paced rhythm',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -518,9 +660,10 @@ function shuffled(n, notFirst) {
   return a;
 }
 
-function stripFor(c) {
-  const { events, fwaves } = RHYTHMS[c.rhythm].make(DURATION);
-  return buildStrip(events, DURATION, { fwaves: !!fwaves, vopts: c.vopts });
+export function stripFor(c) {
+  const made = RHYTHMS[c.rhythm].make(DURATION);
+  const events = c.adapt === false ? made.events.map((e) => ({ ...e, adapt: false })) : made.events;
+  return buildStrip(events, DURATION, { fwaves: !!made.fwaves, flutter: made.flutter || null, vf: made.vf || null, vopts: c.vopts });
 }
 
 export function caseTrainerIsland(root) {
@@ -546,15 +689,27 @@ export function caseTrainerIsland(root) {
   const ecg = h('div', { className: 'trainer-ecg' }, root);
   ecg.setAttribute('role', 'group');
   ecg.setAttribute('aria-label', 'Twelve-lead ECG and lead II rhythm strip');
-  const grid = leadGrid(ecg, { cols: 4, w: 220, h: 110, tmax: WINDOW, fixed: true });
-  for (const [name, t] of Object.entries(grid.traces)) {
-    t.svg.setAttribute('role', 'img');
-    t.svg.setAttribute('aria-label', `Lead ${name}, first ${WINDOW} seconds`);
+  // Two grids: the usual scale, and a smaller one for very tall complexes
+  // (a case with mv: 3). Only one is shown at a time.
+  const grids = new Map();
+  for (const mv of [1.4, 3]) {
+    const g = leadGrid(ecg, { cols: 4, w: 220, h: 110, tmax: WINDOW, mv, fixed: true });
+    for (const [name, t] of Object.entries(g.traces)) {
+      t.svg.setAttribute('role', 'img');
+      t.svg.setAttribute('aria-label', `Lead ${name}, first ${WINDOW} seconds`);
+    }
+    g.el.hidden = mv !== 1.4;
+    grids.set(mv, g);
   }
   const stripBox = h('div', { className: 'trainer-strip' }, ecg);
-  const strip = makeTrace(stripBox, { w: 900, h: 130, tmax: DURATION, fixed: true, label: 'II rhythm strip' });
-  strip.svg.setAttribute('role', 'img');
-  strip.svg.setAttribute('aria-label', `Lead II rhythm strip, ${DURATION} seconds`);
+  const strips = new Map();
+  for (const mv of [1.4, 3]) {
+    const st = makeTrace(stripBox, { w: 900, h: 130, tmax: DURATION, mv, fixed: true, label: 'II rhythm strip' });
+    st.svg.setAttribute('role', 'img');
+    st.svg.setAttribute('aria-label', `Lead II rhythm strip, ${DURATION} seconds`);
+    st.svg.style.display = mv === 1.4 ? '' : 'none';
+    strips.set(mv, st);
+  }
   h(
     'p',
     {
@@ -571,7 +726,7 @@ export function caseTrainerIsland(root) {
   log.setAttribute('aria-label', 'Steps answered so far');
   const panel = h('div', { className: 'ecg-quiz trainer-step' }, root);
 
-  const strips = new Map();
+  const data = new Map();
   const session = { right: 0, answered: 0, cases: 0 };
   let order = shuffled(CASES.length);
   let pos = 0;
@@ -596,11 +751,14 @@ export function caseTrainerIsland(root) {
 
   function showCase(focus) {
     const idx = order[pos];
-    if (!strips.has(idx)) strips.set(idx, stripFor(CASES[idx]));
-    const s = strips.get(idx);
+    if (!data.has(idx)) data.set(idx, stripFor(CASES[idx]));
+    const s = data.get(idx);
     const n = Math.min(s.t.length, Math.round(WINDOW / (s.t[1] - s.t[0])) + 1);
-    grid.set({ t: s.t.slice(0, n), v: s.v.slice(0, n) });
-    strip.setData(s.t, traceFor(s, leadDir('II')));
+    const mv = CASES[idx].mv || 1.4;
+    for (const [k, g] of grids) g.el.hidden = k !== mv;
+    grids.get(mv).set({ t: s.t.slice(0, n), v: s.v.slice(0, n) });
+    for (const [k, st] of strips) st.svg.style.display = k === mv ? '' : 'none';
+    strips.get(mv).setData(s.t, traceFor(s, leadDir('II')));
     step = 0;
     results = [];
     log.replaceChildren();

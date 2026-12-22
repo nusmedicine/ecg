@@ -116,9 +116,35 @@ indicate ischaemia.
   V3, where the QRS complex is downward. ST change in the *same* direction as
   the QRS complex is not expected and suggests infarction.
 
+```{=html}
+<div id="island-bundle-st"></div>
+<script type="module">
+  import { bundleStDiagram } from './js/diagrams-rhythm.js';
+  bundleStDiagram(document.getElementById('island-bundle-st'));
+</script>
+```
+
 Left bundle branch block makes an infarct hard to see on the ECG. A patient
 with chest pain and left bundle branch block needs urgent senior review
 whatever the ST segment shows. Chapter 6 returns to this.
+
+### Block in one division of the left bundle branch
+
+The left bundle branch divides into two parts, called fascicles: one to the
+front and upper part of the left ventricle, and one to the back and lower
+part. With the right bundle branch, that makes three routes into the
+ventricles.
+
+If the front fascicle alone is blocked, the front and upper part of the left
+ventricle is activated last. The late vector points up and to the left, so the
+axis shifts to the left (chapter 3). The QRS complex stays narrow, because the
+delay is short. This is **left anterior fascicular block**, the commonest
+cause of left axis deviation.
+
+Right bundle branch block together with left axis deviation means two of the
+three routes are blocked. Most people with this have no symptoms. If such a
+patient has fainted, the third route may be failing at times, which is
+complete heart block (chapter 4), and the patient needs senior review.
 
 ## Pre-excitation: Wolff-Parkinson-White
 
@@ -235,6 +261,23 @@ complexes that vary in shape from beat to beat. Drugs that slow the AV node
 (adenosine, verapamil, diltiazem, digoxin and beta-blockers) can make this
 worse and must not be given. It needs urgent senior help.
 
+The figure compares it with ordinary atrial fibrillation.
+
+```{=html}
+<div id="island-preexcited-af"></div>
+<script type="module">
+  import { preexcitedAfDiagram } from './js/diagrams-rhythm.js';
+  preexcitedAfDiagram(document.getElementById('island-preexcited-af'));
+</script>
+```
+
+| | Atrial fibrillation | Atrial fibrillation with an accessory pathway |
+|---|---|---|
+| **Rhythm** | Irregular | Irregular |
+| **QRS complex** | Narrow, the same in every beat | Wide, changing in shape from beat to beat |
+| **Rate** | Often 100 to 160 | Often over 200; some beats very close together |
+| **Drugs that slow the AV node** | Used to control the rate | Must not be given |
+
 ## Practice questions
 
 ```{=html}
@@ -260,6 +303,8 @@ then V1.
   too, and ST changes opposite to the QRS complex are expected.
 - A fast, irregular, wide rhythm in someone with WPW must not be treated with
   drugs that slow the AV node.
+- Right bundle branch block with left axis deviation means two of the three
+  routes into the ventricles are blocked.
 
 Chapter 6 turns to the ST segment, which is read only after the rhythm and the
 QRS complex have been checked.
@@ -267,6 +312,6 @@ QRS complex have been checked.
 ::: {.callout-note collapse="true"}
 ## What this chapter leaves out
 
-The two divisions of the left bundle branch (fascicular blocks) and incomplete
-bundle branch block.
+Block in the back division of the left bundle branch, and incomplete bundle
+branch block.
 :::

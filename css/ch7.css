@@ -68,3 +68,4 @@
   .trainer-progress li { padding: 0.05rem 0.45rem; }
   .trainer-head > .btn { margin-left: 0; }
 }
+.trainer-ecg .ecg-grid12[hidden] { display: none; }

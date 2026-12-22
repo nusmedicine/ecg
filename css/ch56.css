@@ -29,3 +29,9 @@
 .ecg-grid12 .ecg-trace.ch6s-far:not(.hl) { border: 1.5px dashed var(--inj); }
 .ecg-svg text.ch6s-tag { fill: var(--inj); font-size: 11px; font-weight: 600; }
 .ch56-quiz-figure[hidden] { display: none; }
+
+/* Practice: a rhythm strip for the question on atrial fibrillation with an
+   accessory pathway */
+.ch56-quiz-strip { overflow-x: auto; margin-top: 0.75rem; -webkit-overflow-scrolling: touch; }
+.ch56-quiz-strip > svg { min-width: 600px; }
+.ch56-quiz-strip[hidden] { display: none; }

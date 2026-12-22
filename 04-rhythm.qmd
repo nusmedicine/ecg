@@ -57,6 +57,17 @@ junction. A wide QRS complex means the impulse spread through ventricular
 muscle. Either it started in the ventricles, or it came from above and found
 part of the conduction system blocked, which is covered in chapter 5.
 
+The figure shows the five origins side by side, each with the beat it
+produces in lead II. The table lists the same findings.
+
+```{=html}
+<div id="island-origins"></div>
+<script type="module">
+  import { originsDiagram } from './js/diagrams-rhythm.js';
+  originsDiagram(document.getElementById('island-origins'));
+</script>
+```
+
 | Origin | P wave in lead II | P and QRS | QRS |
 |---|---|---|---|
 | **Sinus node** | Upright | P before every QRS, constant PR | Narrow |
@@ -159,6 +170,14 @@ rate, and the rate is slower further down.
 | AV junction | 40 to 60 |
 | Ventricles | 20 to 40 |
 
+```{=html}
+<div id="island-pacemaker-rates"></div>
+<script type="module">
+  import { pacemakerRatesDiagram } from './js/diagrams-rhythm.js';
+  pacemakerRatesDiagram(document.getElementById('island-pacemaker-rates'));
+</script>
+```
+
 Normally the sinus node is fastest and suppresses the others. If it fails, or
 if its impulses are blocked, the next pacemaker down takes over. This is an
 **escape rhythm**, and it is protective. A slow, regular, narrow rhythm with no
@@ -175,6 +194,18 @@ The question to ask is whether every P wave is followed by a QRS complex.
 | **First-degree** | Every impulse is conducted, but slowly | PR interval longer than 200 ms and constant; a QRS complex after every P wave |
 | **Second-degree** | Some impulses are not conducted | Some P waves are not followed by a QRS complex |
 | **Third-degree (complete)** | No impulse is conducted | P waves and QRS complexes are both regular but unrelated; the ventricles are driven by an escape rhythm |
+
+The figure puts the four patterns on one time axis so that they can be
+compared. The brackets mark each PR interval, and a circle marks each P wave
+that is not followed by a QRS complex.
+
+```{=html}
+<div id="island-av-compare"></div>
+<script type="module">
+  import { avBlockCompareDiagram } from './js/diagrams-rhythm.js';
+  avBlockCompareDiagram(document.getElementById('island-av-compare'));
+</script>
+```
 
 Second-degree block has two forms. In the first (Mobitz type I, or Wenckebach)
 the PR interval lengthens beat by beat until one P wave is not conducted, and
@@ -208,6 +239,71 @@ shows it with a narrow QRS complex to keep the two forms easy to compare.
    because the escape rhythm starts in the ventricles.
 :::
 
+## Fast, regular, narrow rhythms
+
+Two common rhythms are fast and regular with a narrow QRS complex. The narrow
+QRS complex shows that both start above the ventricles. Both are caused by an
+impulse travelling round a loop instead of dying out, which is called
+**re-entry**.
+
+### Atrial flutter
+
+In atrial flutter an impulse circles the right atrium about 300 times a
+minute. Each circuit activates the atria, so the atrial vector never rests.
+Leads II, III and aVF show a continuous saw-tooth line with no flat baseline
+between the waves. These are **flutter waves**.
+
+The AV node cannot conduct 300 impulses a minute. Usually it conducts every
+second one, so the ventricles beat regularly at about 150 a minute. At that
+rate every other flutter wave is hidden in a QRS complex or a T wave, and the
+saw-tooth is easy to miss.
+
+**A regular narrow rhythm at about 150 a minute is atrial flutter until shown
+to be something else.** When the AV node conducts every fourth impulse, the
+ventricles beat at about 75 a minute and the flutter waves are plain.
+
+### Supraventricular tachycardia
+
+The second rhythm starts and stops suddenly, runs at 150 to 250 a minute, and
+has no P wave in front of the QRS complex. The loop includes the AV node. In
+the commonest form the whole loop is inside the AV node. In the other form the
+loop runs down the AV node and back up an extra connection between the atria
+and ventricles, which chapter 5 covers.
+
+Each circuit sends an impulse down to the ventricles and up to the atria at
+nearly the same time. So the P wave is inverted in lead II, and it falls
+inside the QRS complex or just after it, as it does in a junctional beat. The
+rhythm is usually called **supraventricular tachycardia**, or SVT.
+
+::: {.try-this}
+**Try this.** Go back to the interactive figure above.
+
+1. Choose **Atrial flutter with 4:1 conduction**. Count the flutter waves
+   between two QRS complexes. Is the baseline ever flat?
+2. Choose **Atrial flutter**. Work out the ventricular rate. Then find the
+   flutter waves, knowing they are there.
+3. Choose **Regular narrow tachycardia (SVT)**. Look for a P wave before the
+   QRS complex, then just after it.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. Four flutter waves for each QRS complex. The line between the QRS
+   complexes slopes continuously and is never flat.
+2. About 150 a minute. One flutter wave shows between the QRS complexes and
+   the other is hidden.
+3. There is no P wave before the QRS complex. A small inverted P wave follows
+   it.
+:::
+
+| Rhythm | Rate of the ventricles | Regular? | Atrial activity in lead II |
+|---|---|---|---|
+| **Sinus tachycardia** | 100 to about 160; changes gradually | Yes | Upright P wave before every QRS complex |
+| **Atrial flutter** | About 150, or 100, or 75 | Usually | Saw-tooth flutter waves at about 300 a minute |
+| **Supraventricular tachycardia** | 150 to 250; starts and stops suddenly | Yes | No P wave in front; an inverted P wave in or just after the QRS complex |
+| **Atrial fibrillation** | Any; often 100 to 160 untreated | No | No P waves; wavering baseline |
+
 ## Ventricular tachycardia
 
 Three or more ventricular beats in a row at more than 100 a minute are
@@ -222,6 +318,35 @@ tachycardia. When there is doubt, the rhythm is treated as ventricular
 tachycardia, because that is the more dangerous of the two.
 
 Choose **Ventricular tachycardia** in the interactive figure to see it.
+
+## Ventricular fibrillation
+
+In ventricular fibrillation the ventricles are activated chaotically, as the
+atria are in atrial fibrillation. There is no organised vector. The ECG shows
+no QRS complexes, only an irregular wavering line that changes in height and
+speed.
+
+The ventricles do not pump, and the patient has no pulse. This is cardiac
+arrest. It is treated with chest compressions and an electric shock
+(defibrillation), and every minute of delay matters.
+
+Check the patient before the trace. A loose electrode or a shivering patient
+can produce a similar line in someone who is awake and talking.
+
+Choose **Ventricular fibrillation** in the figure. The ladder diagram is
+empty, because there is no route to draw.
+
+## Torsades de pointes
+
+Torsades de pointes is a fast ventricular rhythm in which the QRS complexes
+change shape from beat to beat. They grow, shrink and reverse direction over
+several beats, so the strip looks as if it is twisting around the baseline.
+It happens when the QT interval is long, and it starts when a premature
+ventricular beat falls on the T wave. It may stop by itself or turn into
+ventricular fibrillation. Chapter 7 covers the QT interval and its causes.
+
+Choose **Torsades de pointes** in the figure. Measure the QT interval of the
+beats before it starts.
 
 ## Practice questions
 
@@ -243,8 +368,12 @@ answer, including the strips that look obvious.
   relates to the QRS complex, and at the width of the QRS complex.
 - A narrow QRS complex came from above the ventricles.
 - In AV block, check whether every P wave is followed by a QRS complex.
+- A regular narrow rhythm at about 150 a minute is atrial flutter until
+  shown to be something else.
 - A fast, regular, wide rhythm is treated as ventricular tachycardia until
   shown to be something else.
+- A wavering line with no QRS complexes in a patient with no pulse is
+  ventricular fibrillation.
 - If a rhythm is hard to work out, draw the ladder diagram.
 
 A wide QRS complex does not always mean a ventricular beat. Chapter 5 covers
@@ -253,7 +382,8 @@ wide QRS complexes that start above the ventricles.
 ::: {.callout-note collapse="true"}
 ## What this chapter leaves out
 
-Atrial flutter, the re-entrant supraventricular tachycardias, and the detailed
-rules for telling ventricular tachycardia from a supraventricular rhythm with
-a blocked bundle branch.
+The less common atrial rhythms, the different circuits that cause
+supraventricular tachycardia, treatment, and the detailed rules for telling
+ventricular tachycardia from a supraventricular rhythm with a blocked bundle
+branch.
 :::

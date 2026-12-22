@@ -19,9 +19,17 @@ and stopping there.
 | **2. Rhythm** | Where do the beats start? | Chapter 4 |
 | **3. Axis** | Which way does the QRS vector point in the frontal plane? | Chapter 3 |
 | **4. PR interval** | How long does the signal take to reach the ventricles? | Chapters 2, 4 and 5 |
-| **5. QRS width and shape** | Were the ventricles activated through the conduction system? Are there Q waves? | Chapters 2, 5 and 6 |
-| **6. ST segment and T wave** | Is there an ST vector? Are the T waves and the QT interval normal? | Chapters 2 and 6 |
+| **5. QRS width and shape** | Were the ventricles activated through the conduction system? Are there Q waves? | Chapters 2, 5, 6 and 7 |
+| **6. ST segment and T wave** | Is there an ST vector? Are the T waves and the QT interval normal? | Chapters 2, 6 and 7 |
 | **7. Synthesis** | What single explanation fits all of the above, and fits the patient? | Below |
+
+```{=html}
+<div id="island-method-map"></div>
+<script type="module">
+  import { methodMapDiagram } from './js/diagrams-extra.js';
+  methodMapDiagram(document.getElementById('island-method-map'));
+</script>
+```
 
 The order has a reason. Each step tells you whether the next can be trusted.
 
@@ -47,6 +55,9 @@ complexes in six seconds and multiply by ten.
 ### Step 2: rhythm
 
 Ask the three questions from chapter 4, and one more.
+
+If the rhythm is fast, regular and narrow at about 150 a minute, look for the
+saw-tooth of atrial flutter before going on.
 
 1. Are there P waves, and are they upright in lead II?
 2. Is there a P wave before every QRS complex, with a constant PR interval?
@@ -81,6 +92,20 @@ If the QRS complex is wide, ask which part of it is abnormal.
   the ventricles. A fast, regular rhythm of this kind is treated as
   ventricular tachycardia until shown to be something else.
 
+```{=html}
+<div id="island-wide-qrs-tree"></div>
+<script type="module">
+  import { wideQrsTreeDiagram } from './js/diagrams-extra.js';
+  wideQrsTreeDiagram(document.getElementById('island-wide-qrs-tree'));
+</script>
+```
+
+A wide QRS complex with tall, pointed T waves suggests a high potassium level
+(chapter 7). A wide QRS complex after a pacing spike is a paced beat.
+
+If the QRS complex is narrow, look at its height. Very tall R waves in V5 and
+V6 with deep S waves in V1 and V2 suggest a thick left ventricle (chapter 7).
+
 Then look for pathological Q waves, and note which leads have them.
 
 ### Step 6: ST segment and T wave
@@ -94,10 +119,19 @@ ST segment and T wave to point opposite to the main direction of the QRS
 complex. ST change in the same direction as the QRS complex is not expected.
 Right bundle branch block does not move the ST segment.
 
+If the ST segment is raised, compare the pattern with the other causes of ST
+elevation in chapter 6 before settling on an infarct.
+
 Then look at the T waves. They are normally upright in I, II and V3 to V6.
-Note any lead where they are inverted, and whether those leads belong to one
-wall. Last, read the corrected QT interval printed by the machine and note it
-if it is long.
+
+- **Inverted:** note which leads, and whether they belong to one wall. Deep
+  inversion in V2 and V3 after chest pain is a warning sign (chapter 6).
+- **Tall:** narrow and pointed suggests high potassium. Broad, during chest
+  pain, suggests an early infarct.
+
+Last, read the corrected QT interval printed by the machine. Check it by eye:
+the T wave should end before the halfway point between two R waves. Note it if
+it is long.
 
 ### Step 7: synthesis
 
@@ -114,6 +148,29 @@ Then set the ECG beside the patient. Compare it with an earlier ECG if there is
 one, because a change matters more than a long-standing abnormality. An ECG
 that looks normal does not exclude an infarct in someone whose history
 suggests one.
+
+## Findings that need help at once
+
+Some findings should not wait for the rest of the method. If you see one, get
+help, and finish reading the ECG afterwards.
+
+| Finding | Possible meaning | Chapter |
+|---|---|---|
+| No QRS complexes, a wavering line, and no pulse | Ventricular fibrillation | 4 |
+| Fast, regular and wide | Ventricular tachycardia | 4 |
+| Fast, wide, and twisting around the baseline | Torsades de pointes | 4 |
+| Fast, irregular and wide, with the shape changing | Atrial fibrillation with an accessory pathway | 5 |
+| Slow, with P waves and QRS complexes unrelated | Complete heart block | 4 |
+| ST elevation in the leads of one wall | Acute infarct | 6 |
+| ST depression in V1 to V3 with tall R waves | Posterior infarct | 6 |
+| Tall broad T waves during chest pain, or deep T-wave inversion in V2 and V3 after it | A blocked or nearly blocked artery | 6 |
+| Wide QRS complex with tall, pointed T waves | High potassium | 7 |
+| QTc above 500 ms | Risk of torsades de pointes | 7 |
+| ST segment in V1 or V2 that starts high and slopes down, in someone who has fainted | Brugada pattern | 7 |
+
+The patient comes before the trace. An alarming trace in a patient who is
+well and talking may be a loose electrode. An ordinary trace does not make an
+unwell patient safe.
 
 ## Practice cases
 
@@ -136,8 +193,8 @@ The cases are produced by the same simulator used in the rest of the book.
 They are clean and each one shows a single abnormality, which makes them
 suitable for learning the sequence. Real ECGs have noise, a wandering
 baseline, more than one abnormality at once and normal variation between
-people. The cases do not include second-degree AV block, a long QT interval or
-isolated T-wave changes, so those parts of the steps are not tested here.
+people. The cases do not include second-degree AV block or T-wave changes
+without ST change, so those parts of the steps are not tested here.
 :::
 
 ## Summary
@@ -152,8 +209,7 @@ isolated T-wave changes, so those parts of the steps are not tested here.
 ::: {.callout-note collapse="true"}
 ## What this method does not cover
 
-The preface lists what the book leaves out. In particular, the method as
-taught here will not recognise ventricular hypertrophy, the effects of
-potassium and drugs, or paced rhythms. A wide QRS complex with tall, pointed T
-waves can be caused by a high potassium level, which is an emergency.
+The preface lists what the book leaves out. The method reads one ECG. It does
+not replace the comparison with an earlier ECG, a repeat ECG when the first
+does not explain the symptoms, or the patient's history.
 :::

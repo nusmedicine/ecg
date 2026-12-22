@@ -10,9 +10,18 @@ Accessory pathway
 Anaemia
 : Too little haemoglobin in the blood, so that it carries less oxygen.
 
+Aneurysm
+: A thinned, bulging scar in the wall of the ventricle left by a large infarct.
+  It can keep the ST segment raised for good (chapter 6).
+
 Atrial fibrillation
 : A rhythm in which the atria are activated chaotically. There are no P waves
   and the QRS complexes are irregular throughout (chapter 4).
+
+Atrial flutter
+: A rhythm in which an impulse circles the right atrium about 300 times a
+  minute. Lead II shows a saw-tooth line, and the ventricles usually beat at
+  about 150 a minute (chapter 4).
 
 AV block
 : Delay or failure of conduction from the atria to the ventricles. It has
@@ -35,6 +44,10 @@ Baseline
 
 Bradycardia
 : A heart rate below 60 a minute (chapter 2).
+
+Brugada pattern
+: An ST segment in V1 or V2 that starts high and slopes down into an inverted T
+  wave. It marks an inherited risk of ventricular fibrillation (chapter 7).
 
 Bundle branch block
 : Failure of conduction in the right or left bundle branch, so that one
@@ -65,12 +78,23 @@ Depolarisation
 : The change in a muscle cell from its resting voltage to a positive voltage,
   which triggers contraction (background).
 
+Early repolarisation
+: A normal finding, commonest in young people: slight ST elevation in the chest
+  leads, curving upward, with a notch at the end of the QRS complex
+  (chapter 6).
+
 Electrode
 : A pad on the skin that picks up the voltage at one point (background).
 
 Escape rhythm
 : A slow rhythm started by a lower pacemaker when the sinus node fails or its
   impulses are blocked (chapter 4).
+
+Fascicle
+: One of the two divisions of the left bundle branch (chapter 5).
+
+Flutter waves
+: The saw-tooth deflections of atrial flutter (chapter 4).
 
 Frontal plane
 : The plane of the front of the chest. The six limb leads lie in it
@@ -79,6 +103,10 @@ Frontal plane
 Horizontal plane
 : A slice through the chest at the level of the heart. The six chest leads lie
   in it (chapter 1).
+
+Hypertrophy
+: Thickening of heart muscle. A thick ventricle produces a longer QRS vector
+  (chapter 7).
 
 Hypotension
 : Low blood pressure.
@@ -114,6 +142,10 @@ Pacemaker
 : A group of cells that depolarises on its own at a regular rate
   (background, chapter 4).
 
+Pacing spike
+: The thin vertical line made on the ECG by the pulse from a pacemaker wire
+  (chapter 7).
+
 Pericarditis
 : Inflammation of the sac around the heart. It raises the ST segment in most
   leads (chapter 6).
@@ -141,11 +173,15 @@ Q wave, R wave, S wave
 : The parts of the QRS complex: a downward wave before an R wave, an upward
   wave, and a downward wave after an R wave (chapter 1).
 
-Reciprocal change
-: ST depression in leads on the far side from an infarct (chapter 6).
+QT interval, QTc
+: The time from the start of the QRS complex to the end of the T wave. QTc is
+  the QT interval corrected for heart rate (chapters 2 and 7).
 
 Re-entrant tachycardia
 : A fast rhythm caused by an impulse travelling round a loop (chapter 5).
+
+Reciprocal change
+: ST depression in leads on the far side from an infarct (chapter 6).
 
 Repolarisation
 : The return of a muscle cell to its resting voltage (background).
@@ -176,11 +212,28 @@ STEMI
 Subendocardial
 : Limited to the inner layer of the ventricular wall (chapter 6).
 
+Supraventricular tachycardia (SVT)
+: A fast, regular rhythm with a narrow QRS complex that starts and stops
+  suddenly, caused by an impulse circling a loop that includes the AV node
+  (chapter 4).
+
 Tachycardia
 : A heart rate above 100 a minute (chapter 2).
 
+Torsades de pointes
+: A fast ventricular rhythm whose QRS complexes twist around the baseline. It
+  happens when the QT interval is long (chapters 4 and 7).
+
 Transmural
 : Through the full thickness of the ventricular wall (chapter 6).
+
+U wave
+: A small wave after the T wave, seen when the potassium level is low
+  (chapter 7).
+
+Ventricular fibrillation
+: Chaotic activation of the ventricles, with no QRS complexes and no pulse.
+  The rhythm of cardiac arrest (chapter 4).
 
 Ventricular tachycardia
 : Three or more ventricular beats in a row at more than 100 a minute

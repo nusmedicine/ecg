@@ -17,7 +17,8 @@ book:
     - 04-rhythm.qmd
     - 05-conduction.qmd
     - 06-ischaemia.qmd
-    - 07-reading-method.qmd
+    - 07-other-patterns.qmd
+    - 08-reading-method.qmd
   appendices:
     - glossary.qmd
 
@@ -35,5 +36,8 @@ format:
       - css/diagrams-anatomy.css
       - css/diagrams-heart.css
       - css/diagrams-basics.css
+      - css/diagrams-extra.css
+      - css/diagrams-rhythm.css
+      - css/patterns.css
     toc: true
     number-sections: true

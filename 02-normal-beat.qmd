@@ -141,8 +141,8 @@ three.
 
 The QT interval shortens as the heart speeds up, so it is corrected for rate
 before it is judged. ECG machines print the corrected value as QTc. A QTc above
-about 450 ms in men or 460 ms in women is long. This book does not go further
-into the QT interval.
+about 450 ms in men or 460 ms in women is long. Chapter 7 explains why a long
+QT interval matters.
 
 ## Rate
 
@@ -197,7 +197,18 @@ starts "Pump:" names the mechanical phase.
 | **T wave** | Ejection continues and tails off. The aortic and pulmonary valves shut at about the end of the T wave |
 | **After the T wave** | The ventricles relax. The tricuspid and mitral valves reopen and the ventricles refill |
 
-Move slowly through the end of the QRS complex in the figure. There is a short
+The chart below shows the whole beat at once: the trace, and when each pair of
+valves is open.
+
+```{=html}
+<div id="island-timing-chart"></div>
+<script type="module">
+  import { timingChartDiagram } from './js/diagrams-extra.js';
+  timingChartDiagram(document.getElementById('island-timing-chart'));
+</script>
+```
+
+Move slowly through the end of the QRS complex in the interactive figure. There is a short
 period when the ventricles are contracting but all four valves are shut,
 because the pressure has not yet risen enough to open the aortic and pulmonary
 valves. The same happens in reverse after the T wave.

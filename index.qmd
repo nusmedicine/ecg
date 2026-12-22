@@ -45,7 +45,9 @@ how an ECG is recorded. Then:
 5. **Conduction.** Bundle branch block and pre-excitation.
 6. **Ischaemia and infarction.** Why the ST segment rises in some leads and
    falls in others.
-7. **A method for reading an ECG.** A fixed sequence of steps, with practice
+7. **Other patterns to recognise.** Potassium, the QT interval, thick
+   ventricles, Brugada pattern and paced rhythms.
+8. **A method for reading an ECG.** A fixed sequence of steps, with practice
    cases.
 
 Read them in order. Each one uses the chapters before it.
@@ -63,12 +65,11 @@ simulator, so they are cleaner than real recordings.
 The book explains mechanisms. It is not a clinical guideline and does not cover
 everything an ECG can show. It leaves out, or only touches on:
 
-- atrial flutter and the re-entrant supraventricular tachycardias
-- ventricular hypertrophy and atrial enlargement
-- the effects of potassium, calcium and drugs, including a long QT interval
-- paced rhythms
-- pulmonary embolism, Brugada pattern and other less common patterns
-- conditions other than infarction that raise the ST segment
+- treatment
+- the less common rhythms, and the detailed rules for telling wide fast
+  rhythms apart
+- enlargement of the atria
+- the less common effects of drugs and blood salts
 - ECGs in children
 
 Decisions about patients need the patient, earlier ECGs and senior advice as

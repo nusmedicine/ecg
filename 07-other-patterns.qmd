@@ -1,0 +1,342 @@
+# Other patterns to recognise
+
+Chapters 4 to 6 covered abnormal rhythm, abnormal conduction and injured
+muscle. This chapter covers five more patterns. Each is included because
+missing it can be dangerous, or because it is common and changes how the rest
+of the ECG is read.
+
+| Pattern | What changes | Why it matters |
+|---|---|---|
+| **High potassium** | Repolarisation speeds up, then conduction slows | Can stop the heart; treatable |
+| **Long QT interval** | Repolarisation takes longer | Can start a dangerous ventricular rhythm |
+| **Thick ventricle** | The QRS vector is longer | Common; changes the ST segment |
+| **Brugada pattern** | The ST segment in V1 and V2 has a particular shape | Linked to sudden death in young adults |
+| **Paced rhythm** | The beat starts at a pacing wire | Common; changes the QRS complex and the ST segment |
+
+As in earlier chapters, most of these are the simulator with one thing
+changed.
+
+## Potassium
+
+The resting voltage of a heart cell depends on the potassium level in the
+blood. A normal level is 3.5 to 5.0 mmol/L. When it rises, two things happen
+to the cells. They repolarise faster, and they conduct more slowly. The ECG
+changes in a recognisable order as the level climbs.
+
+| Stage | What you see | Why |
+|---|---|---|
+| 1 | Tall, narrow, pointed T waves, clearest in V2 to V4 | Repolarisation is faster |
+| 2 | P waves flatten and the PR interval lengthens | The atria conduct poorly |
+| 3 | The QRS complex widens and the P wave disappears | The ventricles conduct poorly |
+| 4 | The QRS complex and T wave merge into one smooth wave | Conduction is failing. Cardiac arrest is close |
+
+```{=html}
+<div id="island-potassium"></div>
+<script type="module">
+  import { potassiumIsland } from './js/patterns.js';
+  potassiumIsland(document.getElementById('island-potassium'));
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Step from **Normal** to **Stage 1**. Choose V4 as the enlarged lead.
+   Compare the T wave with the R wave in the same lead, and compare the width
+   of its base with the normal T wave shown in grey.
+2. Step to **Stage 2** and measure the PR interval.
+3. Step to **Stage 3** and measure the QRS complex. Is there a P wave in front
+   of it?
+4. Step to **Stage 4**. Try to say where the QRS complex ends and the T wave
+   begins.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The T wave is about twice its normal height and taller than the R wave,
+   and its base is narrower than normal. A tall T wave with a broad base is a different finding,
+   covered in chapter 6.
+2. The PR interval is longer than 200 ms and the P wave is low and wide.
+3. The QRS complex is wider than 120 ms. The P wave can no longer be seen.
+4. They cannot be separated. The trace looks like a sine wave.
+:::
+
+Three points matter in practice.
+
+- **A wide QRS complex with tall, pointed T waves is high potassium until a
+  blood test shows otherwise.** It needs help at once, because treatment works
+  within minutes.
+- The stages are a guide. The ECG does not follow the blood level closely, and
+  some patients move from a nearly normal ECG to cardiac arrest with little
+  warning. A normal ECG does not exclude a high potassium level.
+- High potassium is most often seen in kidney failure, and with some drugs
+  that raise potassium.
+
+A **low** potassium level has the opposite effect on repolarisation. The T
+wave flattens, the ST segment sags slightly, and a second small wave, the
+**U wave**, appears after the T wave. Choose **Low potassium** in the figure to
+see it. Low potassium also lengthens repolarisation, which leads to the next
+section.
+
+## The QT interval
+
+The QT interval runs from the start of the QRS complex to the end of the T
+wave. It is the time the ventricles take to depolarise and then repolarise.
+Chapter 2 gave the limits: a corrected QT interval (QTc) above about 450 ms in
+men or 460 ms in women is long.
+
+The QT interval shortens as the heart speeds up, so the measured value has to
+be corrected for rate. The usual correction divides the QT interval by the
+square root of the time between two R waves, both in seconds. At 60 beats a
+minute the R waves are one second apart and the correction changes nothing.
+ECG machines print the result. A quick check at ordinary heart rates is that
+the QT interval should be less than half the distance between two R waves.
+
+```{=html}
+<div id="island-qt"></div>
+<script type="module">
+  import { qtIsland } from './js/patterns.js';
+  qtIsland(document.getElementById('island-qt'));
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Leave the QT interval alone and raise the heart rate. Watch the QTc.
+2. Set the rate back to 60 and lengthen the QT interval until the QTc passes
+   500 ms. Look at where the T wave ends compared with the halfway point
+   between two R waves. Then lengthen it further.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. In the figure the QT interval shortens with rate as it does in a healthy
+   heart, so the QTc stays roughly the same.
+2. At a QTc of 500 ms the T wave ends at the halfway point. Beyond that it
+   ends past it.
+:::
+
+### Why a long QT interval matters
+
+When repolarisation is prolonged, a premature ventricular beat can fall on the
+T wave, before the ventricles have finished recovering. That can start
+**torsades de pointes**, a fast ventricular rhythm in which the QRS complexes
+grow and shrink and appear to twist around the baseline. It often stops by
+itself and causes a faint. It can also turn into ventricular fibrillation.
+Chapter 4 shows the strip.
+
+A QTc above 500 ms carries a clear risk. The common causes are:
+
+- **drugs**, including some drugs for rhythm disturbances (amiodarone,
+  sotalol), some antibiotics (for example erythromycin and ciprofloxacin),
+  some antipsychotic drugs (for example haloperidol), some anti-sickness drugs
+  (for example ondansetron) and methadone
+- **low potassium, low magnesium or low calcium**
+- **inherited long QT syndromes**, which can present as fainting or sudden
+  death in a young person, sometimes with a family history
+
+Two drugs that each lengthen the QT interval a little can lengthen it a lot
+together. A long QT interval is a reason to review the drug chart and check the
+potassium and magnesium levels.
+
+## Thick ventricles
+
+Chapter 1 said the length of the vector is how much muscle is depolarising. A
+ventricle that has thickened has more muscle, so its vector is longer. On the
+ECG the QRS complexes are taller in the leads that face it and deeper in the
+leads on the far side.
+
+### The left ventricle
+
+The left ventricle thickens when it has to pump against a high pressure for a
+long time. High blood pressure and a narrowed aortic valve are the usual
+causes. This is **left ventricular hypertrophy**.
+
+The main QRS vector already points left and backward. It becomes longer.
+
+- The R waves in the left-sided leads (I, aVL, V5 and V6) are tall.
+- The S waves in V1 and V2, on the far side, are deep.
+- A common measure adds the depth of the S wave in V1 to the height of the R
+  wave in V5 or V6, whichever is taller. More than 35 mm (3.5 mV) suggests a
+  thick left ventricle.
+
+When the thickening is marked, repolarisation changes as well. The ST segment
+and T wave point opposite to the QRS complex: ST depression and T-wave
+inversion in the left-sided leads, and slight ST elevation in V1 to V3. This
+is the same rule as in left bundle branch block, and it has the same
+consequence. The ST elevation in V1 to V3 is expected and is not an infarct.
+
+```{=html}
+<div id="island-hypertrophy"></div>
+<script type="module">
+  import { hypertrophyIsland } from './js/patterns.js';
+  hypertrophyIsland(document.getElementById('island-hypertrophy'));
+</script>
+```
+
+::: {.try-this}
+**Try this.**
+
+1. Increase the thickness of the left ventricle slowly. Watch the vector in
+   the two circles, then the R waves in V5 and V6 and the S wave in V1.
+2. Find the setting at which the S wave in V1 plus the taller of the R waves
+   in V5 and V6 passes 35 mm.
+3. Increase it further and look at the ST segment and T wave in V6 and in V2.
+:::
+
+::: {.callout-tip collapse="true"}
+## What you should have seen
+
+1. The vector lengthens without changing direction much. V5 and V6 face it,
+   so their R waves grow. V1 is on the far side, so its S wave deepens.
+2. The figure shows the sum as you move the slider.
+3. In V6 the ST segment falls and the T wave inverts. In V2 the ST segment
+   rises a little. Both point opposite to the QRS complex in that lead.
+:::
+
+Tall QRS complexes alone are not reliable. Young, thin people often have them
+with a normal heart, and many people with a thick ventricle do not. An
+ultrasound scan of the heart is the test that measures wall thickness.
+
+### The right ventricle
+
+The right ventricle is thin, and its contribution is normally hidden by the
+left. When it is under strain or has thickened, the QRS vector is pulled toward
+the patient's right and forward.
+
+- The axis moves to the right (chapter 3).
+- The R wave in V1 becomes as tall as the S wave or taller.
+- The T waves invert in V1 to V3 or V4.
+
+Long-standing lung disease and high pressure in the lung arteries are the
+usual causes. Choose **Right ventricle under strain** in the figure to see the
+pattern.
+
+### Pulmonary embolism
+
+A pulmonary embolus is a clot blocking an artery in the lung. A large one
+strains the right ventricle suddenly. The ECG is a poor test for it.
+
+- The commonest finding is a fast sinus rhythm and nothing else.
+- The ECG may be normal.
+- Some patients show the signs of right ventricular strain: T-wave inversion
+  in V1 to V4, a new right bundle branch block, or a shift of the axis to the
+  right. The textbook pattern of a deep S wave in lead I with a Q wave and an
+  inverted T wave in lead III is uncommon and is seen in other conditions too.
+
+The ECG cannot confirm or exclude a pulmonary embolus. In a breathless patient
+its main use is to look for another cause, such as an infarct.
+
+## Brugada pattern
+
+Brugada syndrome is an inherited fault in the sodium channels of heart muscle
+cells. The heart is structurally normal. People with it are at risk of
+ventricular fibrillation, often at rest or during sleep, and it is a cause of
+sudden death in otherwise healthy young adults. It is more common in men and
+in South-East Asia.
+
+The sign is in V1 and V2 only. The QRS complex ends high, at least 2 mm above
+the baseline. From there the ST segment slopes straight down into an inverted
+T wave, with no level part.
+
+```{=html}
+<div id="island-brugada"></div>
+<script type="module">
+  import { brugadaDiagram } from './js/diagrams-extra.js';
+  brugadaDiagram(document.getElementById('island-brugada'));
+</script>
+```
+
+It can be mistaken for right bundle branch block, which also has a second
+upward wave in V1. In right bundle branch block the ST segment returns to the
+baseline, and V6 has a wide S wave. In Brugada pattern the ST segment starts
+high, and V6 is normal.
+
+The pattern can come and go. Fever and some drugs bring it out. Someone with
+this pattern who has fainted, or who has a relative who died suddenly at a
+young age, needs to see a cardiologist urgently.
+
+The simulator cannot draw this pattern, because it uses one vector for the
+whole heart and this change is confined to a small region under V1 and V2. The
+traces above are drawn examples.
+
+## Paced rhythm
+
+A pacemaker starts the heartbeat with a small electrical pulse from a wire in
+the heart. On the ECG the pulse is a **pacing spike**, a thin vertical line.
+What follows the spike depends on where the wire is.
+
+- A wire in the right atrium produces a spike followed by a P wave. The QRS
+  complex is then normal.
+- A wire in the right ventricle produces a spike followed by a wide QRS
+  complex. The beat starts in right ventricular muscle and reaches the left
+  ventricle late, so it resembles left bundle branch block.
+
+```{=html}
+<div id="island-paced"></div>
+<script type="module">
+  import { pacedIsland } from './js/patterns.js';
+  pacedIsland(document.getElementById('island-paced'));
+</script>
+```
+
+Two consequences follow from chapter 5.
+
+- The ST segment and T wave point opposite to the QRS complex, as in left
+  bundle branch block. ST elevation in V1 to V3 is expected.
+- An infarct is hard to see in a paced rhythm. A patient with chest pain and a
+  paced rhythm needs senior review whatever the ST segment shows.
+
+Modern pacemakers produce small spikes that can be hard to see. Look for them
+in every lead before deciding that a wide QRS complex has no spike. A spike
+that is not followed by a P wave or a QRS complex means the pulse did not
+activate the heart, and needs to be reported.
+
+## Other effects
+
+These are less often decisive. They are listed so that the names are familiar.
+
+| Cause | What you see |
+|---|---|
+| **Low calcium** | Long QT interval, from a long ST segment |
+| **High calcium** | Short QT interval |
+| **Digoxin** | The ST segment sags in a curve in the leads with tall R waves. This is an effect of the drug and does not mean the dose is too high |
+| **Low body temperature** | Slow rate, and an extra upward wave at the end of the QRS complex (the J wave or Osborn wave) |
+| **Tricyclic antidepressant overdose** | Fast rate, wide QRS complex, and a tall late R wave in aVR |
+
+## Practice questions
+
+```{=html}
+<div id="island-patterns-quiz"></div>
+<script type="module">
+  import { patternsQuizIsland } from './js/patterns.js';
+  patternsQuizIsland(document.getElementById('island-patterns-quiz'));
+</script>
+```
+
+## Summary
+
+- Tall, narrow, pointed T waves suggest high potassium. With a wide QRS
+  complex they are an emergency.
+- A QTc above 500 ms carries a risk of torsades de pointes. Check the drugs
+  and the potassium and magnesium levels.
+- A thick left ventricle gives tall R waves in V5 and V6 and deep S waves in
+  V1 and V2. When marked, the ST segment and T wave point opposite to the QRS
+  complex.
+- The ECG cannot confirm or exclude a pulmonary embolus.
+- An ST segment in V1 or V2 that starts high and slopes down into an inverted
+  T wave is Brugada pattern.
+- A paced ventricular beat is wide and is read like left bundle branch block.
+
+Chapter 8 puts all the chapters together into one sequence for reading any
+ECG.
+
+::: {.callout-note collapse="true"}
+## What this chapter leaves out
+
+Treatment, the less common drug and electrolyte effects, enlargement of the
+atria, and the different types of pacemaker.
+:::

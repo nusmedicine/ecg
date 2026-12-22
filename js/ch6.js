@@ -33,7 +33,7 @@ const minus = (s) => String(s).replace('-', '−');
 
 const NORMAL_S = sampleBeat(NORMAL_BEAT);
 const Q0 = NORMAL_BEAT.marks.qNode;
-const T0 = NORMAL_BEAT.marks.tOn + 0.1; // peak of the T wave
+const T0 = NORMAL_BEAT.marks.tPeak; // peak of the T wave
 const idx = (t) => Math.round(t / DT);
 // Most negative value in the first ~20 ms of the QRS (before the main
 // normal arrow builds up and gives V1 and aVR their normal deep S).
@@ -467,6 +467,10 @@ export function territoryQuizIsland(root, { random = Math.random } = {}) {
   // so they never vary with the case.
   const figure = h('div', { className: 'ch56-quiz-figure' }, root);
   const grid = leadGrid(figure, { fixed: true, zoom: { frame: [NORMAL_BEAT.marks, LBBB_BEAT.marks] } });
+  // Give the enlarged lead data from the start, so its fixed window is in
+  // place even when the first question comes from an earlier chapter (the
+  // figure is hidden then, and draw() has not run).
+  grid.set(sampleBeat(NORMAL_BEAT));
   labelTraces(grid);
   const host = h('div', { className: 'ch56-quiz-host' }, root);
   const planes = injuryPlanes(root, null);

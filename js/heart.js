@@ -36,27 +36,48 @@ const S = (x, y) => [CX + x * cosT - y * sinT, CY + x * sinT + y * cosT];
 // ---------------------------------------------------------------------------
 // The outside of the heart, then the four cavities. Muscle is what lies
 // between them. The fibrous ring (y -4 to 6) separates atria from ventricles.
+//
+// Proportions follow standard four-chamber drawings (NIH BioArt "Human
+// Heart", Servier Medical Art heart sections, Wikimedia "Heart normal"): the
+// right atrium is the larger atrium and forms the right border, with its
+// appendage rising toward the roots of the great arteries; the left atrium
+// is smaller and sits high at the back; the right ventricle is a thin-walled
+// crescent wrapped round a septum that bulges into it; the left ventricle is
+// long, its wall about three times as thick as the right's, and it alone
+// forms the apex. The atrial walls are thin.
 const OUTLINE =
-  'M -50,-72 C -80,-74 -104,-52 -103,-20 C -103,-10 -100,-4 -96,1 C -102,10 -106,30 -104,48 ' +
-  'C -100,96 -76,130 -36,156 C -10,172 18,182 38,174 C 70,150 98,96 100,50 ' +
-  'C 101,30 98,12 92,3 C 96,-6 98,-14 96,-24 C 92,-50 74,-66 50,-68 ' +
-  'C 30,-70 14,-66 2,-62 C -12,-70 -30,-74 -50,-72 Z';
+  'M -30,-88 C -50,-87 -70,-78 -85,-69 C -113.4,-56.5 -114.5,-20.3 -100.7,0.4 L -96.7,4.1 ' + // RA appendage, roof and right border
+  'C -107.9,42.8 -110.8,84.7 -93.9,111.7 C -75.3,132.2 -46.9,149.1 -21.6,149.9 ' + // RV free wall to the acute margin, then the under-surface
+  'C -9.6,150.3 10.4,174.4 24,177.5 C 39.5,181 69.1,177.1 75.4,165.8 ' + // the apex
+  'C 96.9,127.7 104.3,64.6 95.8,3.3 L 91,-1 ' + // LV free wall (left border)
+  'C 87,-8.8 88,-18 87,-30.7 C 85.7,-56 62.4,-70.1 37.6,-69 C 26,-69.5 17,-66 13,-61 ' + // left atrium
+  'C 9,-54 1,-51 -6,-54 ' + // between the atria, where the great arteries leave
+  'C -10,-66 -17,-88 -30,-88 Z'; // back up the appendage
 const CAV = {
-  ra: 'M -92,-4 C -96,-36 -82,-62 -54,-63 C -34,-64 -14,-56 -8,-44 L -8,-4 Z',
-  la: 'M 8,-4 L 8,-46 C 16,-56 34,-60 52,-58 C 74,-54 87,-34 83,-4 Z',
-  rv: 'M -91,6 C -104,48 -90,108 -44,140 C -28,150 -12,148 -5,136 C -12,100 -14,50 -8,6 Z',
-  lv: 'M 14,6 C 8,56 12,110 26,140 C 31,151 42,153 49,143 C 70,114 80,60 76,6 Z',
+  ra: 'M -94,-4 C -106,-22 -104,-52 -82,-62 C -66,-70 -46,-79 -30,-80 C -25,-80 -21,-70 -19,-62 C -16,-54 -9,-48 -8,-40 L -8,-4 Z',
+  la: 'M 8,-4 L 8,-38 C 10,-50 22,-60 38,-61 C 60,-62 78,-50 79,-30 C 80,-18 79,-10 77,-4 Z',
+  rv: 'M -90,6 C -101,44 -103,84 -88,108 C -66,132 -28,150 -4,140 C -18,104 -18,46 -8,6 Z',
+  lv: 'M 14,6 C 4,52 8,112 28,148 C 34,163 50,167 58,156 C 76,124 84,64 76,6 Z',
 };
 
 // The muscle is split into regions. These shapes only need to be right
-// inside the outline; they are clipped to it.
-const SEPT_RV = 'C -14,50 -12,100 -5,136'; // right-ventricular face of the septum, from (-8,6)
-const SEPT_LV = 'C 8,56 12,110 26,140'; // left-ventricular face, from (14,6)
+// inside the outline; they are clipped to it. The septum bulges into the
+// right ventricle: both its faces bow toward -x.
+const SEPT = {
+  rv: [[-8, 6], [-18, 46], [-18, 104], [-4, 140]], // right-ventricular face, ring to apex end
+  lv: [[14, 6], [4, 52], [8, 112], [28, 148]], // left-ventricular face
+};
+const cmd = (pts) => `C ${pts.map((p) => p.join(',')).join(' ')}`;
+const SEPT_RV = cmd(SEPT.rv.slice(1)); // from (-8,6)
+const SEPT_LV = cmd(SEPT.lv.slice(1)); // from (14,6)
+const SEPT_LV_UP = cmd([SEPT.lv[2], SEPT.lv[1], SEPT.lv[0]]); // the same face, back up to the ring
+const RV_END = SEPT.rv[3].join(',');
+const LV_END = SEPT.lv[3].join(',');
 const PART = {
   ra: 'M -220,1 L 0,1 L 0,-220 L -220,-220 Z',
   la: 'M 0,1 L 220,1 L 220,-220 L 0,-220 Z',
-  septum: `M -8,1 L -8,6 ${SEPT_RV} L 26,140 C 12,110 8,56 14,6 L 14,1 Z`,
-  lv: `M 14,1 L 14,6 ${SEPT_LV} L -5,136 L 8,230 L 220,230 L 220,1 Z`,
+  septum: `M -8,1 L -8,6 ${SEPT_RV} L ${LV_END} ${SEPT_LV_UP} L 14,1 Z`,
+  lv: `M 14,1 L 14,6 ${SEPT_LV} L ${RV_END} L 8,230 L 220,230 L 220,1 Z`,
   rv: `M -8,1 L -8,6 ${SEPT_RV} L 8,230 L -220,230 L -220,1 Z`,
 };
 const REGION_IDS = ['ra', 'la', 'rv', 'septum', 'lv'];
@@ -66,68 +87,114 @@ const REGION_IDS = ['ra', 'la', 'rv', 'septum', 'lv'];
 // regions: the walls it can sweep. Order matters where two waves share a
 // region: later sources are drawn on top (so the pre-excitation wave hides
 // the normal front where it has already been).
-const SA_NODE = [-62, -66];
+const SA_NODE = [-62, -76]; // where the superior vena cava meets the right atrium
+const BAND_END = [-96.6, 98.3]; // where the moderator band meets the RV free wall
 const SOURCES = {
   sa: { c: SA_NODE, r0: 0, regions: ['ra', 'la'] },
-  low: { c: [-36, -12], r0: 0, regions: ['ra', 'la'] },
-  ect: { c: [73, -51], r0: 0, regions: ['ra', 'la'] },
+  low: { c: [-34, -12], r0: 0, regions: ['ra', 'la'] },
+  ect: { c: [80, -45], r0: 0, regions: ['ra', 'la'] },
   lvside: { c: [200, 90], regions: ['septum'] }, // far away on the LV side: a nearly straight front
   rvside: { c: [-200, 90], regions: ['septum'] },
-  endoL: { c: [40, 112], k: 2.0, regions: ['lv'] }, // inside the cavity: inner wall first, base last
-  endoR: { c: [-66, 110], r0: 0, regions: ['rv'] }, // where the moderator band meets the free wall
-  septR: { c: [-12, 72], r0: 0, regions: ['rv'] }, // RBBB: from the septum out across the RV
-  septL: { c: [10, 72], r0: 0, regions: ['lv'] }, // LBBB: from the septum out across the LV
-  focus: { c: [34, 164], r0: 0, regions: ['lv', 'septum', 'rv'] }, // ventricular beat
-  viaL: { c: [92, 10], r0: 0, regions: ['lv'] }, // accessory pathway insertions
-  viaR: { c: [-102, 10], r0: 0, regions: ['rv'] },
+  endoL: { c: [42, 112], k: 2.0, regions: ['lv'] }, // inside the cavity: inner wall first, base last
+  endoR: { c: BAND_END, r0: 0, regions: ['rv'] },
+  septR: { c: [-10, 72], r0: 0, regions: ['rv'] }, // RBBB: from the septum out across the RV
+  septL: { c: [7, 72], r0: 0, regions: ['lv'] }, // LBBB: from the septum out across the LV
+  focus: { c: [38, 170], r0: 0, regions: ['lv', 'septum', 'rv'] }, // ventricular beat, near the apex
+  viaL: { c: [89, 12], r0: 0, regions: ['lv'] }, // accessory pathway insertions
+  viaR: { c: [-95, 12], r0: 0, regions: ['rv'] },
 };
 
 // Conduction system. Each wire is a tree of pieces; a piece with a parent
-// starts where it leaves that parent. kind sets the line weight.
+// starts where it leaves that parent. kind sets the line weight. The bundle
+// branches run just under each face of the septum; the Purkinje fibres run
+// just under the inner surface of each free wall (in the middle of the thin
+// RV wall), with short twigs into the muscle.
 const WIRES = {
-  avn: [{ d: 'M -15,-10 C -12,-9 -8,-8 -5,-6', kind: 'node' }],
+  avn: [{ d: 'M -5,-17 C -5,-13 -5,-9 -5,-6', kind: 'node' }], // low in the atrial septum
   his: [{ d: 'M -5,-6 C -2,0 1,8 2,16', kind: 'bundle' }],
   rbb: [
-    { d: 'M 2,16 C -6,34 -10,64 -6,96', kind: 'bundle' },
-    { d: 'M -6,96 C -22,100 -44,105 -67,110', kind: 'bundle', parent: 0 }, // moderator band
-    { d: 'M -67,110 C -82,96 -93,66 -95,18', kind: 'purk', parent: 1 },
-    { d: 'M -67,110 C -54,124 -38,136 -20,143', kind: 'purk', parent: 1 },
-    { d: 'M -83,92 L -88,94', kind: 'twig', parent: 2 },
-    { d: 'M -93,52 L -98,52', kind: 'twig', parent: 2 },
+    { d: 'M 2,16 C -6,30 -11,62 -10.5,96', kind: 'bundle' },
+    { d: 'M -10.5,96 C -36,98 -66,98 -96.6,98.3', kind: 'bundle', parent: 0 }, // moderator band
+    { d: 'M -96.6,98.3 C -105,75.9 -103.5,46 -96.4,16.6', kind: 'purk', parent: 1 },
+    { d: 'M -96.6,98.3 C -95.1,102.4 -93.2,106.3 -91,109.9 C -72.2,130.4 -42.6,147.1 -18,146.4', kind: 'purk', parent: 1 },
+    { d: 'M -101.7,75.1 L -104.7,75.4', kind: 'twig', parent: 2 },
+    { d: 'M -100.8,39.8 L -103.7,39.4', kind: 'twig', parent: 2 },
   ],
   lbb: [
-    { d: 'M 2,16 C 7,24 9,32 9,42', kind: 'bundle' },
-    { d: 'M 9,42 C 6,74 11,110 30,142', kind: 'bundle', parent: 0 },
-    { d: 'M 30,142 C 36,156 50,158 57,146 C 76,116 84,62 79,20', kind: 'purk', parent: 1 },
-    { d: 'M 42,155 L 42,163', kind: 'twig', parent: 2 },
-    { d: 'M 67,125 L 73,128', kind: 'twig', parent: 2 },
-    { d: 'M 78,86 L 87,86', kind: 'twig', parent: 2 },
-    { d: 'M 80,48 L 89,47', kind: 'twig', parent: 2 },
-    { d: 'M 18,122 L 7,125', kind: 'twig', parent: 1 },
-    { d: 'M 8,78 L -2,79', kind: 'twig', parent: 1 },
+    { d: 'M 2,16 C 4,22 5.6,28 6.2,34.6', kind: 'bundle' },
+    { d: 'M 6.2,34.6 C 2.8,73.7 8,116.6 23.1,146.3', kind: 'bundle', parent: 0 },
+    { d: 'M 24.3,149.5 C 31,166.3 50.8,172.7 61.2,158.4 C 78.3,128.1 86.4,76 81.9,23.1', kind: 'purk', parent: 1 },
+    { d: 'M 41.4,165.6 L 39.3,173.3', kind: 'twig', parent: 2 },
+    { d: 'M 69.2,141.3 L 76.6,144.1', kind: 'twig', parent: 2 },
+    { d: 'M 79.7,99.1 L 88.6,100.5', kind: 'twig', parent: 2 },
+    { d: 'M 83.1,49.4 L 92.1,49.3', kind: 'twig', parent: 2 },
+    { d: 'M 13.6,121.8 L 5,124.3', kind: 'twig', parent: 1 },
+    { d: 'M 6.3,82.3 L -2.6,83', kind: 'twig', parent: 1 },
   ],
-  pathL: [{ d: 'M 86,-18 C 100,-10 102,14 90,26', kind: 'bridge' }],
-  pathR: [{ d: 'M -96,-18 C -110,-10 -112,14 -100,26', kind: 'bridge' }],
+  pathL: [{ d: 'M 84,-16 C 98,-10 102,12 91,24', kind: 'bridge' }],
+  pathR: [{ d: 'M -102,-14 C -114,-8 -114,14 -97,24', kind: 'bridge' }],
 };
 
 // Where each bundle branch is cut in bundle branch block.
-const BLOCK_AT = { right: [-8.5, 68], left: [8.5, 34] };
+const BLOCK_AT = { right: [-9.7, 68], left: [5.5, 30] };
 
 // Where each kind of pacemaker sits.
 const SITES = {
   sa: [SA_NODE],
-  atrium: [[73, -51]],
-  lowatrium: [[-36, -12]],
+  atrium: [[80, -45]],
+  lowatrium: [[-34, -12]],
   junction: [[-5, -6]],
-  ventricle: [[34, 164]],
+  ventricle: [[38, 170]],
   af: [
-    [-98, -32],
-    [-80, -66],
-    [-26, -66],
-    [26, -64],
-    [90, -26],
-    [70, -60],
+    [-106, -32],
+    [-80, -70],
+    [-29, -84],
+    [28, -66],
+    [84, -22],
+    [66, -61],
   ],
+};
+
+// Papillary muscles: each rises from a ventricular wall (base: two points
+// on the cavity's edge) to a tip, from which chordae run to a leaflet of
+// the valve above (valve name, leaflet index). An entry without a base is
+// not a muscle: its chordae run straight to the wall at tip.
+const PAPS = {
+  rv: [
+    { base: [[-97.7, 78.7], [-95, 91.8]], tip: [-74, 66], valve: 'tricuspid', leaf: 0 }, // anterior, where the moderator band ends
+    { tip: [-15.5, 56], valve: 'tricuspid', leaf: 1 }, // the septal leaflet, tied to the septum itself
+  ],
+  lv: [
+    { base: [[20.1, 130.3], [25.1, 142.4]], tip: [36, 100], valve: 'mitral', leaf: 0 }, // posteromedial, low on the septal side
+    { base: [[73.3, 112], [76.8, 90.8]], tip: [62, 70], valve: 'mitral', leaf: 1 }, // anterolateral
+  ],
+};
+
+// The outflow tracts. Each ventricle empties upward through a channel that
+// lies in front of the plane of the cut, so they are drawn over it: the right
+// ventricle's funnel (infundibulum) rises on the right ventricle's side of
+// the septum to the pulmonary valve; the left ventricle's outflow runs up
+// beside the septum, under the mitral valve's anterior leaflet, to the aortic
+// valve. cav: the channel of blood, an open path (the stretch back to its
+// start, inside the ventricle, is filled but not edged); wall: a strip of
+// muscle on the side where the channel crosses an atrium, also open (its
+// foot, on the ring, is not edged); valve: the centre of the valve and the
+// channel's width there. The great arteries leave from the valves. The
+// channels' inner edges lie a little into the atrial septum, so that they
+// cover the atrial cavities' edges as the atria move.
+const OUTFLOW = {
+  rv: {
+    cav: 'M -36,14 C -32,6 -30,-4 -29.5,-10 L -29,-14 L -27,-48 L -5,-48 L -5,-20 L -5,-10 L -5,-4 L -8,6 C -9,9 -9.5,12 -10,14',
+    wall: 'M -35,-4 L -33,-46 L -27.2,-46 L -29.1,-4',
+    valve: [-16.4, -36],
+    w: 22.6,
+  },
+  lv: {
+    cav: 'M 30,16 C 28.5,10 28,6 28,0 L 28,-4 L 28,-10 L 27,-48 L 5,-48 L 5,-20 L 5,-10 L 5,-4 C 8,-1 12,2 14,6 C 13.5,9 13,12 12.4,16',
+    wall: 'M 33,-4 L 32,-46 L 26.8,-46 L 27.6,-4',
+    valve: [16.2, -36],
+    w: 22.2,
+  },
 };
 
 // Movement (see mapsFor and move). The apex stays put and the valve plane
@@ -147,18 +214,18 @@ const SITES = {
 // on their own motion (taper), so at end-systole each ventricle is a funnel,
 // wide at the ring and narrow toward the apex.
 const APEX_Y = 176;
-const ROOF_Y = -72;
+const ROOF_Y = -74;
 const RING_Y = 6; // the ventricular side of the fibrous ring
 const CAV_AT = { ra: [-50, -4], la: [46, -4], rv: [-20, 6], lv: [24, 6] };
 const RV_SEPTUM_X = -10; // the outside of the RV closes in toward here
-const RING_AT = { rv: -50, lv: 45 }; // the middle of each AV ring
+const RING_AT = { rv: -63, lv: 49 }; // the middle of each AV ring
 const MOVE = {
   descent: { rv: 0.13, lv: 0.1 }, // valve plane: fraction of the base-apex length it moves at end-systole
   slim: 0.07, // outside of the LV, and of both ventricles at the ring: narrower by this at end-systole
   bellows: 0.4, // outside of the RV below the ring: this fraction of the way in toward the septum
   round: 0.12, // isovolumic contraction: shorter and wider by this per unit of tension
   lv: [0.33, 0.17], // cavity, on top of the outside: narrower, shorter at end-systole
-  rv: [0.16, 0.05],
+  rv: [0.12, 0.05],
   ring: 0.04, // AV rings: narrower than the outside around them by this (about 10% in all)
   taper: 70, // how far below the ring a cavity takes to go from the ring's motion to its own
   kick: 0.18, // atrial cavity: narrower and shorter at the peak of the kick
@@ -170,15 +237,15 @@ const MOVE = {
 // shut leaflets meet). Angles in degrees, measured from lying across the
 // opening; positive swings a leaflet down into the ventricle.
 const AV_VALVES = {
-  tricuspid: { map: 'rvRing', hinges: [[-82, 5], [-18, 5]], len: 32.6, open: 72, shut: -7 },
-  mitral: { map: 'lvRing', hinges: [[22, 5], [68, 5]], len: 23.6, open: 74, shut: -7 },
+  tricuspid: { map: 'rvRing', hinges: [[-86, 5], [-40, 5]], len: 23.6, open: 72, shut: -7 },
+  mitral: { map: 'lvRing', hinges: [[28, 5], [70, 5]], len: 21.6, open: 74, shut: -7 },
 };
 
 const LABELS = [
-  ['RA', -48, -30],
-  ['LA', 46, -28],
-  ['RV', -54, 60],
-  ['LV', 40, 74],
+  ['RA', -64, -32],
+  ['LA', 44, -32],
+  ['RV', -58, 48],
+  ['LV', 50, 118],
 ];
 
 // ---------------------------------------------------------------------------
@@ -403,6 +470,15 @@ function mapsFor(mech) {
     const vy = ry + (ly - ry) * wL;
     return [ax + (vx - ax) * wV, ay + (vy - ay) * wV];
   };
+  // The outflow tracts: with the atria above the ring, with the cavity below.
+  const blend = (inner) => (x, y) => {
+    const w = smooth((y + 12) / 20);
+    const [ax, ay] = apply(A, x, y);
+    const [cx, cy] = inner(x, y);
+    return [ax + (cx - ax) * w, ay + (cy - ay) * w];
+  };
+  M.Orv = blend(R.inner);
+  M.Olv = blend(L.inner);
   return M;
 }
 
@@ -503,11 +579,37 @@ function finer(segs, n = 4) {
   }
   return out;
 }
+// A papillary muscle: a tapering finger from its base on the cavity wall to
+// a rounded tip, closed straight across its base (on the wall's edge line).
+function papD({ base: [b1, b2], tip }) {
+  const n2 = (p) => p.map((v) => +v.toFixed(1)).join(',');
+  const mid = [(b1[0] + b2[0]) / 2, (b1[1] + b2[1]) / 2];
+  const L = Math.hypot(tip[0] - mid[0], tip[1] - mid[1]);
+  const d = [(tip[0] - mid[0]) / L, (tip[1] - mid[1]) / L];
+  let n = [-d[1], d[0]];
+  if (n[0] * (b1[0] - mid[0]) + n[1] * (b1[1] - mid[1]) < 0) n = [-n[0], -n[1]];
+  const at = (p, k, q = [0, 0], m = 0) => [p[0] + d[0] * k + q[0] * m, p[1] + d[1] * k + q[1] * m];
+  const T1 = at(tip, 0, n, 2.5);
+  const T2 = at(tip, 0, n, -2.5);
+  const sides =
+    `C ${n2(at(b1, L * 0.4, n, -1.5))} ${n2(at(T1, -L * 0.35))} ${n2(T1)} ` +
+    `C ${n2(at(T1, 3))} ${n2(at(T2, 3))} ${n2(T2)} ` +
+    `C ${n2(at(T2, -L * 0.35))} ${n2(at(b2, L * 0.4, n, 1.5))} ${n2(b2)}`;
+  return `M ${n2(b1)} ${sides} Z`;
+}
+
+const [svR, svR1, svR2, svR3] = SEPT.rv;
+const [svL, svL1, svL2, svL3] = SEPT.lv;
 const BEND = {
   outline: finer(parse(OUTLINE)),
-  septum: finer([['M', 'P', -8, 1], ['L', 'Crv', -8, 6], ['C', 'Crv', -14, 50, -12, 100, -5, 136], ['L', 'Clv', 26, 140], ['C', 'Clv', 12, 110, 8, 56, 14, 6], ['L', 'P', 14, 1], ['Z']]),
-  lv: finer([['M', 'P', 14, 1], ['L', 'Clv', 14, 6], ['C', 'Clv', 8, 56, 12, 110, 26, 140], ['L', 'Crv', -5, 136], ['L', 'Vm', 8, 230], ['L', 'VL', 220, 230], ['L', 'VL', 220, 1], ['Z']]),
-  rv: finer([['M', 'P', -8, 1], ['L', 'Crv', -8, 6], ['C', 'Crv', -14, 50, -12, 100, -5, 136], ['L', 'Vm', 8, 230], ['L', 'VR', -220, 230], ['L', 'VR', -220, 1], ['Z']]),
+  septum: finer([['M', 'P', svR[0], 1], ['L', 'Crv', ...svR], ['C', 'Crv', ...svR1, ...svR2, ...svR3], ['L', 'Clv', ...svL3], ['C', 'Clv', ...svL2, ...svL1, ...svL], ['L', 'P', svL[0], 1], ['Z']]),
+  lv: finer([['M', 'P', svL[0], 1], ['L', 'Clv', ...svL], ['C', 'Clv', ...svL1, ...svL2, ...svL3], ['L', 'Crv', ...svR3], ['L', 'Vm', 8, 230], ['L', 'VL', 220, 230], ['L', 'VL', 220, 1], ['Z']]),
+  rv: finer([['M', 'P', svR[0], 1], ['L', 'Crv', ...svR], ['C', 'Crv', ...svR1, ...svR2, ...svR3], ['L', 'Vm', 8, 230], ['L', 'VR', -220, 230], ['L', 'VR', -220, 1], ['Z']]),
+  // The papillary muscles, each moving with the cavity it stands in.
+  pap: [...finer(parse(PAPS.rv.filter((p) => p.base).map(papD).join(' '), 'Crv')), ...finer(parse(PAPS.lv.filter((p) => p.base).map(papD).join(' '), 'Clv'))],
+  // The outflow tracts (see OUTFLOW).
+  outflow: [...finer(parse(OUTFLOW.rv.cav, 'Orv')), ...finer(parse(OUTFLOW.lv.cav, 'Olv'))],
+  outflowWall: [...parse(OUTFLOW.rv.wall, 'Orv'), ...parse(OUTFLOW.lv.wall, 'Olv')],
   // The ventricular cavities.
   cavrv: finer(parse(CAV.rv, 'Crv')),
   cavlv: finer(parse(CAV.lv, 'Clv')),
@@ -530,10 +632,59 @@ function bent(segs, M) {
   return s;
 }
 
-// Screen height of the top of the heart above a screen x (the outlet valves
-// are drawn just above it, where their vessels come into view).
+// The outline on the screen (exported for figures that place labels by it).
 const OUTLINE_SCREEN = sample(OUTLINE).map(([x, y]) => S(x, y));
-const topAt = (sx) => Math.min(...OUTLINE_SCREEN.filter(([x]) => Math.abs(x - sx) < 3).map(([, y]) => y));
+
+// The great vessels, upright, in screen units. Each great artery leaves its
+// ventricle's outflow tract at its valve (see OUTFLOW), in front of the cut,
+// at first along the tract. The pulmonary trunk leaves on the patient's
+// right of the aorta, crosses in front of it toward the patient's left and
+// divides under the arch; the right pulmonary artery passes behind the
+// ascending aorta and the superior vena cava, the left in front of the
+// descending aorta. The aorta rises behind the pulmonary trunk toward the
+// patient's right, arches over the division and goes down behind the left
+// atrium. The venae cavae enter the right atrium from above and from below;
+// two pulmonary veins enter the left atrium from the patient's left. For
+// each: d, its centre line; w, its width. For the arteries and venae cavae:
+// root, where it meets the heart (for the arteries, the middle of the
+// valve); start, where d begins. For the arteries: axis, the unit vector up
+// the vessel at its root; the aorta's d stops at the top of its descending
+// part, which is dDesc (drawn behind the heart).
+const VESSELS = (() => {
+  const f = (v) => +v.toFixed(1);
+  const pt = ([x, y]) => `${f(x)},${f(y)}`;
+  const at = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k];
+  const axis = [+sinT.toFixed(4), +(-cosT).toFixed(4)]; // the heart's long axis, upward, on the screen
+  const aRoot = S(...OUTFLOW.lv.valve).map(f);
+  const pRoot = S(...OUTFLOW.rv.valve).map(f);
+  const sRoot = S(-62, -76); // the roof of the right atrium
+  const iRoot = S(-84, 8); // the floor of the right atrium, behind the ventricles
+  const top = 30; // the arch's centre line at its highest
+  const asc = 138; // the ascending aorta, where it straightens
+  const desc = 206; // the descending aorta
+  const bif = [170, 60]; // where the pulmonary trunk divides
+  const v = {
+    aorta: { root: aRoot, start: at(aRoot, axis, -4).map(f), axis, w: 24 },
+    pulmonary: { root: pRoot, start: at(pRoot, axis, -4).map(f), axis, w: 21 },
+    svc: { root: sRoot, start: [sRoot[0], sRoot[1] + 12], w: 22 },
+    ivc: { root: iRoot, start: iRoot, w: 24 },
+  };
+  v.aorta.d =
+    `M ${pt(v.aorta.start)} L ${pt(at(aRoot, axis, 12))} C ${pt(at(aRoot, axis, 26))} ${pt([asc, 74])} ${pt([asc, 58])} ` +
+    `C ${pt([asc, 40])} ${pt([asc + 16, top])} ${pt([(asc + desc) / 2, top])} ` +
+    `C ${pt([desc - 18, top])} ${pt([desc, top + 6])} ${pt([desc, top + 24])}`;
+  v.aorta.dDesc = `M ${pt([desc, top + 24])} L ${pt([desc, 112])}`;
+  const pUp = at(pRoot, axis, 8);
+  v.pulmonary.d = `M ${pt(v.pulmonary.start)} L ${pt(pUp)} C ${pt([pUp[0] - 4, pUp[1] - 26])} ${pt([bif[0] - 36, bif[1] + 3])} ${pt(bif)}`;
+  v.lpa = { d: `M ${pt(bif)} C ${pt([bif[0] + 24, bif[1] - 3])} ${pt([bif[0] + 46, bif[1] - 4])} ${pt([bif[0] + 64, bif[1] - 4])}`, w: 19 };
+  v.rpa = { d: `M ${pt(bif)} C ${pt([bif[0] - 30, bif[1] + 1])} ${pt([asc - 30, bif[1] + 2])} ${pt([sRoot[0], bif[1] + 2])}`, w: 18 };
+  v.lpa.end = [f(bif[0] + 64), f(bif[1] - 4)];
+  v.desc = desc;
+  v.svc.d = `M ${pt(v.svc.start)} L ${pt([sRoot[0], 22])}`;
+  v.ivc.d = `M ${pt(v.ivc.start)} L ${pt([iRoot[0], 318])}`;
+  v.pv = { d: [S(71, -42), S(75, -18)].map(([x, y], i) => `M ${pt([x, y])} C ${pt([x + 20, y - 2])} ${pt([x + 34, y - 4 - 2 * i])} ${pt([x + 46, y - 6 - 3 * i])}`).join(' '), w: 13 };
+  return v;
+})();
 
 // Geometry for figures that label the relaxed picture (js/diagrams-heart.js).
 // toScreen maps the local frame to the picture's viewBox; TILT and CX/CY give
@@ -551,6 +702,14 @@ export const HEART_GEO = Object.freeze({
   SA_NODE,
   WIRES,
   LABELS,
+  // The great vessels in screen units: for each outlet artery (aorta,
+  // pulmonary) and vena cava (svc, ivc): root, where it meets the heart;
+  // start, where its tube's path begins; w, the tube's width; d, the path
+  // (see VESSELS).
+  VESSELS: Object.freeze(Object.fromEntries(Object.entries(VESSELS).map(([k, v]) => [k, typeof v === 'object' ? Object.freeze({ ...v }) : v]))),
+  // The outflow tracts in the local frame: for rv (to the pulmonary valve)
+  // and lv (to the aortic valve), valve: the valve's centre; w: its width.
+  OUTFLOW: Object.freeze(Object.fromEntries(Object.entries(OUTFLOW).map(([k, v]) => [k, Object.freeze({ valve: v.valve, w: v.w })]))),
 });
 
 // heartView(parent, { legend, motion })
@@ -577,59 +736,38 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
     return `url(#${id}-${name})`;
   };
 
-  // Great vessels, upright, behind the heart: superior vena cava into the
-  // right atrium, the aorta arching over the pulmonary trunk.
+  // Great vessels, upright (see VESSELS). Those behind the heart first; the
+  // great arteries' first parts, which lie in front of it, after it.
   const vessels = el('g', { class: 'hv-vessels' }, svg);
   const cusps = {};
   const flows = {}; // a faint flow arrow for each of the four valves
-  const tube =(d, cls, w) => {
-    el('path', { d, class: `hv-tube-edge ${cls}`, 'stroke-width': w + 2.5 }, vessels);
-    el('path', { d, class: `hv-tube ${cls}`, 'stroke-width': w }, vessels);
+  const tube = (d, cls, w, parent = vessels) => {
+    el('path', { d, class: `hv-tube-edge ${cls}`, 'stroke-width': w + 2.5 }, parent);
+    el('path', { d, class: `hv-tube ${cls}`, 'stroke-width': w }, parent);
   };
-  {
-    const f = (v) => v.toFixed(1);
-    const [ax, ay] = S(-4, -58); // aortic root, behind the atria
-    const [px, py] = S(16, -56); // pulmonary trunk
-    const [sx, sy] = S(-60, -72); // where the SVC enters the right atrium
-    const top = ay - 64; // top of the arch
-    // Ascending aorta, arch, and the descending aorta going down behind the left atrium.
-    tube(
-      `M ${f(ax)},${f(ay + 10)} L ${f(ax)},${f(top + 26)} C ${f(ax)},${f(top - 4)} ${f(ax + 60)},${f(top - 6)} ${f(ax + 64)},${f(top + 26)} L ${f(ax + 66)},${f(ay + 4)}`,
-      'art',
-      19,
-    );
-    tube(`M ${f(px)},${f(py + 10)} C ${f(px)},${f(py - 16)} ${f(px + 4)},${f(py - 32)} ${f(px + 20)},${f(py - 42)}`, 'ven', 18);
-    tube(`M ${f(sx)},${f(sy + 10)} L ${f(sx)},${f(sy - 38)}`, 'ven', 17);
-    for (const [s, x, y] of [
-      ['SVC', sx, sy - 43],
-      ['Ao', ax - 18, top + 22],
-      ['PA', px + 34, py - 40],
-    ]) {
-      el('text', { x: f(x), y: f(y), class: 'hv-vlabel', 'text-anchor': 'middle' }, vessels).textContent = s;
-    }
-    // Outlet valves: two cusps each, hinged on the vessel wall. Shut, they
-    // meet in the middle and sag toward the ventricle; open, they fold up
-    // against the wall.
-    for (const [name, x, w, cls] of [
-      ['aortic', ax, 19, 'art'],
-      ['pulmonary', px, 18, 'ven'],
-    ]) {
-      const y = topAt(x) - 7;
-      const hw = w / 2 - 1;
-      const g = el('g', { class: `hv-cusps ${cls}` }, vessels);
-      cusps[name] = [-1, 1].map((side) => {
-        const hx = x + side * hw;
-        const L = hw + 0.6;
-        const d = `M ${f(hx)},${f(y)} q ${f((-side * L) / 2)},2.4 ${f(-side * L)},0`;
-        return { e: el('path', { d }, g), side, hx, hy: y };
-      });
-      // Blood leaving through the open valve.
-      flows[name] = el('path', { d: `M ${f(x)},${f(y + 3)} L ${f(x)},${f(y - 15)} M ${f(x - 4)},${f(y - 10)} L ${f(x)},${f(y - 15)} L ${f(x + 4)},${f(y - 10)}`, class: 'hv-flow' }, vessels);
-      display(flows[name], false);
-    }
+  const f = (v) => v.toFixed(1);
+  const V = VESSELS;
+  tube(V.rpa.d, 'ven', V.rpa.w);
+  tube(V.aorta.dDesc, 'art', V.aorta.w);
+  tube(V.pv.d, 'art', V.pv.w);
+  tube(V.ivc.d, 'ven', V.ivc.w);
+  tube(V.svc.d, 'ven', V.svc.w);
+  for (const [s, x, y, anchor] of [
+    ['SVC', V.svc.root[0] - V.svc.w / 2 - 3, 36, 'end'],
+    ['IVC', V.ivc.root[0] - V.ivc.w / 2 - 3, 300, 'end'],
+    ['Ao', V.desc + V.aorta.w / 2 + 2, 30, 'start'],
+    ['PA', V.lpa.end[0] + 4, V.lpa.end[1] + 4, 'start'],
+  ]) {
+    el('text', { x: f(x), y: f(y), class: 'hv-vlabel', 'text-anchor': anchor }, vessels).textContent = s;
   }
 
   const g = el('g', { transform: `translate(${CX} ${CY}) rotate(${TILT})` }, svg);
+  // In front of the heart: the aorta from its valve to the top of its
+  // descending part, the left pulmonary artery, then the pulmonary trunk
+  // (which crosses in front of the aorta); the outlet valves on top.
+  const front = el('g', { class: 'hv-vessels front' }, svg);
+  tube(V.aorta.d, 'art', V.aorta.w, front);
+  tube(V.pulmonary.d + V.lpa.d.replace(/^M [-\d.]+,[-\d.]+/, ''), 'ven', V.pulmonary.w, front); // the trunk, on into the left pulmonary artery
 
   // Everything that moves is registered with the map it moves by (see
   // mapsFor): A atria, V outside of the ventricles, ra/la/rv/lv a cavity,
@@ -717,8 +855,46 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   }
   // The openings in the ring: they reach up into the atria so that they
   // still cover the atrial floor when the valve plane has moved down.
-  mv(el('rect', { x: -82, y: -11, width: 64, height: 18, class: 'hv-opening' }, g), 'rvRing');
-  mv(el('rect', { x: 22, y: -11, width: 46, height: 18, class: 'hv-opening' }, g), 'lvRing');
+  for (const v of Object.values(AV_VALVES)) {
+    const [[x0], [x1]] = v.hinges;
+    mv(el('rect', { x: x0, y: -11, width: x1 - x0, height: 18, class: 'hv-opening' }, g), v.map);
+  }
+  // Papillary muscles, standing in each ventricle, and the chordae from
+  // their tips to the leaflets: one path, redrawn as the ventricles move and
+  // the leaflets swing (see applyMech).
+  const papEl = el('path', { d: bent(BEND.pap, mapsFor(null)), class: 'hv-pap' }, g);
+  // The outflow tracts, in front of the cut (see OUTFLOW): the wall strips,
+  // then the channels. The conduction system is drawn over them.
+  bend(el('path', { d: bent(BEND.outflowWall, mapsFor(null)), class: 'hv-ofwall' }, g), 'outflowWall');
+  bend(el('path', { d: bent(BEND.outflow, mapsFor(null)), class: 'hv-of' }, g), 'outflow');
+  // Outlet valves, at the tops of the outflow tracts, over the vessels'
+  // first parts: two cusps each, hinged on the wall. Shut, they meet in the
+  // middle and sag toward the ventricle; open, they fold up against the
+  // wall. They stay put with the vessels; the tracts slide a little under
+  // them as the base descends.
+  {
+    const vg = el('g', { transform: `translate(${CX} ${CY}) rotate(${TILT})` }, front);
+    for (const [name, k, cls] of [
+      ['aortic', 'lv', 'art'],
+      ['pulmonary', 'rv', 'ven'],
+    ]) {
+      const {
+        valve: [x, y],
+        w,
+      } = OUTFLOW[k];
+      const hw = w / 2 - 0.5;
+      const cg = el('g', { class: `hv-cusps ${cls}` }, vg);
+      cusps[name] = [-1, 1].map((side) => {
+        const hx = x + side * hw;
+        const L = hw + 0.6;
+        const d = `M ${f(hx)},${f(y)} q ${f((-side * L) / 2)},2.4 ${f(-side * L)},0`;
+        return { e: el('path', { d }, cg), side, hx, hy: y };
+      });
+      // Blood leaving through the open valve.
+      flows[name] = el('path', { d: `M ${f(x)},${f(y + 3)} L ${f(x)},${f(y - 15)} M ${f(x - 4)},${f(y - 10)} L ${f(x)},${f(y - 15)} L ${f(x + 4)},${f(y - 10)}`, class: 'hv-flow' }, vg);
+      display(flows[name], false);
+    }
+  }
   // Inlet valve leaflets, drawn lying across the opening and turned about
   // their hinges (open to start with).
   const leaflets = {};
@@ -798,11 +974,13 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
   const fociEntry = moving[moving.length - 1];
   const FOCUS_MAP = { junction: 'his', ventricle: 'Vm' };
 
-  // Labels are upright (outside the tilted group) but follow their cavity.
+  // Labels are upright (outside the tilted group) but follow their cavity:
+  // placed where they sit at rest, then shifted (one write each).
   const labels = LABELS.map(([s, x, y]) => {
-    const t = el('text', { class: 'heart-label', 'text-anchor': 'middle' }, svg);
+    const [sx, sy] = S(x, y);
+    const t = el('text', { x: sx.toFixed(1), y: (sy + 4).toFixed(1), class: 'heart-label', 'text-anchor': 'middle' }, svg);
     t.textContent = s;
-    return { t, x, y, map: s.toLowerCase() };
+    return { t, x, y, sx, sy, map: s.toLowerCase() };
   });
 
   if (legend) {
@@ -839,16 +1017,32 @@ export function heartView(parent, { legend = false, motion = false } = {}) {
     for (const k in M) if (typeof M[k] !== 'function') str[k] = matrix(M[k]);
     for (const { e, map } of moving) put(e, 'transform', typeof map === 'function' ? matrix(map(M)) : str[map]);
     for (const { e, segs } of bending) put(e, 'd', bent(segs, M));
-    for (const { t, x, y, map } of labels) {
-      const [sx, sy] = S(...apply(M[map], x, y));
-      put(t, 'x', sx.toFixed(1));
-      put(t, 'y', (sy + 4).toFixed(1));
+    for (const { t, x, y, sx, sy, map } of labels) {
+      const [mx, my] = S(...apply(M[map], x, y));
+      put(t, 'transform', `translate(${(mx - sx).toFixed(1)} ${(my - sy).toFixed(1)})`);
     }
     const open = m ? m.opening : { tricuspid: 1, mitral: 1, pulmonary: 0, aortic: 0 };
+    let chordD = '';
     for (const [name, v] of Object.entries(AV_VALVES)) {
       const a = v.shut + (v.open - v.shut) * open[name];
       for (const l of leaflets[name]) put(l.e, 'transform', `rotate(${(a * l.dir).toFixed(1)} ${l.x} ${l.y})`);
+      // Chordae: from two points near each leaflet's free edge to its papillary muscle.
+      const th = (a * Math.PI) / 180;
+      for (const [k, pap] of Object.entries(PAPS)) {
+        for (const p of pap) {
+          if (p.valve !== name) continue;
+          const l = leaflets[name][p.leaf];
+          const th1 = th * l.dir;
+          const [tx, ty] = M[k === 'rv' ? 'Crv' : 'Clv'](...p.tip);
+          for (const [u, w] of [[0.77, 1.4], [1, 0]]) {
+            const dx = u * v.len * l.dir;
+            const [x, y] = apply(M[v.map], l.x + dx * Math.cos(th1) - w * Math.sin(th1), l.y + dx * Math.sin(th1) + w * Math.cos(th1));
+            chordD += `M${x.toFixed(1)},${y.toFixed(1)}L${tx.toFixed(1)},${ty.toFixed(1)}`;
+          }
+        }
+      }
     }
+    put(papEl, 'd', bent(BEND.pap, M) + chordD);
     for (const [name, list] of Object.entries(cusps)) {
       const a = 25 - 115 * open[name]; // shut: sagging 25 degrees; open: flat against the wall
       for (const c of list) put(c.e, 'transform', `rotate(${(-c.side * a).toFixed(1)} ${c.hx.toFixed(1)} ${c.hy.toFixed(1)})`);

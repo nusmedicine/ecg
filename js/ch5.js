@@ -1,7 +1,7 @@
 // Chapter 5 islands: bundle branch block, pre-excitation, and a practice set.
 
-import { LEADS_12, NORMAL_BEAT, buildBeat, sampleBeat } from './engine.js';
-import { h, choice, leadGrid, practiceSet } from './widgets.js';
+import { LEADS_12, NORMAL_BEAT, buildBeat, buildRhythm, frontalAxis, leadDir, sampleBeat, traceFor } from './engine.js';
+import { h, choice, leadGrid, makeTrace, practiceSet } from './widgets.js';
 import { beatExplorer } from './explorer.js';
 
 const ms = (s) => Math.round(s * 1000);
@@ -62,7 +62,7 @@ const BBB_STEPS = {
     },
     {
       label: 'ST and T',
-      at: (m) => m.qNode + 0.3,
+      at: (m) => m.tPeak,
       text:
         'Repolarisation follows the abnormal route too, so the T wave points opposite to the last part of the QRS. ' +
         'In V1, where the QRS ends upright, the T wave is inverted; in I and V6, where it ends with an S, the T wave is upright. ' +
@@ -88,7 +88,7 @@ const BBB_STEPS = {
     },
     {
       label: 'ST and T',
-      at: (m) => m.qNode + 0.33,
+      at: (m) => m.tPeak,
       text:
         'Repolarisation follows the abnormal route too, so the ST segment and T wave point opposite to the QRS. ' +
         'They point upward in V1 to V3, where the QRS is mostly downward, and downward in I, aVL, V5 and V6. ' +
@@ -251,6 +251,55 @@ export function explainConduction(c, b) {
   return `${prText} ${qrsText} <strong>V1:</strong> ${c.v1()}`;
 }
 
+// Two questions beyond naming the pattern: right bundle branch block with
+// left axis deviation, and atrial fibrillation with an accessory pathway.
+const STRIP_DUR = 6;
+export const EXTRA_ITEMS = [
+  {
+    id: 'rbbb-lad',
+    figure: 'twelve',
+    opts: { qrs: 'rbbb', lafb: true },
+    question: 'This ECG shows right bundle branch block. Now look at the axis. What does the combination mean?',
+    options: [
+      ['one', 'Only the right bundle branch is blocked'],
+      ['two', 'Two of the three routes into the ventricles are blocked'],
+      ['three', 'All three routes are blocked: complete heart block'],
+      ['lbbb', 'Left bundle branch block as well'],
+    ],
+    answer: 'two',
+    explain: (b) =>
+      `The QRS complex is ${qrsMs(b)} ms wide and V1 ends upright with a second R wave: right bundle branch block. ` +
+      `Lead I is upright, but II, III and aVF are mostly downward, so the axis is about ${String(Math.round(frontalAxis(b) / 5) * 5).replace('-', '−')}°: left axis deviation. ` +
+      'The front division of the left bundle branch is blocked as well, so two of the three routes are blocked and only the back division of the left bundle still conducts. ' +
+      'Every P wave is still followed by a QRS complex, so this is not complete heart block. If such a patient has fainted, the third route may be failing at times, and the patient needs senior review. ' +
+      'Left bundle branch block would give a deep S wave in V1, not a second R wave.',
+  },
+  {
+    id: 'af-pathway',
+    figure: 'strip',
+    question:
+      'This lead II strip is from a patient known to have an accessory pathway, now with palpitations. Which of these must <strong>not</strong> be given?',
+    options: [
+      ['avnode', 'Drugs that slow the AV node, such as adenosine, verapamil or digoxin'],
+      ['shock', 'An electric shock (cardioversion) if the patient is unwell'],
+      ['help', 'Urgent senior help'],
+      ['oxygen', 'Oxygen if the oxygen level is low'],
+    ],
+    answer: 'avnode',
+    explain: (events) => {
+      const tv = events.filter((e) => e.tV != null && e.tV + 0.15 <= STRIP_DUR).map((e) => e.tV);
+      const gaps = tv.slice(1).map((t, i) => t - tv[i]);
+      const mean = (tv[tv.length - 1] - tv[0]) / (tv.length - 1);
+      return (
+        `The rhythm is fast and completely irregular (about ${Math.round(60 / mean / 10) * 10} a minute on average, the closest beats only ${ms(Math.min(...gaps))} ms apart), ` +
+        'and the QRS complexes are wide and change shape from beat to beat: atrial fibrillation conducted down the accessory pathway. ' +
+        'The pathway does not slow the impulses the way the AV node does. Drugs that slow the AV node leave the pathway as the only route and can make the rate even faster, even turning it into ventricular fibrillation, so they must not be given. ' +
+        'It needs urgent senior help, and an electric shock if the patient is unwell.'
+      );
+    },
+  },
+];
+
 export function conductionQuizIsland(root, { random = Math.random } = {}) {
   root.classList.add('ecg-island');
   const bar = h('div', { className: 'ch56-quiz-bar' }, root);
@@ -264,14 +313,23 @@ export function conductionQuizIsland(root, { random = Math.random } = {}) {
   const frame = CASES.map((c) => buildBeat(c.opts).marks);
   const figure = h('div', { className: 'ch56-quiz-figure' }, root);
   const grid = leadGrid(figure, { fixed: true, zoom: { frame } });
+  // Data from the start, so the enlarged lead is drawn in its fixed window
+  // even before the first twelve-lead question (an earlier-chapter or strip
+  // question may come first; the figure is hidden then).
+  grid.set(sampleBeat(NORMAL_BEAT));
   for (const name of LEADS_12) {
     grid.traces[name].svg.setAttribute('role', 'img');
     grid.traces[name].svg.setAttribute('aria-label', `Lead ${name}`);
   }
+  const stripBox = h('div', { className: 'ch56-quiz-strip' }, root);
+  const strip = makeTrace(stripBox, { w: 900, h: 150, tmax: STRIP_DUR, mv: 1.6, fixed: true, label: 'II' });
+  strip.svg.setAttribute('role', 'img');
+  strip.svg.setAttribute('aria-label', `Lead II rhythm strip, ${STRIP_DUR} seconds`);
+  stripBox.hidden = true;
   const host = h('div', { className: 'ch56-quiz-host' }, root);
 
   const set = practiceSet({
-    items: CASES.map((c, i) => ({ id: `case:${i}`, index: i })),
+    items: [...CASES.map((c, i) => ({ id: `case:${i}`, index: i })), ...EXTRA_ITEMS],
     chapter: 5,
     random,
     next,
@@ -279,6 +337,20 @@ export function conductionQuizIsland(root, { random = Math.random } = {}) {
     host,
     scoreText: (right, total) => `Score: ${right} / ${total}`,
     draw(item) {
+      if (item.figure === 'strip') {
+        const R = buildRhythm('afWpw', STRIP_DUR);
+        figure.hidden = true;
+        stripBox.hidden = false;
+        strip.setData(R.samples.t, traceFor(R.samples, leadDir('II')));
+        return { question: item.question, options: item.options, answer: item.answer, explain: item.explain(R.events) };
+      }
+      stripBox.hidden = true;
+      if (item.figure === 'twelve') {
+        const b = buildBeat(item.opts);
+        figure.hidden = false;
+        grid.set(sampleBeat(b));
+        return { question: item.question, options: item.options, answer: item.answer, explain: item.explain(b) };
+      }
       const c = CASES[item.index];
       const b = buildBeat(c.opts);
       figure.hidden = false;
@@ -292,8 +364,9 @@ export function conductionQuizIsland(root, { random = Math.random } = {}) {
     },
     earlier() {
       figure.hidden = true;
+      stripBox.hidden = true;
     },
   });
   set.show();
-  return { next: () => set.show(), current: set.current };
+  return { next: () => set.show(), current: set.current, stripBox };
 }

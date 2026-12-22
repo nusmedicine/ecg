@@ -1,9 +1,9 @@
 // Chapter 4 islands: a rhythm explorer (heart, three questions, ladder,
 // strips) and a practice set on rhythm strips: where a rhythm starts, the
 // out-of-place beat, how the P waves relate to the QRS complexes (AV block),
-// escape rhythms, rate and regularity.
+// escape rhythms, rate and regularity, and naming fast and arrest rhythms.
 
-import { RHYTHMS, buildStrip, traceFor, leadDir } from './engine.js';
+import { RHYTHMS, RHYTHM_MENU, buildBeat, buildRhythm, traceFor, leadDir } from './engine.js';
 import { h, makeTrace, ladder, heartView, practiceSet } from './widgets.js';
 
 const DUR = 6; // seconds of strip
@@ -28,6 +28,14 @@ const SITE_NOTE = {
     'Marker: the sinus node, where every beat starts. Now and then an impulse is blocked, usually below the AV node, in the bundle of His or the bundle branches.',
   chb: 'Marker: the ventricular escape pacemaker. The sinus node still drives the atria, but nothing gets through to the ventricles.',
   vt: 'Marker: a focus in the ventricles driving every beat.',
+  flutter:
+    'Marker: the right atrium, where the impulse goes round a circuit about 300 times a minute. The AV node lets every second turn through.',
+  flutter4:
+    'Marker: the right atrium, where the impulse goes round a circuit about 300 times a minute. The AV node lets every fourth turn through.',
+  svt: 'Marker: the AV junction. The impulse circles in or next to the AV node, going down to the ventricles and back up to the atria on every turn.',
+  vf: 'Marker: the ventricles. Many small areas fire at random, so there is no single starting point and no organised beat.',
+  torsades:
+    'Marker: the ventricles. After a few sinus beats with a long QT, a premature beat from the ventricles starts a fast twisting run.',
 };
 
 // One-line conclusion for each rhythm in the practice pool.
@@ -56,8 +64,8 @@ const ORIGIN_ANSWER = { sinus: 'sinus', atrial: 'atria', junction: 'junction', v
 const ORIGIN_POOL = ['sinus', 'lowAtrial', 'af', 'juncHidden', 'juncAfter', 'vt'];
 
 function rhythmData(key) {
-  const { events, fwaves = false } = RHYTHMS[key].make(DUR);
-  return { events, fwaves, samples: buildStrip(events, DUR, { fwaves }) };
+  const { events, fwaves, organised, samples } = buildRhythm(key, DUR);
+  return { events, fwaves, organised, samples };
 }
 
 // Ventricular rate per minute: mean gap between consecutive QRS complexes.
@@ -93,6 +101,7 @@ function setStrip(tr, samples, lead, description) {
 
 function rateText(events) {
   const r = ventricularRate(events);
+  if (!r && !events.length) return 'No QRS complexes, so there is no ventricular rate and no pulse.';
   if (!r) return '';
   return (
     `Ventricular rate: about <strong>${Math.round(r.rate)} a minute</strong> ` +
@@ -111,7 +120,7 @@ export function rhythmIsland(root) {
   const pick = h('label', { className: 'ch4-picker' }, controls);
   h('span', { textContent: 'Rhythm' }, pick);
   const sel = h('select', { className: 'form-select form-select-sm' }, pick);
-  for (const [key, r] of Object.entries(RHYTHMS)) h('option', { value: key, textContent: r.label }, sel);
+  for (const key of RHYTHM_MENU) h('option', { value: key, textContent: RHYTHMS[key].label }, sel);
 
   const row = h('div', { className: 'ecg-row ch4-top' }, root);
   const heart = heartView(row);
@@ -134,7 +143,7 @@ export function rhythmIsland(root) {
   const tV1 = strip(stack, 'V1');
   const rate = h('p', { className: 'ecg-readout ch4-rate' }, root);
 
-  let key = Object.keys(RHYTHMS)[0];
+  let key = RHYTHM_MENU[0];
   let shown = false;
 
   function showAnswers(on) {
@@ -150,11 +159,11 @@ export function rhythmIsland(root) {
   function setRhythm(k) {
     key = k;
     const R = RHYTHMS[k];
-    const { events, fwaves, samples } = rhythmData(k);
+    const { events, fwaves, organised, samples } = rhythmData(k);
     sel.value = k;
     heart.set({ site: R.site });
     siteNote.textContent = SITE_NOTE[k] || '';
-    lad.set(events, { fwaves });
+    lad.set(events, { fwaves, organised });
     lad.svg.setAttribute('aria-label', `Ladder diagram for ${R.label}: atria, AV junction and ventricles`);
     setStrip(tII, samples, 'II', R.label);
     setStrip(tV1, samples, 'V1', R.label);
@@ -237,7 +246,9 @@ function rateQuestion(key, events) {
   const extra =
     atria && atria > rate + 10
       ? ` Count the QRS complexes, not the P waves: the P waves come faster, at about ${Math.round(atria)} a minute, but they are not conducted.`
-      : '';
+      : key === 'flutter'
+        ? ' Count the QRS complexes, not the flutter waves: those run at about 300 a minute, but only every second one is conducted.'
+        : '';
   // Distractors: the P-wave rate (the commonest slip), then double, half and
   // other multiples, all at least 20 a minute from the answer and each other.
   const opts = [answer];
@@ -399,7 +410,85 @@ function originQuestion(key) {
   };
 }
 
+// Name the rhythm: fast, regular, narrow rhythms and the arrest rhythms, each
+// with the rhythms it is most often mistaken for.
+const IDENTIFY_OPTIONS = {
+  flutter: [
+    ['sinusTachy', 'Sinus tachycardia'],
+    ['flutter', 'Atrial flutter with 2:1 conduction'],
+    ['svt', 'Supraventricular tachycardia (SVT)'],
+    ['af', 'Atrial fibrillation'],
+  ],
+  flutter4: [
+    ['sinus', 'Sinus rhythm'],
+    ['flutter4', 'Atrial flutter with 4:1 conduction'],
+    ['af', 'Atrial fibrillation'],
+    ['chb', 'Complete heart block'],
+  ],
+  svt: [
+    ['sinusTachy', 'Sinus tachycardia'],
+    ['flutter', 'Atrial flutter with 2:1 conduction'],
+    ['svt', 'Supraventricular tachycardia (SVT)'],
+    ['vt', 'Ventricular tachycardia'],
+  ],
+  vf: [
+    ['vf', 'Ventricular fibrillation'],
+    ['vt', 'Ventricular tachycardia'],
+    ['af', 'Atrial fibrillation'],
+    ['torsades', 'Torsades de pointes'],
+  ],
+  torsades: [
+    ['vt', 'Ventricular tachycardia with QRS complexes all the same shape'],
+    ['torsades', 'Torsades de pointes'],
+    ['vf', 'Ventricular fibrillation'],
+    ['af', 'Atrial fibrillation'],
+  ],
+};
+const perMin = (gap) => Math.round(60 / gap);
+function identifyQuestion(key, events) {
+  const tv = qrsTimes(events);
+  const gap = tv.length > 1 ? median(gapsOf(tv)) : null;
+  let why;
+  if (key === 'flutter' || key === 'flutter4') {
+    const fl = events.filter((e) => e.tA != null).map((e) => e.tA).sort((a, b) => a - b);
+    const cycle = median(gapsOf(fl));
+    const n = Math.round(gap / cycle);
+    why =
+      `The QRS complexes are narrow and regular at about ${perMin(gap)} a minute. Between them the baseline is never flat: ` +
+      `it is a saw-tooth of flutter waves at about ${perMin(cycle)} a minute, ${words(n)} for each QRS complex` +
+      (n === 2
+        ? ', one between the QRS complexes and the other hidden in the QRS complex and T wave. A regular narrow rhythm at about 150 a minute is atrial flutter until shown to be something else. '
+        : '. ') +
+      (key === 'flutter'
+        ? 'Sinus tachycardia has an upright P wave before every QRS complex and a flat line between; SVT has no P wave in front of the QRS complex; atrial fibrillation is irregular.'
+        : 'Atrial fibrillation is irregular, and in complete heart block the P waves are separate, rounded and upright, with a flat line between them.');
+  } else if (key === 'svt') {
+    const after = ms(median(events.filter((e) => e.tA != null && e.tV != null).map((e) => e.tA - e.tV)));
+    why =
+      `The QRS complexes are narrow and regular at about ${perMin(gap)} a minute. There is no P wave in front of them; a small inverted P wave follows each one, about ${after} ms after its start. ` +
+      'The impulse is circling through the AV node, reaching the ventricles and the atria at nearly the same time: supraventricular tachycardia. ' +
+      'Sinus tachycardia has an upright P wave in front, flutter has a saw-tooth baseline, and ventricular tachycardia is wide.';
+  } else if (key === 'vf') {
+    why =
+      'There are no QRS complexes and no P waves, only an irregular wavering line that changes in height and speed: ventricular fibrillation. ' +
+      'There is no ventricular rate and no pulse. Check the patient before the trace: a loose electrode or a shivering patient can produce a similar line in someone who is awake and talking. ' +
+      'If the patient is unresponsive with no pulse, this is cardiac arrest: start chest compressions and defibrillate.';
+  } else {
+    const sinus = events.filter((e) => e.vopts && e.vopts.qt != null);
+    const qt = ms(buildBeat(sinus[0].vopts).marks.tOff - buildBeat(sinus[0].vopts).marks.qOn);
+    const sGap = sinus[1].tV - sinus[0].tV;
+    const fast = events.filter((e) => e.comps).map((e) => e.tV);
+    const fGap = median(gapsOf(fast));
+    why =
+      `The first beats are sinus beats at about ${perMin(sGap)} a minute with a long QT interval, about ${qt} ms. ` +
+      `A premature ventricular beat falls on the T wave and starts a fast, wide rhythm at about ${perMin(fGap)} a minute whose QRS complexes grow, shrink and reverse direction over several beats: ` +
+      'torsades de pointes. In ordinary ventricular tachycardia the QRS complexes all look the same; in ventricular fibrillation there are no QRS complexes at all.';
+  }
+  return { question: 'What is this rhythm?', options: IDENTIFY_OPTIONS[key], answer: key, explain: why };
+}
+
 const ASK = {
+  identify: identifyQuestion,
   origin: (key) => originQuestion(key),
   ectopic: ectopicQuestion,
   relation: relationQuestion,
@@ -414,7 +503,8 @@ const ITEMS = [
   ['ectopic', ['pac', 'pvc']],
   ['relation', ['sinus', 'firstDegree', 'mobitz1', 'mobitz2', 'chb']],
   ['escape', ['juncHidden']],
-  ['rate', ['sinus', 'juncAfter', 'af', 'chb', 'vt']],
+  ['rate', ['sinus', 'juncAfter', 'af', 'chb', 'vt', 'flutter', 'svt']],
+  ['identify', ['flutter', 'flutter4', 'svt', 'vf', 'torsades']],
   ['regular', ['sinus', 'pac', 'pvc', 'af', 'chb']],
 ].flatMap(([kind, keys]) => keys.map((key) => ({ id: `${kind}:${key}`, kind, key })));
 
@@ -450,10 +540,10 @@ export function rhythmQuizIsland(root, { random = Math.random } = {}) {
     scoreText: (right, total) => (total ? `${right} of ${total} correct` : 'No questions answered yet'),
     draw(item) {
       const R = RHYTHMS[item.key];
-      const { events, fwaves, samples } = rhythmData(item.key);
+      const { events, fwaves, organised, samples } = rhythmData(item.key);
       figure.hidden = false;
       setStrip(tII, samples, 'II', 'unknown rhythm');
-      lad.set(events, { fwaves });
+      lad.set(events, { fwaves, organised });
       lad.svg.setAttribute('aria-label', `Ladder diagram for ${R.label}: atria, AV junction and ventricles`);
       ladWrap.hidden = true;
       const q = ASK[item.kind](item.key, events);

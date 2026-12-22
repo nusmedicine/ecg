@@ -185,6 +185,14 @@ infarct is a reason to record right-sided leads.
 
 ### How much elevation counts
 
+```{=html}
+<div id="island-st-measure"></div>
+<script type="module">
+  import { stMeasureDiagram } from './js/diagrams-extra.js';
+  stMeasureDiagram(document.getElementById('island-st-measure'));
+</script>
+```
+
 ST elevation is measured at the point where the QRS complex ends, against the
 baseline before the P wave. It counts when it is at least 1 mm in two
 neighbouring leads. V2 and V3 are the exception: 1 to 2 mm of ST elevation
@@ -303,10 +311,72 @@ narrower and shallower. A Q wave in lead III alone, or in aVR, is normal.
 The ST vector points toward the infarct and the Q-wave vector points away from
 it. Both locate the same wall, in the same leads.
 
-## When the ST rule does not apply
+## A blocked artery without ST elevation
 
-The rule assumes that the ventricles were activated normally. Check these
-before reading the ST segment.
+ST elevation is the best-known sign of a blocked coronary artery. It is not
+the only one. Three T-wave patterns in the chest leads mean the same thing, or
+warn that it is about to happen. All three involve the left anterior
+descending artery, which supplies the front wall.
+
+```{=html}
+<div id="island-t-signs"></div>
+<script type="module">
+  import { tWaveSignsDiagram } from './js/diagrams-extra.js';
+  tWaveSignsDiagram(document.getElementById('island-t-signs'));
+</script>
+```
+
+| Pattern | When it is seen | What it means |
+|---|---|---|
+| **Tall, broad T waves**, as tall as the QRS complex or taller, with a wide base | The first minutes after an artery blocks, before the ST segment has risen | An early infarct. Repeat the ECG after 15 minutes |
+| **ST depression at the end of the QRS complex that rises into a tall T wave**, in V1 to V6 | During pain | A blocked artery. Treated like an ST-elevation infarct |
+| **Deep, symmetrical T-wave inversion in V2 and V3**, or a T wave that goes up and then down, with little ST change | After the pain has gone | A tight narrowing that has opened for the moment. A large infarct is likely within days |
+
+Tall T waves were also the first sign of high potassium. The two differ in
+shape. In high potassium the T wave is narrow and pointed. In an early infarct
+it is broad.
+
+The third pattern is easy to dismiss, because the patient feels well and the
+ST segment is level. It is named after Wellens. These patients need admission
+and must not be sent for an exercise test.
+
+The simulator does not draw these patterns. The traces above are drawn
+examples.
+
+## Other causes of ST elevation
+
+Not all ST elevation is an infarct. The figure and table compare the common
+causes.
+
+```{=html}
+<div id="island-st-lookalikes"></div>
+<script type="module">
+  import { stLookalikesDiagram } from './js/diagrams-extra.js';
+  stLookalikesDiagram(document.getElementById('island-st-lookalikes'));
+</script>
+```
+
+| Cause | Where | What sets it apart |
+|---|---|---|
+| **Acute infarct** | The leads of one wall | Depression in the leads on the far side; the ST segment is straight or domed; it changes over minutes to hours |
+| **Early repolarisation** | V2 to V5 | A young, well person; the ST segment curves upward like a smile, with a small notch at the end of the QRS complex; unchanged from earlier ECGs |
+| **Pericarditis** | Most leads | Fits no single wall; depression only in aVR and V1; the PR segment is often depressed |
+| **Left ventricular hypertrophy** | V1 to V3 | Very deep S waves in the same leads; ST depression in V5 and V6 (chapter 7) |
+| **Left bundle branch block, paced rhythm** | V1 to V3 | A wide QRS complex; the ST segment points opposite to it (chapters 5 and 7) |
+| **Aneurysm after an old infarct** | V1 to V4 | Deep Q waves; unchanged for weeks or longer |
+| **Brugada pattern** | V1 and V2 only | The ST segment starts high and slopes down into an inverted T wave (chapter 7) |
+
+Early repolarisation is a normal finding. An aneurysm is a thinned, bulging
+scar left by a large infarct.
+
+When the history suggests an infarct and the ECG could be either, it is
+treated as an infarct until shown otherwise. An earlier ECG, and a repeat ECG
+after 15 minutes, help more than any rule about shape.
+
+### Check conduction first
+
+The rule that the ST vector points at the injury assumes that the ventricles
+were activated normally. Check these before reading the ST segment.
 
 - **Left bundle branch block and ventricular rhythms** move the ST segment
   themselves, opposite to the main direction of the QRS complex, as chapter 5
@@ -318,7 +388,7 @@ before reading the ST segment.
   pericarditis.
 - **Small ST elevation in V2 and V3** is often normal.
 
-This is why the method in chapter 7 looks at rhythm and conduction before it
+This is why the method in chapter 8 looks at rhythm and conduction before it
 looks at the ST segment.
 
 ## Practice questions
@@ -346,13 +416,19 @@ and work out which way a single vector would have to point to produce both.
 - Widespread depression with elevation in aVR means subendocardial injury
   around much of the ventricle.
 - Q waves mark dead muscle and locate the same wall.
+- Tall broad T waves during pain, and deep T-wave inversion in V2 and V3
+  after pain, are signs of a blocked or nearly blocked artery without ST
+  elevation.
+- ST elevation has other causes. An infarct affects one wall, has depression
+  on the far side and changes with time.
 
-Chapter 7 puts the chapters together into one sequence for reading any ECG.
+Chapter 7 covers other patterns that change the T wave, the QT interval and
+the size of the QRS complex. Chapter 8 puts all the chapters together into one
+sequence for reading any ECG.
 
 ::: {.callout-note collapse="true"}
 ## What this chapter leaves out
 
-T-wave changes without ST change, the other causes of ST elevation
-(ventricular hypertrophy, early repolarisation, an aneurysm after an old
-infarct), and the treatment of infarction.
+The rules for diagnosing an infarct in left bundle branch block, the less
+common causes of ST elevation, and the treatment of infarction.
 :::

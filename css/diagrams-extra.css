@@ -1,0 +1,138 @@
+/* More static diagrams (js/diagrams-extra.js): the cardiac vector, measuring
+   ST elevation, the reading method, the wide QRS tree, the ECG beside the
+   valves, T-wave signs, causes of ST elevation and the Brugada pattern. Text
+   sizes are set on the elements in the script; this file sets colours,
+   strokes and layout. */
+
+.dgx { --dgx-up: #b91c1c; --dgx-up-tint: #fde2e2; --dgx-down: #1d4ed8; --dgx-down-tint: #dbe7fe; }
+.dgx-host { width: 100%; }
+.dgx-svg { overflow: visible; }
+.dgx-caption { margin: 0.5rem 0 0; font-size: 0.88rem; color: #475569; }
+
+/* Text */
+.dgx .ecg-svg text.dgx-t { fill: #334155; }
+.dgx .ecg-svg text.dgx-b { font-weight: 700; }
+.dgx .ecg-svg text.dgx-head { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-tick { fill: #64748b; }
+.dgx .ecg-svg text.dgx-lead { fill: #475569; }
+.dgx-knock { fill: #fffafa; }
+.dgx-knock-w { fill: #fff; }
+.dgx-divider { stroke: #e2e8f0; stroke-width: 1; }
+
+/* ECG paper and traces, as in the book's other figures */
+.dgx-paper .dgx-sheet { fill: #fffafa; stroke: #f1d5d5; }
+.dgx-paper line { stroke-width: 0.7; }
+.dgx-paper line.minor { stroke: #f9e3e3; }
+.dgx-paper line.major { stroke: #f0bcbc; stroke-width: 1; }
+.dgx-paper line.base { stroke: #d98c8c; stroke-width: 1.1; }
+.dgx-svg .dgx-trace { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dgx-svg .dgx-trace-12 { stroke-width: 1.3; }
+.dgx-base-faint { stroke: #cbd5e1; stroke-width: 1; }
+
+/* Leaders and badges */
+.dgx-leader line { stroke: #475569; stroke-width: 0.9; }
+.dgx-tip { fill: #1f2937; stroke: #fff; stroke-width: 0.7; }
+.dgx-badge-c { fill: #334155; stroke: #fff; stroke-width: 1.4; }
+.dgx .ecg-svg text.dgx-badge-num { fill: #fff; }
+.dgx-bracket { fill: none; stroke: #334155; stroke-width: 1.4; stroke-linejoin: round; }
+
+/* Lists under the figures */
+.dgx-legend { margin-top: 0.6rem; }
+.dgx-legend-head { margin: 0 0 0.3rem; font-weight: 700; font-size: 0.9rem; color: #1f2937; }
+.dgx-list { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; color: #334155; }
+.dgx-list li { display: flex; gap: 0.45rem; align-items: baseline; margin: 0 0 0.25rem; line-height: 1.35; }
+.dgx-num {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.35em; height: 1.35em; border-radius: 50%;
+  background: #334155; color: #fff; font-size: 0.78rem; font-weight: 700; line-height: 1;
+  position: relative; top: -0.05em;
+}
+@container (min-width: 640px) {
+  .dgx-map .dgx-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+}
+.dgx { container-type: inline-size; }
+
+/* 1. The cardiac vector */
+.dgx-rest { fill: #f8fafc; }
+.dgx-dep { fill: #f8dc9c; }
+.dgx-strip-edge { fill: none; stroke: #b8857f; stroke-width: 1.3; }
+.dgx-front { stroke: #d97706; stroke-width: 2; stroke-dasharray: 5 3; }
+.dgx-arrow line { stroke: var(--vec); stroke-width: 3.2; stroke-linecap: round; }
+.dgx-arrow polygon { fill: var(--vec); }
+.dgx .ecg-svg text.dgx-dep-t { fill: #92400e; }
+.dgx .ecg-svg text.dgx-rest-t { fill: #475569; }
+.dgx .ecg-svg text.dgx-vec-t { fill: var(--vec); }
+.dgx .ecg-svg text.dgx-front-t { fill: #b45309; }
+.dgx .ecg-svg text.dgx-none-t { fill: #64748b; font-style: italic; }
+.dgx .ecg-svg text.dgx-state { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-rule-b { fill: #1f2937; }
+.dgx-dot { fill: var(--vec); }
+
+/* 2. Measuring ST elevation */
+.dgx-base-solid { stroke: #0f766e; stroke-width: 2.2; }
+.dgx-base-dash { stroke: #0f766e; stroke-width: 1.6; stroke-dasharray: 6 4; }
+.dgx-calliper path { fill: none; stroke: #a21caf; stroke-width: 2; stroke-linecap: round; }
+.dgx .ecg-svg text.dgx-cal-t { fill: #a21caf; }
+.dgx .ecg-svg text.dgx-j-t { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-base-t { fill: #0f766e; }
+.dgx .ecg-svg text.dgx-cal-t, .dgx .ecg-svg text.dgx-j-t, .dgx .ecg-svg text.dgx-base-t {
+  paint-order: stroke; stroke: rgba(255, 250, 250, 0.9); stroke-width: 3px; stroke-linejoin: round;
+}
+.dgx-bar { fill: #e9c3ef; stroke: #a21caf; stroke-width: 1; }
+.dgx .ecg-svg text.dgx-bar-t { fill: #86198f; }
+.dgx .ecg-svg text.dgx-group { fill: #1f2937; }
+.dgx-scale line { stroke: #94a3b8; stroke-width: 1; }
+
+/* 3. The reading method */
+.dgx-stt { fill: #3b82f6; fill-opacity: 0.09; }
+.dgx-cut { stroke: #475569; stroke-width: 1.2; }
+.dgx-bracket.dgx-all { stroke: #94a3b8; }
+
+/* The wide QRS tree */
+.dgx-box { fill: #fff; stroke: #94a3b8; stroke-width: 1.2; }
+.dgx-box.root { fill: #f1f5f9; stroke: #334155; stroke-width: 1.5; }
+.dgx-box.cond { fill: #f8fafc; }
+.dgx-box.leaf { fill: #fff; stroke: #334155; }
+.dgx-box.note { fill: #fff7ed; stroke: #d97706; stroke-width: 1.4; stroke-dasharray: 5 3; }
+.dgx .ecg-svg text.dgx-box-t { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-box-t.note { fill: #92400e; }
+.dgx-link { fill: none; stroke: #64748b; stroke-width: 1.4; }
+.dgx-link-head { fill: #64748b; }
+
+/* 4. The ECG beside the valves */
+.dgx-v.open { fill: #bfe8d7; }
+.dgx-v.shut { fill: #fff; }
+.dgx-v.part { fill: #e2f4ec; }
+.dgx-v-edge { fill: none; stroke: #94a3b8; stroke-width: 1; }
+.dgx .ecg-svg text.dgx-v-t.open { fill: #065f46; }
+.dgx .ecg-svg text.dgx-v-t.shut { fill: #64748b; }
+.dgx-shut { fill: #f59e0b; fill-opacity: 0.16; }
+.dgx-guide { stroke: #b45309; stroke-width: 1; stroke-dasharray: 3 3; }
+.dgx .ecg-svg text.dgx-shut-t { fill: #92400e; }
+.dgx-squeeze { fill: #f2d8d4; }
+.dgx-squeeze-line { fill: none; stroke: #b8857f; stroke-width: 1.6; }
+.dgx .ecg-svg text.dgx-sq-t { fill: #8f4f4f; }
+.dgx .ecg-svg text.dgx-sq-r { fill: #64748b; }
+.dgx-time line { stroke: #94a3b8; stroke-width: 1; }
+.dgx .ecg-svg text.dgx-row-name { fill: #1f2937; }
+
+/* 5 and 7. Drawn beats */
+.dgx .ecg-svg text.dgx-ptitle { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-sub { fill: #475569; }
+
+/* 6. Causes of ST elevation */
+.dgx-cell { stroke: #fff; stroke-width: 1; }
+.dgx-cell.up { fill: var(--dgx-up-tint); }
+.dgx-cell.down { fill: var(--dgx-down-tint); }
+.dgx-cell.level { fill: #f1f5f9; }
+.dgx .ecg-svg text.dgx-cell-t.up { fill: var(--dgx-up); font-weight: 700; }
+.dgx .ecg-svg text.dgx-cell-t.down { fill: var(--dgx-down); font-weight: 700; }
+.dgx .ecg-svg text.dgx-cell-t.level { fill: #64748b; }
+.dgx .ecg-svg text.dgx-look-name { fill: #1f2937; }
+.dgx .ecg-svg text.dgx-look-shape { fill: #475569; }
+.dgx .ecg-svg text.dgx-look-line { fill: #1f2937; }
+
+/* Names over shaded bands and guide lines keep a light halo. */
+.dgx .ecg-svg text.dgx-row-name, .dgx .ecg-svg text.dgx-shut-t, .dgx .ecg-svg text.dgx-lead {
+  paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 3px; stroke-linejoin: round;
+}

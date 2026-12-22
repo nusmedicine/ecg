@@ -168,8 +168,6 @@ function sides(svg, x0, x1, y = 14, size = 11) {
 const S = G.toScreen;
 const LOCAL = `translate(${G.CX} ${G.CY}) rotate(${G.TILT})`;
 const OUT_LOCAL = G.sample(G.OUTLINE, 0.5);
-// The top of the heart outline above screen x (as heart.js places the cusps).
-const topAt = (sx) => Math.min(...G.OUTLINE_SCREEN.filter(([x]) => Math.abs(x - sx) < 3).map(([, y]) => y));
 // Where a horizontal line (local frame) at height y meets a closed path, on one side.
 function across(pts, y, side) {
   const near = pts.filter((p) => Math.abs(p[1] - y) < 1.2);
@@ -194,6 +192,8 @@ const ANAT_WORDS = [
   { title: 'Septum', text: 'the wall between the ventricles' },
   { title: 'Apex', text: "the tip, pointing down and to the patient's left" },
   { title: 'Base', text: 'the top, where the vessels attach' },
+  { title: 'Inferior vena cava', text: 'brings blood back from the lower body into the right atrium' },
+  { title: 'Pulmonary veins', text: 'bring blood back from the lungs into the left atrium' },
 ];
 
 const ANAT_LABEL =
@@ -201,7 +201,9 @@ const ANAT_LABEL =
   "(on the patient's right) and the left atrium; below them the right ventricle and the left ventricle, with the septum, " +
   "the wall between the ventricles, running down the middle. The apex, the tip, points down and to the patient's left; " +
   'the base, at the top, is where the vessels attach. The superior vena cava enters the right atrium from above; the ' +
-  'pulmonary artery and the aorta leave from the top. The tricuspid valve lies between the right atrium and right ' +
+  "inferior vena cava enters it from below, and the pulmonary veins enter the left atrium from the patient's left. Each " +
+  'ventricle empties upward through a channel at the top of the septum: the right ventricle into the pulmonary artery, ' +
+  'which crosses in front of the aorta, and the left ventricle into the aorta. The tricuspid valve lies between the right atrium and right ' +
   'ventricle, the mitral valve between the left atrium and left ventricle, and the pulmonary and aortic valves at the ' +
   'roots of their arteries. The wall of the left ventricle is visibly thicker than the wall of the right ventricle.';
 
@@ -241,15 +243,19 @@ export function heartAnatomyDiagram(root) {
     const [x, y] = S(lx, ly);
     label(g, x, y - 2, lines, { size: 11.5, anchor: 'middle', cls: 'dgb-chamber' });
   };
-  chamber(['right', 'atrium'], -50, -34);
-  chamber(['left', 'atrium'], 46, -32);
-  chamber(['right', 'ventricle'], -50, 52);
-  chamber(['left', 'ventricle'], 44, 68);
+  chamber(['right', 'atrium'], -62, -18);
+  chamber(['left', 'atrium'], 54, -42);
+  chamber(['right', 'ventricle'], -58, 90);
+  chamber(['left', 'ventricle'], 44, 124);
 
-  // Septum: named from inside the right ventricle, with a short leader.
+  // Septum: named from inside the right ventricle, with a short leader to
+  // the middle of the septum.
   {
-    const to = S(3, 104);
-    const at = S(-20, 106);
+    const y = 124;
+    const sR = across(CAV_RV, y, 1);
+    const sL = across(CAV_LV, y, -1);
+    const to = S((sR + sL) / 2, y);
+    const at = S(sR - 12, y + 12);
     label(g, at[0] - 2, at[1] + 4, 'septum', { size: 11.5, anchor: 'end', cls: 'dgb-word' });
     leader(g, [at[0] + 1, at[1]], to);
   }
@@ -258,79 +264,78 @@ export function heartAnatomyDiagram(root) {
   const tip = S(...tipL);
   label(g, tip[0] + 17, tip[1] + 4, 'apex', { size: 11.5, cls: 'dgb-word' });
   leader(g, [tip[0] + 15, tip[1]], [tip[0] + 1.5, tip[1] - 1]);
-  // Base: the top, where the vessels attach.
+  // Base: the top, where the vessels attach; named on the roof of the left
+  // atrium, between the left pulmonary artery and the upper pulmonary vein.
   {
-    const to = S(86, -50);
-    label(g, to[0] + 22, to[1] - 14, 'base', { size: 11.5, cls: 'dgb-word' });
-    leader(g, [to[0] + 20, to[1] - 15], to);
+    const to = G.OUTLINE_SCREEN.filter(([x]) => Math.abs(x - 209) < 1.5).reduce((a, b) => (b[1] < a[1] ? b : a));
+    label(g, 250, to[1] - 4, 'base', { size: 11.5, cls: 'dgb-word' });
+    leader(g, [248, to[1] - 7], to);
   }
 
   // Vessels (badges on the tubes) and valves.
-  const [ax, ay] = S(-4, -58);
-  const [px, py] = S(16, -56);
-  const [sx, sy] = S(-60, -72);
+  const V = G.VESSELS;
+  const [sx, sy] = V.svc.root;
   badge(g, [sx, sy - 26], 1);
-  badge(g, S(-50, 14), 4, { cls: 'valve' });
-  badge(g, S(45, 14), 5, { cls: 'valve' });
+  badge(g, S(-63, 14), 4, { cls: 'valve' });
+  badge(g, S(49, 14), 5, { cls: 'valve' });
+  // The two veins without numbers, named small beside them.
+  label(g, V.ivc.root[0] + V.ivc.w / 2 + 4, 318, 'inferior vena cava', { size: 10.5, cls: 'dgb-word' });
+  label(g, 298, 121, ['pulmonary', 'veins'], { size: 10.5, cls: 'dgb-word', anchor: 'end' });
   // The outlet valves, drawn here more boldly than heart.js draws them (its
-  // own small cusps are hidden): two cusps across each vessel,
-  // square to it, as low in its root as they can sit and still be clear of
-  // the top of the heart. The vessels' centre lines are read from the tubes
-  // heartView drew, so the cusps follow them. Shut, as there, the cusps meet
-  // in the middle and sag toward the ventricle. Each badge's stub ends on the
-  // middle of its outer cusp.
+  // own small cusps are hidden): two cusps across each vessel, square to it,
+  // at its root, the top of its ventricle's outflow tract. The vessels'
+  // centre lines are read from the tubes heartView drew, so the cusps follow
+  // them. Shut, as there, the cusps meet in the middle and sag toward the
+  // ventricle. Each badge's stub ends on the middle of its outer cusp.
   const tubes = findAll(svg, (n) => n.tagName === 'path' && hasClass(n, 'hv-tube'));
-  const tubeFrom = (x, y) =>
+  const tubeFrom = ([x, y]) =>
     pathPoints(tubes.map((n) => n.getAttribute('d')).find((d) => {
       const p = pathPoints(d, 1)[0];
       return Math.abs(p[0] - x) < 0.6 && Math.abs(p[1] - y) < 0.6;
     }));
-  const outlet = (name, line, w, side) => {
+  const outlet = (name, line, w, side, root) => {
     const hw = w / 2 - 1; // hinges on the inside of the vessel wall
-    // Up the vessel from its root, to where both hinges are 5 px above the heart.
-    for (let i = 1; i < line.length - 1; i++) {
-      const [x, y] = line[i];
-      const tx = line[i + 1][0] - line[i - 1][0];
-      const ty = line[i + 1][1] - line[i - 1][1];
-      const tl = Math.hypot(tx, ty);
-      const n = [-ty / tl, tx / tl]; // across the vessel, to the viewer's right
-      const dn = [tx / tl, ty / tl]; // up the vessel; the ventricle is the other way
-      const P = (u, v) => [x + u * n[0] - v * dn[0], y + u * n[1] - v * dn[1]]; // v: toward the ventricle
-      if (![-1, 1].every((sd) => topAt(P(sd * hw, 0)[0]) - P(sd * hw, 0)[1] >= 5)) continue;
-      const vg = el('g', { class: 'dgb-valve', 'data-valve': name, 'data-cx': f1(x), 'data-cy': f1(y) }, cuspG);
-      const rims = [-1, 1].map((sd) => {
-        const a = P(sd * hw, 0); // hinge on the wall
-        const k = P(sd * hw * 0.5, 9); // the pocket's belly, toward the ventricle
-        const c = P(sd * 0.3, 0); // where the two cusps meet, in the middle
-        el('path', { d: `M${f1(a[0])},${f1(a[1])} Q${f1(k[0])},${f1(k[1])} ${f1(c[0])},${f1(c[1])}Z`, class: 'dgb-cusp' }, vg);
-        // Points along the pocket's curved edge.
-        return Array.from({ length: 21 }, (_, m) => {
-          const t = m / 20;
-          return [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * k[j] + t * t * c[j]);
-        });
+    // At the point of the centre line nearest the root.
+    const i = Math.min(line.length - 2, Math.max(1, line.reduce((b, p, k) => (dist(p, root) < dist(line[b], root) ? k : b), 1)));
+    const [x, y] = line[i];
+    const tx = line[i + 1][0] - line[i - 1][0];
+    const ty = line[i + 1][1] - line[i - 1][1];
+    const tl = Math.hypot(tx, ty);
+    const n = [-ty / tl, tx / tl]; // across the vessel, to the viewer's right
+    const dn = [tx / tl, ty / tl]; // up the vessel; the ventricle is the other way
+    const P = (u, v) => [x + u * n[0] - v * dn[0], y + u * n[1] - v * dn[1]]; // v: toward the ventricle
+    const vg = el('g', { class: 'dgb-valve', 'data-valve': name, 'data-cx': f1(x), 'data-cy': f1(y) }, cuspG);
+    const rims = [-1, 1].map((sd) => {
+      const a = P(sd * hw, 0); // hinge on the wall
+      const k = P(sd * hw * 0.5, 9); // the pocket's belly, toward the ventricle
+      const c = P(sd * 0.3, 0); // where the two cusps meet, in the middle
+      el('path', { d: `M${f1(a[0])},${f1(a[1])} Q${f1(k[0])},${f1(k[1])} ${f1(c[0])},${f1(c[1])}Z`, class: 'dgb-cusp' }, vg);
+      // Points along the pocket's curved edge.
+      return Array.from({ length: 21 }, (_, m) => {
+        const t = m / 20;
+        return [0, 1].map((j) => (1 - t) ** 2 * a[j] + 2 * t * (1 - t) * k[j] + t * t * c[j]);
       });
-      const rim = rims[side > 0 ? 1 : 0];
-      return { at: [x, y], belly: rim[10], rim };
-    }
-    return null;
+    });
+    const rim = rims[side > 0 ? 1 : 0];
+    return { at: [x, y], belly: rim[10], rim };
   };
-  const vA = outlet('aortic', tubeFrom(ax, ay + 10), 19, -1);
-  const vP = outlet('pulmonary', tubeFrom(px, py + 10), 18, 1);
-  // The pulmonary artery's badge, on the vessel above its valve.
-  const pLine = tubeFrom(px, py + 10);
-  const b3 = pLine[Math.round(pLine.length * 0.84)];
+  const vA = outlet('aortic', tubeFrom(V.aorta.start), V.aorta.w, 1, V.aorta.root);
+  const vP = outlet('pulmonary', tubeFrom(V.pulmonary.start), V.pulmonary.w, -1, V.pulmonary.root);
+  // The pulmonary artery's badge, on its left branch, short of the aorta
+  // that it crosses in front of.
+  const b3 = pathPoints(V.lpa.d).reduce((b, p) => (Math.abs(p[0] - (V.desc - 25)) < Math.abs(b[0] - (V.desc - 25)) ? p : b));
   badge(g, b3, 3);
   // The aorta's badge on the arch: at its top, or a little back toward the
   // ascending aorta if that is too near the pulmonary artery's badge.
-  const aLine = tubeFrom(ax, ay + 10);
+  const aLine = tubeFrom(V.aorta.start);
   let i2 = aLine.reduce((b, p, i) => (p[1] < aLine[b][1] ? i : b), 0);
   while (i2 > 0 && dist(aLine[i2], b3) < 2 * 7.6 + 8) i2--;
   badge(g, [aLine[i2][0], aLine[i2][1] + 1], 2);
   // Each valve's badge beside its outer cusp; the stub ends on the nearest
   // point of that cusp's curved edge.
   const onRim = (rim, p) => rim.slice(6, 15).reduce((b, q) => (dist(q, p) < dist(b, p) ? q : b));
-  const b6 = [vP.belly[0] + 20, vP.belly[1] + 7];
-  const b7 = [vA.belly[0] - 21, vA.belly[1] + 2];
+  const b6 = [vP.belly[0] - 19, vP.belly[1] - 2]; // in the right atrium
+  const b7 = [vA.belly[0] + 20, vA.belly[1] + 2]; // in the left atrium
   badge(g, b6, 6, { cls: 'valve', to: onRim(vP.rim, b6) });
   badge(g, b7, 7, { cls: 'valve', to: onRim(vA.rim, b7) });
 
@@ -354,8 +359,14 @@ export function heartAnatomyDiagram(root) {
 // ---------------------------------------------------------------------------
 // The action potential of one ventricular muscle cell (mV) at time t (s) in
 // the beat. Resting at -90; upstroke in the middle of the QRS; a brief notch,
-// then a plateau that sinks slowly; repolarisation during the T wave.
-export const AP = { up0: 0.248, up1: 0.254, notch: 0.268, fall: 0.47, end: 0.6, rest: -90, peak: 20 };
+// then a plateau that sinks slowly through the ST segment; repolarisation
+// from the start of the T wave to its end. The times come from the engine's
+// marks for the normal beat, so they follow any change to its timings.
+export const AP = (() => {
+  const m = NORMAL_BEAT.marks;
+  const up0 = +(m.qOn + 0.3 * (m.qOff - m.qOn)).toFixed(4);
+  return { up0, up1: up0 + 0.006, notch: up0 + 0.02, fall: m.tOn, end: m.tOff, rest: -90, peak: 20 };
+})();
 // The plateau sinks from +5 to -10 mV; the fall starts at the plateau's own
 // slope (a cubic Hermite curve), so there is no corner where it begins.
 const PLAT_DROP = 15;
@@ -393,7 +404,8 @@ const CV_E = { v0: -0.3, v1: 1.2 }; // mV shown on the ECG paper
 
 const CV_LABEL =
   'Two panels on one time axis. Top: the voltage inside one ventricular muscle cell over one beat. It rests at about ' +
-  'minus 90 mV, shoots up to about plus 20 mV (depolarisation), stays near 0 for about 250 ms (the plateau, when the ' +
+  'minus 90 mV, shoots up to about plus 20 mV (depolarisation), stays near 0 for about ' +
+  `${Math.round((fallAt(-20) - AP.up1) * 20) * 50} ms (the plateau, when the ` +
   'cell stays depolarised and contracts), then falls back to minus 90 mV (repolarisation) and rests. Bottom: one beat ' +
   'of the ECG in lead II on ECG paper. Shaded bands link the two: the QRS complex lines up with the upstroke, the ST ' +
   'segment with the plateau, and the T wave with repolarisation.';
@@ -882,7 +894,9 @@ const ARTERIES = {
   lad: { front: `M${T(34, -46)} C${T(37, -14)} ${T(48, 32)} ${T(64, 66)} C${T(68, 72)} ${T(74, 74)} ${T(80, 72)}` },
   cx: {
     front: `M${T(34, -46)} C${T(44, -40)} ${T(56, -28)} ${T(64, -15)}`,
-    behind: `M${T(64, -15)} C${T(70, -6)} ${T(64, 4)} ${T(54, 8)} C${T(47, 10)} ${T(40, 11)} ${T(33, 11)}`,
+    // Round the left border in the groove between atrium and ventricle, then
+    // down the back toward the under-surface.
+    behind: `M${T(64, -15)} C${T(68, 0)} ${T(66, 16)} ${T(58, 30)}`,
   },
 };
 
@@ -913,7 +927,7 @@ export function coronaryArteriesDiagram(root) {
     el('path', { d, class: `dgb-tube-edge ${kind}`, 'stroke-width': f1(CA.k * w + 2.5) }, svg);
     el('path', { d, class: `dgb-tube ${kind}`, 'stroke-width': f1(CA.k * w) }, svg);
   };
-  tube(`M${T(-48, -94)} L${T(-48, -50)}`, 'ven', 15); // superior vena cava
+  tube(`M${T(-56, -94)} L${T(-56, -50)}`, 'ven', 15); // superior vena cava
   tube(`M${T(-6, -50)} C${T(-10, -80)} ${T(0, -96)} ${T(20, -96)} C${T(38, -96)} ${T(48, -84)} ${T(48, -68)} L${T(48, -52)}`, 'art', 17); // aorta
 
   const defs = el('defs', {}, svg);
@@ -938,13 +952,17 @@ export function coronaryArteriesDiagram(root) {
   };
   for (const [key, a] of Object.entries(ARTERIES)) if (a.behind) vessel(key, 'behind', a.behind);
   vessel('lm', 'front', ARTERIES.lm.front);
-  tube(`M${T(16, -54)} C${T(17, -66)} ${T(24, -74)} ${T(38, -77)}`, 'ven', 15); // pulmonary trunk
+  // The pulmonary trunk rises under the arch and divides; its left branch
+  // passes in front of the descending aorta.
+  tube(`M${T(16, -54)} C${T(17, -66)} ${T(24, -74)} ${T(36, -76)} C${T(50, -78)} ${T(62, -78)} ${T(74, -77)}`, 'ven', 15);
   for (const key of ['rca', 'lad', 'cx']) vessel(key, 'front', ARTERIES[key].front);
 
   const g = el('g', { class: 'dgb-labels' }, svg);
   sides(g, CA_VB[0], CA_VB[2], 14, 11.5);
-  // Orientation: the aorta, and the two ventricles.
-  label(g, CX_(48) + 14, CY_(-78), 'aorta', { size: 12, cls: 'dgb-small' });
+  // Orientation: the aorta (on its arch), the pulmonary artery (beside the
+  // end of its left branch), and the two ventricles.
+  label(g, CX_(20), CY_(-96) + 4, 'aorta', { size: 11.5, anchor: 'middle', cls: 'dgb-small' });
+  label(g, CX_(74) + 4, 34, ['pulmonary', 'artery'], { size: 11.5, cls: 'dgb-small' });
   label(g, CX_(-8), CY_(4), ['right', 'ventricle'], { size: 11.5, anchor: 'middle', cls: 'dgb-chamber faint' });
   // The left ventricle shows only as a strip along the left border: named outside.
   label(g, CX_(99), CY_(34), ['left', 'ventricle'], { size: 11.5, cls: 'dgb-chamber faint' });

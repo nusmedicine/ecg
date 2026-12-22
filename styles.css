@@ -186,6 +186,9 @@
 .hv-ring { fill: #e2d6cf; }
 .hv-opening { fill: var(--h-cav); }
 .hv-leaflet { fill: none; stroke: #b48580; stroke-width: 2.2; stroke-linecap: round; }
+.hv-of { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; } /* outflow tracts */
+.hv-ofwall { fill: var(--h-rest); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; }
+.hv-pap { fill: var(--h-rest); stroke: var(--h-edge); stroke-width: 0.7; stroke-linejoin: round; } /* papillary muscles and chordae */
 .hv-cusps path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
 .hv-cusps.art path { stroke: #a8716b; }
 .hv-cusps.ven path { stroke: #6f7d98; }

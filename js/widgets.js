@@ -741,6 +741,9 @@ export function ladder(parent, { w = 900, duration = 6 } = {}) {
   }
   const fw = el('polyline', { class: 'fwave' }, svg);
   const layer = el('g', { class: 'ladder-events' }, svg);
+  // Shown instead of events when there is no organised activity to draw
+  // (ventricular fibrillation).
+  const note = el('text', { x: w / 2, y: 44, 'text-anchor': 'middle', class: 'ladder-label ladder-note' }, svg);
 
   const seg = (x1, y1, x2, y2, cls) => {
     const l = el('line', {}, layer);
@@ -792,9 +795,10 @@ export function ladder(parent, { w = 900, duration = 6 } = {}) {
 
   return {
     svg,
-    set(events, { fwaves = false } = {}) {
+    set(events, { fwaves = false, organised = true } = {}) {
       layer.replaceChildren();
       for (const e of events) draw(e);
+      note.textContent = organised ? '' : 'No organised activity';
       if (!fwaves) return fw.removeAttribute('points');
       // A fine irregular zigzag: the atria are fibrillating.
       const pts = [];

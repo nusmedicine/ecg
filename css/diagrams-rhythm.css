@@ -1,0 +1,117 @@
+/* Rhythm and conduction diagrams (js/diagrams-rhythm.js): where a beat
+   starts, pacemaker rates, AV block compared, the ST segment and T wave in
+   bundle branch block, and atrial fibrillation with an accessory pathway.
+   Text sizes are set on the elements in the script; this file sets colours,
+   strokes and layout. */
+
+.dgr {
+  --dgr-p: #0f766e; --dgr-p-tint: rgba(15, 118, 110, 0.14);
+  --dgr-ring: #b91c1c; --dgr-arrow: var(--vec, #b45309); --dgr-focus: #be123c;
+  --dgr-qrs: #1d4ed8; --dgr-stt: #a21caf; --dgr-ok: #0f766e; --dgr-bad: #b91c1c;
+}
+.dgr-host { width: 100%; }
+.dgr-svg { overflow: visible; }
+.dgr-caption { margin: 0.5rem 0 0; font-size: 0.88rem; color: #475569; }
+
+/* Text */
+.dgr .ecg-svg text.dgr-t { fill: #334155; }
+.dgr .ecg-svg text.dgr-b { font-weight: 700; }
+.dgr .ecg-svg text.dgr-head { fill: #1f2937; }
+.dgr .ecg-svg text.dgr-lead { fill: #475569; }
+.dgr .ecg-svg text.dgr-note, .dgr .ecg-svg text.dgr-desc { fill: #475569; }
+.dgr .ecg-svg text.dgr-rowlab { fill: #64748b; }
+.dgr .ecg-svg text.dgr-cell { fill: #334155; }
+.dgr-knock { fill: #fffafa; }
+.dgr-divider { stroke: #e2e8f0; stroke-width: 1; }
+.dgr-rule { stroke: #e2e8f0; stroke-width: 1; }
+
+/* ECG paper and traces, as in the book's other figures */
+.dgr-paper .dgr-sheet { fill: #fffafa; stroke: #f1d5d5; }
+.dgr-paper line { stroke-width: 0.7; }
+.dgr-paper line.minor { stroke: #f9e3e3; }
+.dgr-paper line.major { stroke: #f0bcbc; stroke-width: 1; }
+.dgr-paper line.base { stroke: #d98c8c; stroke-width: 1.1; }
+.dgr-svg .dgr-trace { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Leaders and arrows */
+.dgr-leader line { stroke: #475569; stroke-width: 0.9; }
+.dgr-tip { fill: #1f2937; stroke: #fff; stroke-width: 0.7; }
+.dgr-arrow line, .dgr-arrow path { fill: none; stroke: #334155; stroke-width: 2; stroke-linecap: round; }
+.dgr-arrow polygon { fill: #334155; }
+
+/* Key under a figure */
+.dgr-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin-top: 0.5rem; font-size: 0.85rem; color: #334155; }
+.dgr-key-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+.dgr-sw { display: inline-block; flex: none; width: 1.1rem; height: 0.8rem; position: relative; }
+.dgr-sw.dot::after { content: ''; position: absolute; left: 0.3rem; top: 0.15rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--dgr-focus); }
+.dgr-sw.arw { border-top: 2px solid var(--dgr-arrow); height: 0; margin-top: 0.1rem; }
+.dgr-sw.arw::after { content: ''; position: absolute; right: -2px; top: -6px; border: 5px solid transparent; border-left: 7px solid var(--dgr-arrow); border-right: 0; }
+.dgr-sw.pshade { background: var(--dgr-p-tint); border-left: 2px solid rgba(15, 118, 110, 0.35); border-right: 2px solid rgba(15, 118, 110, 0.35); }
+.dgr-sw.pr { border: 1.6px solid #334155; border-bottom: 0; height: 0.45rem; margin-top: 0.3rem; }
+.dgr-sw.ring { width: 0.85rem; height: 0.85rem; border: 2px solid var(--dgr-ring); border-radius: 50%; }
+.dgr-sw.tick { border-top: 1.4px solid #64748b; height: 0; background: none; }
+.dgr-sw.tick::before, .dgr-sw.tick::after { content: ''; position: absolute; top: -5px; width: 0; height: 10px; border-left: 1.6px solid #334155; }
+.dgr-sw.tick::before { left: 0; }
+.dgr-sw.tick::after { right: 0; }
+
+/* Small hearts (heart.js), with the starting point and arrows */
+.dgr-heart { overflow: hidden; }
+.dgr-heart .focus .focus-ring { animation: none; opacity: 0; }
+.dgr-heart .focus .focus-dot { fill: var(--dgr-focus); stroke: #fff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.dgr-harrow line, .dgr-harrow path { stroke: var(--dgr-arrow); stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.dgr-harrow polygon { fill: var(--dgr-arrow); }
+.dgr-hdot { fill: var(--dgr-focus); stroke: #fff; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+
+/* 1. Where the beat starts */
+.dgr-pshade { fill: var(--dgr-p-tint); }
+
+/* 2. Pacemaker rates */
+.dgr-pace-leader { stroke: #64748b; stroke-width: 1; }
+.dgr .ecg-svg text.dgr-rate { fill: #334155; }
+.dgr .ecg-svg text.dgr-slower-t { fill: #475569; }
+.dgr-slower line { stroke: #64748b; }
+.dgr-slower polygon { fill: #64748b; }
+
+/* 3. AV block compared */
+.dgr-pr { fill: none; stroke: #334155; stroke-width: 1.4; stroke-linejoin: round; }
+.dgr .ecg-svg text.dgr-pr-t { fill: #1f2937; }
+.dgr-ring { fill: none; stroke: var(--dgr-ring); stroke-width: 2; }
+.dgr-tick-line { stroke: #94a3b8; stroke-width: 1; }
+.dgr-tick { stroke: #334155; stroke-width: 1.6; }
+.dgr .ecg-svg text.dgr-tick-t { fill: #475569; }
+.dgr .ecg-svg text.dgr-lane-name { fill: #1f2937; }
+.dgr-lad-bg { fill: #fff; stroke: #e2e8f0; }
+.dgr-lad-av { fill: #f8fafc; }
+.dgr-lad-tier { stroke: #cbd5e1; stroke-width: 1; }
+.dgr .ecg-svg text.dgr-lad-label { fill: #94a3b8; }
+.dgr-lad-ev line { stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+.dgr-lad-ev line.stop { stroke-width: 2.4; }
+.dgr-lad-dot { fill: var(--ink); }
+
+/* 4. Bundle branch block */
+.dgr-qarrow line { stroke: var(--dgr-qrs); }
+.dgr-qarrow polygon { fill: var(--dgr-qrs); }
+.dgr-tarrow line { stroke: var(--dgr-stt); }
+.dgr-tarrow polygon { fill: var(--dgr-stt); }
+.dgr .ecg-svg text.dgr-qarrow-t { fill: var(--dgr-qrs); }
+.dgr .ecg-svg text.dgr-tarrow-t { fill: var(--dgr-stt); }
+.dgr .ecg-svg text.dgr-verdict.ok { fill: var(--dgr-ok); }
+.dgr .ecg-svg text.dgr-verdict.bad { fill: var(--dgr-bad); }
+.dgr-tag-r { fill: #fff; stroke: var(--dgr-stt); stroke-width: 1.3; }
+.dgr-tag.same .dgr-tag-r { fill: #fdf2f8; stroke: var(--dgr-bad); }
+.dgr .ecg-svg text.dgr-tag-t { fill: var(--dgr-stt); }
+.dgr .ecg-svg .dgr-tag.same text.dgr-tag-t { fill: var(--dgr-bad); }
+.dgr .ecg-svg text.dgr-st-t { fill: #1f2937; }
+.dgr .ecg-svg text.dgr-qarrow-t, .dgr .ecg-svg text.dgr-tarrow-t, .dgr .ecg-svg text.dgr-st-t {
+  paint-order: stroke; stroke: rgba(255, 250, 250, 0.9); stroke-width: 3px; stroke-linejoin: round;
+}
+
+/* 5. Atrial fibrillation with an accessory pathway */
+.dgr .ecg-svg text.dgr-rate-t { fill: #475569; }
+.dgr-rr { fill: none; stroke: var(--dgr-ring); stroke-width: 1.6; stroke-linejoin: round; }
+.dgr-rr-guide { stroke: var(--dgr-ring); stroke-width: 1; stroke-dasharray: 3 2; }
+.dgr .ecg-svg text.dgr-rr-t { fill: var(--dgr-ring); }
+.dgr-shape-box { fill: none; stroke: var(--dgr-qrs); stroke-width: 1.4; stroke-dasharray: 4 2; }
+.dgr .ecg-svg text.dgr-shape-t { fill: var(--dgr-qrs); }
+.dgr-shape-leader line { stroke: var(--dgr-qrs); }
+.dgr-shape-leader .dgr-tip { fill: var(--dgr-qrs); }

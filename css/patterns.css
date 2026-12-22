@@ -1,0 +1,79 @@
+/* Chapter 7: other patterns to recognise (js/patterns.js). */
+
+.pat-out { min-width: 7em; font-variant-numeric: tabular-nums; font-size: 0.85rem; color: #334155; }
+.pat-desc { min-height: 2.8em; }
+.pat-note { margin: 0.25rem 0 0; font-size: 0.85rem; color: #64748b; }
+
+/* Single-lead plots on ECG paper, with brackets */
+.pat-paper { display: block; width: 100%; height: auto; margin-top: 0.5rem; }
+.pat-paper .pat-sheet { fill: #fffafa; stroke: #f1d5d5; }
+.pat-paper .pat-grid { stroke: #f7dede; stroke-width: 0.6; }
+.pat-paper .pat-grid.major { stroke: #efb9b9; stroke-width: 0.9; }
+.pat-paper .pat-grid.base { stroke: #d98c8c; stroke-width: 1; }
+.pat-paper .pat-ref { fill: none; stroke: #94a3b8; stroke-width: 1.3; stroke-linejoin: round; }
+.pat-paper .pat-live { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.pat-paper .pat-title { font-size: 15px; font-weight: 600; fill: #475569; }
+.pat-paper .pat-tick { font-size: 11px; fill: #94a3b8; }
+.pat-paper text { font-size: 13px; }
+.pat-bracket line, .pat-height line { stroke: var(--lead); stroke-width: 1.6; }
+.pat-bracket text, .pat-height text { fill: var(--lead); font-weight: 600; }
+.pat-bracket.warn line, .pat-bracket.warn text { stroke: var(--neg); }
+.pat-bracket.warn text { fill: var(--neg); stroke: none; }
+.pat-height.t line, .pat-bracket.t line { stroke: var(--acc); }
+.pat-height.t text, .pat-bracket.t text { fill: var(--acc); }
+.pat-height.u line { stroke: var(--pos); }
+.pat-height.u text { fill: var(--pos); }
+.pat-bracket.half line { stroke: var(--vec); }
+.pat-bracket.half text { fill: var(--vec); }
+.pat-vline line { stroke: var(--vec); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.pat-vline text { fill: var(--vec); font-weight: 600; }
+
+/* Potassium */
+.pat-zoom { margin-top: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem 0.75rem 0.25rem; }
+.pat-zoom-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.pat-readings { margin: 0.5rem 0 0.25rem; padding-left: 1.2rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.pat-readings li { margin: 0.1rem 0; }
+
+/* QT */
+.pat-scroll > svg.pat-qt-strip { min-width: 560px; }
+.pat-qt .pat-scroll .pat-paper { margin-top: 0; }
+.pat-qt-read { font-variant-numeric: tabular-nums; }
+.pat-qtc.ok { color: var(--pos); }
+.pat-qtc.long { color: #b45309; }
+.pat-qtc.high { color: var(--neg); }
+.pat-qtc-word { font-weight: 600; }
+.pat-qtc-word.long { color: #b45309; }
+.pat-qtc-word.high { color: var(--neg); }
+
+/* Thick ventricles */
+.pat-hyp-row { margin-top: 0.75rem; align-items: flex-start; justify-content: center; }
+.pat-hyp-row > svg, .pat-hyp-row > figure, .pat-hyp-row > div { flex: 1 1 200px; min-width: 180px; max-width: 280px; margin: 0; }
+.pat-hyp-row > figure.ecg-plane { flex: 1 1 110px; min-width: 100px; max-width: 220px; }
+.pat-hyp-row figure figcaption { font-size: 0.8rem; }
+.ecg-svg .pat-vec-normal line { stroke: #94a3b8; stroke-width: 3; }
+.ecg-svg .pat-vec-normal polygon { fill: #94a3b8; }
+.pat-rv.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+.pat-sum { margin-top: 0.5rem; }
+.pat-sum-text { min-height: 0; font-variant-numeric: tabular-nums; }
+.pat-sum-n.over { color: var(--neg); }
+.pat-sum-bar { display: block; width: 100%; max-width: 600px; height: auto; }
+.pat-sum-bar .pat-bar-bg { fill: #f1f5f9; stroke: #cbd5e1; }
+.pat-sum-bar .pat-bar-fill { fill: var(--vec); }
+.pat-sum-bar .pat-bar-fill.over { fill: var(--neg); }
+.pat-sum-bar .pat-bar-line { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+.pat-sum-bar .pat-bar-label { font-size: 12px; fill: #475569; }
+
+/* Paced rhythms */
+.pat-scroll { overflow-x: auto; margin-top: 0.75rem; -webkit-overflow-scrolling: touch; }
+.pat-scroll > svg { min-width: 600px; }
+.pat-scroll.pat-zoom-scroll { margin-top: 0; }
+.pat-scroll.pat-zoom-scroll > svg { min-width: 460px; }
+.pat-spike-mark { fill: var(--lead); }
+.ecg-svg text.pat-spike-label { fill: var(--lead); font-size: 12px; font-weight: 600; }
+
+/* Practice */
+.pat-quiz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.pat-score { font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #334155; }
+.pat-quiz-figure { margin-top: 0.75rem; }
+.pat-quiz-figure[hidden] { display: none; }
+.pat-quiz-host .ecg-quiz { margin: 0.75rem 0 0; }

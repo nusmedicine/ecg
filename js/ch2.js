@@ -67,7 +67,7 @@ const STEPS = [
   },
   {
     label: 'T wave',
-    at: (m) => m.qNode + 0.28,
+    at: (m) => m.tPeak,
     text:
       'The ventricles <strong>repolarise</strong>, in roughly the reverse order to the one they depolarised in. ' +
       'Repolarisation is the electrical opposite of depolarisation, so the two reversals cancel and the vector points ' +

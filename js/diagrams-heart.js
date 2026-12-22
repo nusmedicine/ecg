@@ -36,16 +36,6 @@ function bareHeart(viewBox, label, extraClass = '') {
   return hv;
 }
 
-// Move one of the heart's own chamber labels (RA, LA, RV, LV) to make room.
-// They are placed once when the heart is drawn and stay put while it is relaxed.
-function nudgeLabel(svg, name, dx, dy) {
-  for (const t of svg.children) {
-    if (t.tagName !== 'text' || t.textContent !== name) continue;
-    t.setAttribute('x', +t.getAttribute('x') + dx);
-    t.setAttribute('y', +t.getAttribute('y') + dy);
-  }
-}
-
 // Multi-line text: one tspan per line.
 function textBlock(parent, x, y, lines, cls, anchor, lh) {
   const t = el('text', { x: f1(x), y: f1(y), class: cls, 'text-anchor': anchor }, parent);
@@ -126,7 +116,8 @@ const WIRING_LIST = [
 // Where each number sits on the picture, in the local frame. at: the badge
 // centre; to: the point on its structure that a short straight stub runs to
 // (none where the badge sits on the structure itself). Step 4 has a badge on
-// each bundle branch, either side of the septum, level with each other.
+// each bundle branch, either side of the septum, level with each other, below
+// the chordae of the valves.
 const WIRING_MARKS = () => {
   // Middle of the left atrial free wall, beside a point outside it.
   const wall = (q) => {
@@ -135,15 +126,15 @@ const WIRING_MARKS = () => {
     return [(o[0] + c[0]) / 2, (o[1] + c[1]) / 2];
   };
   return [
-    { n: '1', at: [-57, -49], to: G.SA_NODE }, // in the right atrium, under the node
-    { n: '2', at: [102, -47], to: wall([102, -47]) }, // outside the left atrium's shoulder
-    { n: '3', at: [-29, -18], to: onWire('avn', 0, [-29, -18]) },
-    { n: '4', at: [24, 50], to: onWire('lbb', 1, [24, 50]) }, // left bundle branch, in the LV
-    { n: '4', at: [-25, 50], to: onWire('rbb', 0, [-25, 50]) }, // right bundle branch, in the RV
+    { n: '1', at: [-60, -57], to: G.SA_NODE }, // in the right atrium, under the node
+    { n: '2', at: [70, -24], to: wall([86, -22]) }, // in the left atrium, beside its free wall
+    { n: '3', at: [-19, -14], to: onWire('avn', 0, [-19, -14]) }, // in the right ventricle's outflow, beside the node
+    { n: '4', at: [17, 62], to: onWire('lbb', 1, [17, 62]) }, // left bundle branch, in the LV
+    { n: '4', at: [-26, 62], to: onWire('rbb', 0, [-26, 62]) }, // right bundle branch, in the RV
     { n: '5', at: [8, 155] }, // on the thick muscle at the apex
-    { n: 'a', minor: true, at: [58, 100], to: onWire('lbb', 2, [58, 100]) },
-    { n: 'b', minor: true, at: [-37, 88], to: onWire('rbb', 1, [-37, 88]) },
-    { n: 'c', minor: true, at: [106, 1], to: [88, 1] }, // outside, level with the ring
+    { n: 'a', minor: true, at: [56, 138], to: onWire('lbb', 2, [56, 138]) },
+    { n: 'b', minor: true, at: [-62, 83], to: onWire('rbb', 1, [-62, 83]) }, // above the moderator band
+    { n: 'c', minor: true, at: [107, 7], to: [89, 5] }, // outside, level with the ring, under the pulmonary veins
   ];
 };
 
@@ -174,7 +165,7 @@ export function wiringDiagram(root) {
   // The picture, with numbered badges; the list beside it (or underneath).
   const body = h('div', { className: 'dh-panel dh-wiring-body' }, fig);
   const pic = h('div', { className: 'dh-pic' }, body);
-  const hv = bareHeart([28, 18, 244, 300], WIRING_LABEL);
+  const hv = bareHeart([28, 14, 244, 304], WIRING_LABEL);
   pic.appendChild(hv.svg);
   emphasiseWiring(hv.svg);
   const g = el('g', { class: 'dh-labels' }, hv.svg);
@@ -273,15 +264,16 @@ const LV_WALL = (() => {
   const j = nearestIdx(purk, [80, 34]);
   return wallMid(purk.slice(i, j + 1), OUT_PTS);
 })();
-const toAVNode = [[-1, -13], [-4, -11]]; // the last few units: onto the node
+const toAVNode = [[-2, -15], [-4.5, -12]]; // the last few units: onto the node
 
 // The circuit. Each leg is a path; its badge sits beside it, a fraction of
 // the way along and off units to one side (see besideAt), clear of the arrow,
 // the outline and the wires.
 const LOOP = [
-  // Down the AV node, bundle of His and left bundle branch, beside the wires.
-  // Badge in the left ventricular cavity.
-  { d: 'M 5,-3 C 10,8 16,22 19,48 C 22,80 22,108 36,134', at: 0.74, off: -13 },
+  // Down the AV node, bundle of His and left bundle branch, beside the wires
+  // (between the septum and the chordae of the mitral valve). Badge in the
+  // middle of the left ventricular cavity.
+  { d: 'M 5,-3 C 10,8 16,22 19,48 C 21,70 21,88 22,102', at: 0.55, off: -27 },
   // Out through the left ventricular free wall to the pathway. Badge outside the heart.
   { d: polyD(smooth(LV_WALL)), at: 0.5, off: 20, wall: true },
   // Back up the accessory pathway (beside it, outside the heart). Badge further out.
@@ -431,7 +423,7 @@ export function reentryDiagram(root) {
   // Main panel: the loop.
   const main = h('div', { className: 'dh-panel dh-main' }, fig);
   const pic = h('div', { className: 'dh-pic' }, main);
-  const hv = bareHeart([28, 22, 262, 298], REENTRY_LABEL);
+  const hv = bareHeart([28, 14, 266, 306], REENTRY_LABEL);
   pic.appendChild(hv.svg);
   hv.set({ pathway: 'left' });
   {
@@ -440,11 +432,9 @@ export function reentryDiagram(root) {
     const legs = LOOP.map((leg) => arrow(loc, leg.d, leg.wall ? 'wall' : '', leg.wall ? WALL_HEAD : undefined));
     const g = el('g', {}, svg);
     // Labels for the two structures the loop joins.
-    // The AV node, named where the loop passes through it; the RA label
-    // moves up to make room.
-    nudgeLabel(svg, 'RA', 0, -16);
-    const [ax, ay] = S(-15, -10);
-    textBlock(g, ax - 3, ay + 7, ['AV node'], 'dh-tag', 'end', 11);
+    // The AV node, named beside it, in the right ventricle's outflow.
+    const [ax, ay] = S(-20, -13);
+    textBlock(g, ax, ay, ['AV', 'node'], 'dh-tag', 'middle', 11);
     LOOP.forEach((leg, i) => {
       const [x, y] = S(...besideAt(legs[i], leg.at, leg.off));
       badge(g, x, y, String(i + 1), false, 8.2);

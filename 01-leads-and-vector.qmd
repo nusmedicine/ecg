@@ -50,6 +50,14 @@ instant and you get a single arrow, the **cardiac vector**:
   travelling
 - its **length** is how much muscle is involved at that moment
 
+```{=html}
+<div id="island-vector-definition"></div>
+<script type="module">
+  import { vectorDefinitionDiagram } from './js/diagrams-extra.js';
+  vectorDefinitionDiagram(document.getElementById('island-vector-definition'));
+</script>
+```
+
 When every part of the heart is at the same voltage, there is no vector. That
 is the case when the heart is at rest. It is also the case when the whole of
 the ventricles has depolarised and has not yet started to recover.
