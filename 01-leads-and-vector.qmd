@@ -248,11 +248,18 @@ time scale. Move through the QRS complex.
 The two circles are two flat slices through one body, and the vector exists in
 three dimensions. The figure below puts the slices back together.
 
-The torso is see-through, with the heart at its centre. The six limb leads sit
-on the upright ring, which is the frontal circle. The six chest leads sit on
-the skin around the level disc, which is the horizontal circle. The vector is
-the same one as before, now free to point forward and backward as well as up,
-down, left and right.
+The torso is see-through, with the ribs and the heart inside it. The six limb
+leads sit on the upright ring, which is the frontal circle. The level disc
+through the heart is the horizontal circle. The vector is the same one as
+before, now free to point forward and backward as well as up, down, left and
+right.
+
+The six chest electrodes are shown where they are placed on a real chest, in
+the fourth and fifth spaces between the ribs. That is a little below the level
+disc, and not quite at the tidy angles of the horizontal circle. The circle is
+a simplification. When you select a chest lead, a dashed line joins its
+electrode to the direction the simulator uses for it. Untick **Show ribs** if
+they get in the way.
 
 One lead is selected at a time. The line through the heart is that lead's line
 of sight, and the coloured band lying along it is the vector's projection. The
