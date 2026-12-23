@@ -118,16 +118,6 @@ function hideParts(node, classes) {
   }
 }
 
-// Every descendant of node for which test(n) is true.
-function findAll(node, test, out = []) {
-  for (const c of node.children || []) {
-    if (test(c)) out.push(c);
-    findAll(c, test, out);
-  }
-  return out;
-}
-const hasClass = (n, c) => ((n.getAttribute && n.getAttribute('class')) || '').split(/\s+/).includes(c);
-
 // The points along a path made of absolute M, L and C commands.
 function pathPoints(d, steps = 48) {
   const nums = (d.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number);
@@ -175,7 +165,9 @@ function across(pts, y, side) {
   return side > 0 ? Math.max(...xs) : Math.min(...xs);
 }
 
-const ANAT_VB = [0, 0, 300, 344];
+// From above the heart's vessels (room for the orientation words) to below
+// the inferior vena cava (room for its name and the note about the walls).
+const ANAT_VB = [0, -18, 300, 384];
 
 const ANAT_VESSELS = [
   { n: 1, title: 'Superior vena cava', text: 'brings blood back from the upper body into the right atrium' },
@@ -236,40 +228,40 @@ export function heartAnatomyDiagram(root) {
 
   const cuspG = el('g', { class: 'dgb-cusps' }, svg); // the outlet valves, under the labels
   const g = el('g', { class: 'dgb-labels' }, svg);
-  sides(g, ANAT_VB[0], ANAT_VB[0] + ANAT_VB[2]);
+  sides(g, ANAT_VB[0], ANAT_VB[0] + ANAT_VB[2], ANAT_VB[1] + 14);
 
   // Chamber names, in their cavities.
   const chamber = (lines, lx, ly) => {
     const [x, y] = S(lx, ly);
     label(g, x, y - 2, lines, { size: 11.5, anchor: 'middle', cls: 'dgb-chamber' });
   };
-  chamber(['right', 'atrium'], -62, -18);
-  chamber(['left', 'atrium'], 54, -42);
-  chamber(['right', 'ventricle'], -58, 90);
-  chamber(['left', 'ventricle'], 44, 124);
+  chamber(['right', 'atrium'], -41, -58);
+  chamber(['left', 'atrium'], 58, -22);
+  chamber(['right', 'ventricle'], -48, 56);
+  chamber(['left', 'ventricle'], 48, 88);
 
-  // Septum: named from inside the right ventricle, with a short leader to
-  // the middle of the septum.
+  // Septum: named under the heart, with a leader up to the middle of the
+  // septum near its lower end (all muscle between the two).
   {
-    const y = 124;
+    const y = 112;
     const sR = across(CAV_RV, y, 1);
     const sL = across(CAV_LV, y, -1);
     const to = S((sR + sL) / 2, y);
-    const at = S(sR - 12, y + 12);
-    label(g, at[0] - 2, at[1] + 4, 'septum', { size: 11.5, anchor: 'end', cls: 'dgb-word' });
-    leader(g, [at[0] + 1, at[1]], to);
+    const at = [to[0] - 8, ANAT_VB[1] + ANAT_VB[3] - 30];
+    label(g, at[0], at[1] + 4, 'septum', { size: 11.5, anchor: 'middle', cls: 'dgb-word' });
+    leader(g, [at[0], at[1] - 6], to);
   }
-  // Apex: the far end of the long axis.
+  // Apex: the far end of the long axis, named below it.
   const tipL = OUT_LOCAL.reduce((a, b) => (b[1] > a[1] ? b : a));
   const tip = S(...tipL);
-  label(g, tip[0] + 17, tip[1] + 4, 'apex', { size: 11.5, cls: 'dgb-word' });
-  leader(g, [tip[0] + 15, tip[1]], [tip[0] + 1.5, tip[1] - 1]);
+  label(g, tip[0] + 4, tip[1] + 22, 'apex', { size: 11.5, anchor: 'middle', cls: 'dgb-word' });
+  leader(g, [tip[0] + 3, tip[1] + 12], [tip[0], tip[1] + 1.5]);
   // Base: the top, where the vessels attach; named on the roof of the left
   // atrium, between the left pulmonary artery and the upper pulmonary vein.
   {
     const to = G.OUTLINE_SCREEN.filter(([x]) => Math.abs(x - 209) < 1.5).reduce((a, b) => (b[1] < a[1] ? b : a));
-    label(g, 250, to[1] - 4, 'base', { size: 11.5, cls: 'dgb-word' });
-    leader(g, [248, to[1] - 7], to);
+    label(g, 252, to[1] - 10, 'base', { size: 11.5, cls: 'dgb-word' });
+    leader(g, [250, to[1] - 13], to);
   }
 
   // Vessels (badges on the tubes) and valves.
@@ -277,29 +269,22 @@ export function heartAnatomyDiagram(root) {
   const [sx, sy] = V.svc.root;
   badge(g, [sx, sy - 26], 1);
   badge(g, S(-63, 14), 4, { cls: 'valve' });
-  badge(g, S(49, 14), 5, { cls: 'valve' });
+  badge(g, S(75, 30), 5, { cls: 'valve' });
   // The two veins without numbers, named small beside them.
-  label(g, V.ivc.root[0] + V.ivc.w / 2 + 4, 318, 'inferior vena cava', { size: 10.5, cls: 'dgb-word' });
+  label(g, V.ivc.root[0] + 4, ANAT_VB[1] + ANAT_VB[3] - 21, 'inferior vena cava', { size: 10.5, anchor: 'middle', cls: 'dgb-word' });
   label(g, 298, 121, ['pulmonary', 'veins'], { size: 10.5, cls: 'dgb-word', anchor: 'end' });
   // The outlet valves, drawn here more boldly than heart.js draws them (its
   // own small cusps are hidden): two cusps across each vessel, square to it,
-  // at its root, the top of its ventricle's outflow tract. The vessels'
-  // centre lines are read from the tubes heartView drew, so the cusps follow
-  // them. Shut, as there, the cusps meet in the middle and sag toward the
+  // at its root, the top of its ventricle's outflow tract, on the centre
+  // line that HEART_GEO.VESSELS gives. Shut, as there, the cusps meet in the middle and sag toward the
   // ventricle. Each badge's stub ends on the middle of its outer cusp.
-  const tubes = findAll(svg, (n) => n.tagName === 'path' && hasClass(n, 'hv-tube'));
-  const tubeFrom = ([x, y]) =>
-    pathPoints(tubes.map((n) => n.getAttribute('d')).find((d) => {
-      const p = pathPoints(d, 1)[0];
-      return Math.abs(p[0] - x) < 0.6 && Math.abs(p[1] - y) < 0.6;
-    }));
   const outlet = (name, line, w, side, root) => {
     const hw = w / 2 - 1; // hinges on the inside of the vessel wall
     // At the point of the centre line nearest the root.
-    const i = Math.min(line.length - 2, Math.max(1, line.reduce((b, p, k) => (dist(p, root) < dist(line[b], root) ? k : b), 1)));
+    const i = Math.min(line.length - 2, line.reduce((b, p, k) => (dist(p, root) < dist(line[b], root) ? k : b), 0));
     const [x, y] = line[i];
-    const tx = line[i + 1][0] - line[i - 1][0];
-    const ty = line[i + 1][1] - line[i - 1][1];
+    const tx = line[i + 1][0] - line[Math.max(0, i - 1)][0];
+    const ty = line[i + 1][1] - line[Math.max(0, i - 1)][1];
     const tl = Math.hypot(tx, ty);
     const n = [-ty / tl, tx / tl]; // across the vessel, to the viewer's right
     const dn = [tx / tl, ty / tl]; // up the vessel; the ventricle is the other way
@@ -319,15 +304,15 @@ export function heartAnatomyDiagram(root) {
     const rim = rims[side > 0 ? 1 : 0];
     return { at: [x, y], belly: rim[10], rim };
   };
-  const vA = outlet('aortic', tubeFrom(V.aorta.start), V.aorta.w, 1, V.aorta.root);
-  const vP = outlet('pulmonary', tubeFrom(V.pulmonary.start), V.pulmonary.w, -1, V.pulmonary.root);
+  const vA = outlet('aortic', pathPoints(V.aorta.d), V.aorta.w, 1, V.aorta.root);
+  const vP = outlet('pulmonary', pathPoints(V.pulmonary.d), V.pulmonary.w, -1, V.pulmonary.root);
   // The pulmonary artery's badge, on its left branch, short of the aorta
   // that it crosses in front of.
   const b3 = pathPoints(V.lpa.d).reduce((b, p) => (Math.abs(p[0] - (V.desc - 25)) < Math.abs(b[0] - (V.desc - 25)) ? p : b));
   badge(g, b3, 3);
   // The aorta's badge on the arch: at its top, or a little back toward the
   // ascending aorta if that is too near the pulmonary artery's badge.
-  const aLine = tubeFrom(V.aorta.start);
+  const aLine = pathPoints(V.aorta.d);
   let i2 = aLine.reduce((b, p, i) => (p[1] < aLine[b][1] ? i : b), 0);
   while (i2 > 0 && dist(aLine[i2], b3) < 2 * 7.6 + 8) i2--;
   badge(g, [aLine[i2][0], aLine[i2][1] + 1], 2);
@@ -340,7 +325,7 @@ export function heartAnatomyDiagram(root) {
   badge(g, b7, 7, { cls: 'valve', to: onRim(vA.rim, b7) });
 
   // The note about the walls, under the heart, in the callipers' colour.
-  label(g, 150, ANAT_VB[3] - 7, 'The left ventricle has the thicker wall', { size: 11, anchor: 'middle', cls: 'dgb-wallnote' });
+  label(g, 150, ANAT_VB[1] + ANAT_VB[3] - 5, 'The left ventricle has the thicker wall', { size: 11, anchor: 'middle', cls: 'dgb-wallnote' });
 
   const side = h('div', { className: 'dgb-side' }, row);
   h('p', { className: 'dgb-head', textContent: 'Vessels' }, side);

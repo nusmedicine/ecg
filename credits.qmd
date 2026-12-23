@@ -2,8 +2,25 @@
 
 ## Figures
 
-The two-dimensional figures in this book were drawn for it. They are not
-copies or tracings of other illustrations. The following were used as
+The two-dimensional figures in this book were drawn for it. One of them is
+adapted from another illustration:
+
+- The cut-open heart, in every figure that shows it, is adapted from
+  "Diagram of the human heart (cropped)" by Wapcaplet, Wikimedia Commons
+  (<https://commons.wikimedia.org/wiki/File:Diagram_of_the_human_heart_(cropped).svg>),
+  licensed under CC BY-SA 3.0
+  (<https://creativecommons.org/licenses/by-sa/3.0/>). Changes made: the
+  outlines were kept and recoloured; the labels, arrows, pericardium, shading
+  and coronary openings were left out; the wall of the right ventricle was
+  thinned; the cusps of the aortic and pulmonary valves were redrawn; and the
+  conduction system, the activation shading and the beating motion were
+  added. The cut-open heart drawing in this book is available under the same
+  licence.
+- Wall thickness and chamber proportions were checked against slices of the
+  average four-chamber heart mesh of Strocchi and colleagues
+  (<https://doi.org/10.5281/zenodo.4593739>), licensed under CC BY 4.0.
+
+The other figures are not copies or tracings. The following were used as
 references for proportion and layout:
 
 - "Human Heart", NIAID NIH BioArt Source, entry 228

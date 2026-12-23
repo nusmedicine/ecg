@@ -349,8 +349,11 @@ function smallHeart(parent, x, y, w, { site = null, cls = '' } = {}) {
   svg.setAttribute('class', `ecg-heart dgr-heart ${cls}`.trim());
   svg.removeAttribute('role');
   svg.setAttribute('aria-hidden', 'true');
-  // Without its short labels and the great vessels: too small to read here.
-  removeAll(svg, (n) => n.tagName === 'text' || (n.getAttribute?.('class') || '').split(' ').includes('hv-vessels'));
+  // Without its short labels (too small to read here) or the vessels behind
+  // the heart; the aorta, the pulmonary trunk and the superior vena cava stay
+  // (as stubs, cut off at the top of the box), so the roof of the atria is
+  // covered as in the full picture.
+  removeAll(svg, (n) => n.tagName === 'text' || (n.getAttribute?.('class') || '') === 'hv-vessels');
   // The starting point a little larger, so it shows at this size.
   for (const c of findAll(svg, (n) => n.tagName === 'circle')) {
     const k = c.getAttribute('class') || '';
@@ -401,20 +404,21 @@ function smallHeart(parent, x, y, w, { site = null, cls = '' } = {}) {
 // ---------------------------------------------------------------------------
 // The five origins, each with the rhythm that shows it, the arrows on the
 // heart (heart's local frame: x to the patient's left, y down; the atria lie
-// above y = -4, the ventricles below y = 6) and the three findings, worded
+// above the AV rings, which run from about y = 5 at the sides up to y = -16
+// at the septum, and the ventricles below them) and the three findings, worded
 // as in the chapter's table.
-const SEPTUM_DOWN = [[3, 24], [9, 112]]; // down the septum, through the bundle branches
+const SEPTUM_DOWN = [[9, 22], [5, 110]]; // down the septum, through the bundle branches
 const ORIGINS = [
   {
     key: 'sinus',
     title: 'Sinus node',
-    arrows: [[[-60, -62], [-66, -16]], [[-48, -68], [32, -38]], SEPTUM_DOWN],
+    arrows: [[[-55, -80], [-65, -20]], [[-40, -78], [50, -45]], SEPTUM_DOWN],
     read: ['Upright', 'P before every QRS, constant PR', 'Narrow'],
   },
   {
     key: 'lowAtrial',
     title: 'Elsewhere in the atria',
-    arrows: [[[-38, -24], [-58, -66]], [[-22, -20], [40, -46]], SEPTUM_DOWN],
+    arrows: [[[-10, -40], [-50, -85]], [[12, -40], [55, -65]], SEPTUM_DOWN],
     read: ['Different shape, sometimes inverted', 'P before every QRS, PR at least 120 ms', 'Narrow'],
   },
   {
@@ -428,14 +432,14 @@ const ORIGINS = [
   {
     key: 'juncAfter',
     title: 'AV junction',
-    arrows: [[[-11, -14], [-42, -58]], [[1, -14], [36, -50]], SEPTUM_DOWN],
+    arrows: [[[-4, -32], [-40, -75]], [[14, -34], [50, -62]], SEPTUM_DOWN],
     read: ['Inverted, or hidden', 'P just before (PR under 120 ms), inside, or after the QRS', 'Narrow'],
   },
   {
     key: 'vt',
     title: 'Ventricles',
     // Spreading up from the focus near the apex, through muscle.
-    arrows: [[[30, 160], [-42, 108]], [[44, 154], [66, 68]]],
+    arrows: [[[34, 140], [-40, 100]], [[50, 130], [84, 60]]],
     read: ['Absent, unrelated, or inverted after the QRS', 'No fixed PR interval', 'Wide'],
   },
 ];
@@ -652,8 +656,8 @@ export function originsDiagram(root) {
 const nearestOn = (d, q) => G.sample(d, 0.5).reduce((b, p) => (dist(p, q) < dist(b, q) ? p : b));
 const PACEMAKERS = () => [
   { key: 'sa', name: 'Sinus node', rate: '60 to 100', at: G.SA_NODE },
-  { key: 'junction', name: 'AV junction', rate: '40 to 60', at: nearestOn(G.WIRES.avn[0].d, [-4, -6]) },
-  { key: 'ventricle', name: 'Ventricles', rate: '20 to 40', at: nearestOn(G.WIRES.lbb[1].d, [12, 124]) },
+  { key: 'junction', name: 'AV junction', rate: '40 to 60', at: nearestOn(G.WIRES.avn[0].d, [5, -33]) },
+  { key: 'ventricle', name: 'Ventricles', rate: '20 to 40', at: nearestOn(G.WIRES.lbb[1].d, [17, 105]) },
 ];
 const PACE_MAX = 470; // the figure's content is at most this wide
 
