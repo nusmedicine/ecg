@@ -193,27 +193,37 @@
 .hv-tint { fill: var(--h-tint); }
 .hv-front { fill: none; stroke: var(--h-front); stroke-width: 7; stroke-opacity: 0.95; }
 .hv-rfront { fill: none; stroke: var(--h-rfront); stroke-width: 5; stroke-opacity: 0.8; }
-.hv-cav { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 0.9; }
-.hv-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.4; stroke-linejoin: round; }
+.hv-cav { fill: var(--h-cav); }
+.hv-edge { fill: none; stroke: var(--h-edge); stroke-width: 1.2; stroke-linejoin: round; }
+.hv-edge.in { stroke-width: 0.9; }
 .hv-ring { fill: #e2d6cf; }
-.hv-opening { fill: var(--h-cav); }
-.hv-leaflet { fill: none; stroke: #b48580; stroke-width: 2.2; stroke-linecap: round; }
-.hv-of { fill: var(--h-cav); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; } /* outflow tracts */
-.hv-ofwall { fill: var(--h-rest); stroke: var(--h-edge); stroke-width: 0.9; stroke-linejoin: round; }
-.hv-pap { fill: none; stroke: var(--h-edge); stroke-width: 0.7; stroke-linejoin: round; } /* papillary muscles and chordae: edges (filled by a clipped copy of the muscle) */
+.hv-opening { fill: #fff; opacity: 0.55; } /* the AV valves' openings */
+.hv-leaflet { fill: #fff; stroke: #b48580; stroke-width: 0.8; stroke-linejoin: round; }
+.hv-chord { fill: none; stroke: #cfaaa4; stroke-width: 0.55; }
 .hv-cusps path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
 .hv-cusps.art path { stroke: #8f3027; }
 .hv-cusps.ven path { stroke: #6f7d98; }
 .hv-flow { fill: none; stroke: #b5524a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.hv-tube { fill: none; stroke-linecap: butt; }
-.hv-tube-edge { fill: none; stroke-linecap: butt; }
-.hv-tube.art { stroke: var(--art-fill); }
-.hv-tube-edge.art { stroke: var(--art-edge); }
-.hv-tube.ven { stroke: var(--ven-fill); }
-.hv-tube-edge.ven { stroke: var(--ven-edge); }
-.ecg-svg text.hv-vlabel { fill: #8a94a6; font-size: 10px; font-weight: 600; }
-.hv-band { fill: none; stroke: var(--h-rest); stroke-width: 9; stroke-linecap: butt; }
-.hv-band.edge { stroke: var(--h-edge); stroke-width: 11; }
+/* The great vessels and the outlet valves' roots, as the original draws them. */
+.hv-vessel { stroke-width: 0.9; stroke-linejoin: round; }
+.hv-vessel.art { fill: var(--art-fill); stroke: var(--art-edge); }
+.hv-vessel.ven { fill: var(--ven-fill); stroke: var(--ven-edge); }
+.hv-root .hv-root-part { fill: none; stroke-width: 0.7; }
+/* The window in the pulmonary trunk over the top of the septum (see-through, dashed edge). */
+.hv-window { fill: none; stroke: var(--ven-edge); stroke-width: 0.8; stroke-dasharray: 2.4 1.6; }
+.hv-root.art .hv-root-part { stroke: var(--art-edge); }
+.hv-root.ven .hv-root-part { stroke: var(--ven-edge); }
+.hv-root.art [data-part='path1945'] { fill: #eaa197; stroke: none; }
+.hv-root.ven [data-part='path1875'] { fill: #cdd4e2; stroke: none; }
+.hv-root [data-part='path4737'], .hv-root [data-part='rect4690-7-3'] { fill: #fff; stroke: none; opacity: 0.5; }
+.hv-deco .hv-inlet { stroke: none; opacity: 0.85; } /* the veins' openings into the atria */
+.hv-deco.ven .hv-inlet { fill: var(--ven-fill); }
+.hv-deco.art .hv-inlet { fill: var(--art-fill); stroke: var(--art-edge); stroke-width: 0.6; }
+.hv-deco [data-part='path1762'], .hv-deco [data-part='vena_cava_in_1-0'] { fill: none; stroke: var(--ven-edge); stroke-width: 0.8; }
+/* Labels: sizes set by heart.js for small pictures; a halo in the cavity colour. */
+.ecg-svg text.hv-vlabel { fill: #8a94a6; font-size: var(--hv-vlab, 10px); font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 2.5px; stroke-linejoin: round; }
+.hv-band { fill: none; stroke: var(--h-rest); stroke-width: 7; stroke-linecap: butt; }
+.hv-band.edge { stroke: var(--h-edge); stroke-width: 8.6; }
 .hv-w { fill: none; stroke: var(--h-wire); stroke-linecap: round; stroke-linejoin: round; }
 .hv-w.node { stroke-width: 5; }
 .hv-w.bundle { stroke-width: 2.4; }
@@ -229,7 +239,7 @@
 .hv-node { fill: var(--h-wire); stroke: #fff; stroke-width: 1.2; }
 .hv-node.on { fill: var(--h-front); }
 .hv-node.done { fill: var(--h-wtint); }
-.ecg-svg text.heart-label { fill: #8f4f4f; font-size: 13px; font-weight: 700; }
+.ecg-svg text.heart-label { fill: #8f4f4f; font-size: var(--hv-lab, 13px); font-weight: 700; paint-order: stroke; stroke: var(--h-cav, #fdf8f7); stroke-width: 3px; stroke-linejoin: round; stroke-opacity: 0.9; }
 .heart-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1rem 0.7rem; font-size: 0.75rem; color: #475569; }
 .heart-key-item { display: inline-flex; align-items: center; gap: 0.3rem; }
 .heart-key-item i { display: inline-block; width: 0.8rem; height: 0.55rem; border-radius: 2px; }

@@ -25,6 +25,16 @@ const nearest = (pts, q) => pts.reduce((best, p) => (dist(p, q) < dist(best, q) 
 // The point of a wire piece nearest q, in the local frame.
 const onWire = (id, piece, q) => nearest(G.sample(G.WIRES[id][piece].d, 0.5), q);
 
+// The first descendant of n for which test is true.
+function findDeep(n, test) {
+  for (const c of n.children || []) {
+    if (test(c)) return c;
+    const f = findDeep(c, test);
+    if (f) return f;
+  }
+  return null;
+}
+
 // A relaxed heart picture, taken out of its own figure so it can be framed
 // and labelled here. Its svg keeps the heart's coordinates; viewBox sets the crop.
 function bareHeart(viewBox, label, extraClass = '') {
@@ -113,28 +123,31 @@ const WIRING_LIST = [
   { n: 'c', minor: true, title: 'Fibrous ring', text: 'insulates the atria from the ventricles' },
 ];
 
+// The crop: the whole heart, with the great vessels cut short above it.
+const WIRING_VB = [34, 40, 248, 282];
+
 // Where each number sits on the picture, in the local frame. at: the badge
 // centre; to: the point on its structure that a short straight stub runs to
 // (none where the badge sits on the structure itself). Step 4 has a badge on
 // each bundle branch, either side of the septum, level with each other, below
 // the chordae of the valves.
 const WIRING_MARKS = () => {
-  // Middle of the left atrial free wall, beside a point outside it.
-  const wall = (q) => {
+  // Middle of an atrium's free wall, beside a point outside it.
+  const wall = (q, cav) => {
     const o = nearest(G.sample(G.OUTLINE, 0.5), q);
-    const c = nearest(G.sample(G.CAV.la, 0.5), q);
+    const c = nearest(G.sample(G.CAV[cav], 0.5), q);
     return [(o[0] + c[0]) / 2, (o[1] + c[1]) / 2];
   };
   return [
-    { n: '1', at: [-60, -57], to: G.SA_NODE }, // in the right atrium, under the node
-    { n: '2', at: [70, -24], to: wall([86, -22]) }, // in the left atrium, beside its free wall
-    { n: '3', at: [-19, -14], to: onWire('avn', 0, [-19, -14]) }, // in the right ventricle's outflow, beside the node
-    { n: '4', at: [17, 62], to: onWire('lbb', 1, [17, 62]) }, // left bundle branch, in the LV
-    { n: '4', at: [-26, 62], to: onWire('rbb', 0, [-26, 62]) }, // right bundle branch, in the RV
-    { n: '5', at: [8, 155] }, // on the thick muscle at the apex
-    { n: 'a', minor: true, at: [56, 138], to: onWire('lbb', 2, [56, 138]) },
-    { n: 'b', minor: true, at: [-62, 83], to: onWire('rbb', 1, [-62, 83]) }, // above the moderator band
-    { n: 'c', minor: true, at: [107, 7], to: [89, 5] }, // outside, level with the ring, under the pulmonary veins
+    { n: '1', at: [-40, -82], to: G.SA_NODE }, // in the right atrium, under the node
+    { n: '2', at: [-72, -66], to: wall([-104, -66], 'ra') }, // in the right atrium, beside its free wall
+    { n: '3', at: [23, -43], to: onWire('avn', 0, [23, -43]) }, // beside the window in the pulmonary trunk that the node is seen through
+    { n: '4', at: [25, 63], to: onWire('lbb', 1, [25, 63]) }, // left bundle branch, in the LV (below its label)
+    { n: '4', at: [-18, 34], to: onWire('rbb', 0, [-18, 34]) }, // right bundle branch, in the RV
+    { n: '5', at: [6, 126] }, // on the thick muscle at the foot of the septum, near the apex
+    { n: 'a', minor: true, at: [68, 52], to: onWire('lbb', 2, [68, 52]) }, // in the LV, beside its free wall
+    { n: 'b', minor: true, at: [-30, 64], to: onWire('rbb', 1, [-30, 64]) }, // above the moderator band
+    { n: 'c', minor: true, at: [-89, -9], to: [-91, 5] }, // in the right atrium, above the tricuspid ring where it meets the wall
   ];
 };
 
@@ -165,7 +178,7 @@ export function wiringDiagram(root) {
   // The picture, with numbered badges; the list beside it (or underneath).
   const body = h('div', { className: 'dh-panel dh-wiring-body' }, fig);
   const pic = h('div', { className: 'dh-pic' }, body);
-  const hv = bareHeart([28, 14, 244, 304], WIRING_LABEL);
+  const hv = bareHeart(WIRING_VB, WIRING_LABEL);
   pic.appendChild(hv.svg);
   emphasiseWiring(hv.svg);
   const g = el('g', { class: 'dh-labels' }, hv.svg);
@@ -244,27 +257,34 @@ function smooth(pts, k = 4) {
 }
 const polyD = (pts) => 'M ' + pts.map(([x, y]) => `${f1(x)},${f1(y)}`).join(' L ');
 
+// Of the two runs between a and b, the one over the roof (the higher one).
+const overRoof = (pts, a, b) => {
+  const fwd = run(pts, a, b);
+  const back = run(pts, a, b, true);
+  const top = (r) => Math.min(...r.map((p) => p[1]));
+  return top(fwd) < top(back) ? fwd : back;
+};
 // Left atrial wall from its free wall near the top of the pathway, over the
 // roof to the top of the atrial septum, then down the septum (halfway between
 // the two atrial cavities) to just above the AV node.
 const LA_WALL = (() => {
-  const inner = run(CAV_PTS.la, [83, -24], [8, -16], true);
+  const inner = overRoof(CAV_PTS.la, [95, -22], [12, -46]);
   return wallMid(inner, [...OUT_PTS, ...CAV_PTS.ra]);
 })();
 // Right atrial roof from the SA node to the top of the septum, then down the septum.
 const RA_WALL = (() => {
-  const inner = run(CAV_PTS.ra, [-60, -62], [-8, -16]);
+  const inner = overRoof(CAV_PTS.ra, G.SA_NODE, [0, -48]);
   return wallMid(inner, [...OUT_PTS, ...CAV_PTS.la]);
 })();
 // Left ventricular free wall, outside the Purkinje fibres: from where they
 // fan out near the apex up to the pathway's ventricular end.
 const LV_WALL = (() => {
   const purk = G.sample(G.WIRES.lbb[2].d, 1);
-  const i = nearestIdx(purk, [48, 158]);
-  const j = nearestIdx(purk, [80, 34]);
+  const i = nearestIdx(purk, [36, 120]);
+  const j = nearestIdx(purk, [90, 30]);
   return wallMid(purk.slice(i, j + 1), OUT_PTS);
 })();
-const toAVNode = [[-2, -15], [-4.5, -12]]; // the last few units: onto the node
+const toAVNode = [[4, -43]]; // the last bit: onto the top of the node
 
 // The circuit. Each leg is a path; its badge sits beside it, a fraction of
 // the way along and off units to one side (see besideAt), clear of the arrow,
@@ -273,33 +293,33 @@ const LOOP = [
   // Down the AV node, bundle of His and left bundle branch, beside the wires
   // (between the septum and the chordae of the mitral valve). Badge in the
   // middle of the left ventricular cavity.
-  { d: 'M 5,-3 C 10,8 16,22 19,48 C 21,70 21,88 22,102', at: 0.55, off: -27 },
+  { d: 'M 12,-36 C 14,-20 15,-4 18,10 C 22,30 25,50 26,70 C 27,84 27,94 27,104', at: 0.55, off: -27 },
   // Out through the left ventricular free wall to the pathway. Badge outside the heart.
-  { d: polyD(smooth(LV_WALL)), at: 0.5, off: 20, wall: true },
+  { d: polyD(smooth(LV_WALL)), at: 0.5, off: 22, wall: true },
   // Back up the accessory pathway (beside it, outside the heart). Badge further out.
-  { d: 'M 101,34 C 113,18 112,-6 101,-21', at: 0.5, off: 13 },
+  { d: 'M 107,32 C 121,20 121,-10 106,-23', at: 0.2, off: 12 },
   // Across the back wall of the left atrium and behind the aortic root (it
   // is drawn under the great arteries, which lie in front) to the atrial
-  // septum, then down the septum onto the AV node. Badge inside the left
-  // atrium, under the arrow.
-  { d: 'M 84,-26 C 66,-38 46,-41 30,-40 C 16,-39 4,-38 0,-34 C -2,-30 -3,-24 -4.5,-18', at: 0.16, off: -14, wall: true, behind: true },
+  // septum, then down the septum onto the AV node. Badge inside the bend
+  // of the arrow, where it turns down the septum (pos: a fixed spot).
+  { d: 'M 94,-28 C 86,-50 70,-60 52,-62 C 34,-64 16,-62 8,-56 C 5,-52 5,-48 5,-44', pos: [20, -48], wall: true, behind: true },
 ];
 
 // Sinus rhythm with pre-excitation: from the SA node through the atrial walls,
 // then down both routes at once.
 const SEPT_TOP = (() => {
   // Where the left atrial run leaves the septum for the roof.
-  const k = LA_WALL.findIndex((p) => p[0] < 2 && p[1] < -40);
+  const k = LA_WALL.findIndex((p) => p[0] < 14 && p[1] < -40);
   return k < 0 ? LA_WALL.length - 1 : k;
 })();
 const SINUS = [
   // SA node over the right atrial roof and down the septum to the AV node.
-  { d: polyD(smooth([...RA_WALL.filter((p) => p[1] < -14), ...toAVNode])), wall: true },
+  { d: polyD(smooth([...RA_WALL.filter((p) => p[1] < -47), ...toAVNode])), wall: true },
   // Branching off at the top of the septum: over the left atrial roof and
   // down its free wall to the top of the pathway.
   { d: polyD(smooth(LA_WALL.slice(0, SEPT_TOP + 1).reverse().filter((p) => p[1] < -20))), wall: true },
-  { d: 'M 5,-3 C 10,8 16,22 19,48 C 21,64 22,78 22,90' }, // down the AV node and bundles (late)
-  { d: 'M 104,-20 C 113,-6 113,16 102,32' }, // down the pathway (early)
+  { d: 'M 12,-36 C 14,-20 15,-4 18,10 C 22,30 25,50 26,72' }, // down the AV node and bundles (late)
+  { d: 'M 107,-22 C 120,-10 120,18 107,30' }, // down the pathway (early)
 ];
 
 const WALL_HEAD = { head: 6.2, half: 3.6 };
@@ -425,24 +445,25 @@ export function reentryDiagram(root) {
   // Main panel: the loop.
   const main = h('div', { className: 'dh-panel dh-main' }, fig);
   const pic = h('div', { className: 'dh-pic' }, main);
-  const hv = bareHeart([28, 14, 266, 306], REENTRY_LABEL);
+  const hv = bareHeart([32, 40, 264, 282], REENTRY_LABEL);
   pic.appendChild(hv.svg);
   hv.set({ pathway: 'left' });
   {
     const svg = hv.svg;
     const loc = el('g', { transform: LOCAL, class: 'dh-loop' }, svg);
-    // Legs that pass behind the great arteries go in a group under them.
-    const under = el('g', { transform: LOCAL, class: 'dh-loop' }, svg);
-    const front = [...svg.children].find((n) => (n.getAttribute('class') || '').split(' ').includes('front'));
-    if (front) svg.insertBefore?.(under, front);
+    // Legs that pass behind the great arteries go in a group under them (in
+    // the heart's own tilted group, just before the vessels in front).
+    const front = findDeep(svg, (n) => (n.getAttribute?.('class') || '').split(' ').includes('front'));
+    const under = front ? el('g', { class: 'dh-loop' }, front.parentNode) : el('g', { transform: LOCAL, class: 'dh-loop' }, svg);
+    if (front) front.parentNode.insertBefore?.(under, front);
     const legs = LOOP.map((leg) => arrow(leg.behind ? under : loc, leg.d, leg.wall ? 'wall' : '', leg.wall ? WALL_HEAD : undefined));
     const g = el('g', {}, svg);
     // Labels for the two structures the loop joins.
-    // The AV node, named beside it, in the right ventricle's outflow.
-    const [ax, ay] = S(-20, -13);
+    // The AV node, named beside it (left of the window in the pulmonary trunk).
+    const [ax, ay] = S(-16, -48);
     textBlock(g, ax, ay, ['AV', 'node'], 'dh-tag', 'middle', 11);
     LOOP.forEach((leg, i) => {
-      const [x, y] = S(...besideAt(legs[i], leg.at, leg.off));
+      const [x, y] = S(...(leg.pos || besideAt(legs[i], leg.at, leg.off)));
       badge(g, x, y, String(i + 1), false, 8.2);
     });
   }
@@ -459,7 +480,7 @@ export function reentryDiagram(root) {
   // Contrast: sinus rhythm with pre-excitation.
   const alt = h('div', { className: 'dh-panel dh-contrast' }, fig);
   const pic2 = h('div', { className: 'dh-pic small' }, alt);
-  const hv2 = bareHeart([24, 40, 256, 282], SINUS_LABEL);
+  const hv2 = bareHeart([30, 60, 262, 262], SINUS_LABEL);
   pic2.appendChild(hv2.svg);
   hv2.set({ pathway: 'left' });
   // Muscle near the pathway already activated: where the delta wave comes from.
