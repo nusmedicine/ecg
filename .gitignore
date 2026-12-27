@@ -10,3 +10,6 @@
 
 # Agent worktrees
 /.claude/worktrees/
+
+# Intermediate file of the heart shapes generator
+/tools/heart-shapes/wap.json

@@ -31,6 +31,23 @@ aorta, arch of aorta and descending aorta; pulmonary trunk and right and
 left pulmonary arteries; superior vena cava and the upper part of the
 inferior vena cava.
 
+## Cut-open heart drawing
+
+The cut-open heart in the two-dimensional figures (file `js/heart-shapes.js`)
+is adapted from "Diagram of the human heart (cropped)" by Wapcaplet, Wikimedia
+Commons
+(<https://commons.wikimedia.org/wiki/File:Diagram_of_the_human_heart_(cropped).svg>),
+licensed under CC BY-SA 3.0 (<https://creativecommons.org/licenses/by-sa/3.0/>).
+
+- Adaptation: Kenneth Ban, NUS Medicine. The adapted drawing is available
+  under the same licence.
+- Changes made: the outlines were kept and recoloured; the labels, arrows,
+  pericardium, shading and coronary openings were left out; the wall of the
+  right ventricle was thinned; the cusps of the aortic and pulmonary valves
+  were redrawn; the conduction system, the activation shading and the beating
+  motion were added.
+- The scripts and the unchanged source file are in `tools/heart-shapes/`.
+
 ## Software
 
 - three.js (r160), including GLTFLoader, OrbitControls, MarchingCubes and

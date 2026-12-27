@@ -14,8 +14,8 @@ adapted from another illustration:
   and coronary openings were left out; the wall of the right ventricle was
   thinned; the cusps of the aortic and pulmonary valves were redrawn; and the
   conduction system, the activation shading and the beating motion were
-  added. The cut-open heart drawing in this book is available under the same
-  licence.
+  added. The adaptation is by Kenneth Ban, NUS Medicine, and is available
+  under the same licence.
 - Wall thickness and chamber proportions were checked against slices of the
   average four-chamber heart mesh of Strocchi and colleagues
   (<https://doi.org/10.5281/zenodo.4593739>), licensed under CC BY 4.0.
